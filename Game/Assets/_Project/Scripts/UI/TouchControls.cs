@@ -131,7 +131,11 @@ namespace Veilstrike.UI
 
         void Update()
         {
-            if (GameInput.ConsumePause()) PauseMenu.Toggle();
+            if (GameInput.ConsumePause())
+            {
+                if (InventoryScreen.IsOpen) InventoryScreen.Instance.Close();   // Esc / back closes the bag first
+                else PauseMenu.Toggle();
+            }
         }
 
         public void SetVisible(bool visible)

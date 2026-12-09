@@ -76,8 +76,16 @@ namespace Veilstrike.UI
                 into.Add(new Marker
                 {
                     position = p.Position,
-                    icon = p.kind == PickupKind.Health ? "Icon_Medkit" : p.kind == PickupKind.Ammo ? "Icon_Ammo" : "Icon_Weapon",
-                    color = p.kind == PickupKind.Health ? HealthColor : WeaponColor,
+                    icon = p.kind switch
+                    {
+                        PickupKind.Health => "Icon_Medkit",
+                        PickupKind.Ammo => "Icon_Ammo",
+                        PickupKind.Item => ItemInfo.Icon(p.item),
+                        PickupKind.Gear => GearInfo.Icon(p.gear),
+                        _ => "Icon_Weapon",
+                    },
+                    color = p.kind == PickupKind.Gear ? GearInfo.LevelColor(p.gearLevel)
+                          : p.kind == PickupKind.Health || p.kind == PickupKind.Item ? HealthColor : WeaponColor,
                     size = 30,
                 });
             }
@@ -256,7 +264,7 @@ namespace Veilstrike.UI
             iconRoot.anchorMin = Vector2.zero; iconRoot.anchorMax = Vector2.zero;
 
             // legend
-            var legend = UIKit.Rect("Legend", root, new Vector2(1, 0.5f), new Vector2(-260, -40), new Vector2(400, 620));
+            var legend = UIKit.Rect("Legend", root, new Vector2(1, 0.5f), new Vector2(-260, -40), new Vector2(440, 680));
             UIKit.Panel(legend);
             var list = UIKit.Stretch(UIKit.Rect("List", legend), 30, 30, 30, 30);
             UIKit.VList(list, 14);
@@ -268,7 +276,8 @@ namespace Veilstrike.UI
             Legend(list, "Icon_Objective", MapMarkers.ObjectiveColor, "Objective");
             Legend(list, "Icon_Helipad", UIKit.Success, "Extraction");
             Legend(list, "Icon_Weapon", MapMarkers.WeaponColor, "Weapon / ammo");
-            Legend(list, "Icon_Medkit", MapMarkers.HealthColor, "Medkit");
+            Legend(list, "Icon_Medkit", MapMarkers.HealthColor, "Medkit / bandage");
+            Legend(list, "Icon_Vest", Combat.GearInfo.LevelColor(2), "Gear (grey/blue/purple = Lv.1/2/3)");
         }
 
         static void Legend(Transform list, string icon, Color c, string text)

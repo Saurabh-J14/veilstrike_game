@@ -3,12 +3,13 @@ using UnityEngine;
 
 namespace Veilstrike.Combat
 {
-    public enum PickupKind { Weapon, Ammo, Health }
+    public enum PickupKind { Weapon, Ammo, Health, Item, Gear }
 
     /// <summary>
     /// Something the agent can pick up: a weapon (dropped by a guard or left in a cache), an ammo box or a
-    /// medkit. Ammo and medkits are taken automatically when you walk over them; weapons ask first
-    /// (TAKE / SWAP button) so you don't lose your gun by accident. Shown on the minimap and map.
+    /// medkit, a bag item (bandage / medkit) or a piece of gear (helmet / vest / bag, level 1-3).
+    /// Ammo and bag items are taken automatically when you walk over them (if there is room); weapons
+    /// and gear ask first (TAKE / EQUIP button) so you don't swap by accident. Shown on the minimap and map.
     /// </summary>
     public class Pickup : MonoBehaviour
     {
@@ -17,6 +18,11 @@ namespace Veilstrike.Combat
         public int magazine = -1;                // Weapon: rounds in the mag (-1 = full)
         public int ammo = 30;                    // spare rounds
         public float heal = 50f;                 // Health
+        public ItemType item;                    // Item
+        public int itemCount = 1;
+        public GearSlot gear;                    // Gear
+        [Range(1, 3)] public int gearLevel = 1;
+        public float gearDurability = -1f;       // -1 = new
         public float radius = 1.6f;
         [Tooltip("Spin / bob the model so it catches the eye.")]
         public bool animate = true;
@@ -39,6 +45,8 @@ namespace Veilstrike.Combat
         {
             PickupKind.Weapon => weapon ? weapon.displayName : "Weapon",
             PickupKind.Ammo => weapon ? weapon.displayName + " ammo" : "Ammo",
+            PickupKind.Item => itemCount > 1 ? $"{ItemInfo.Name(item)} x{itemCount}" : ItemInfo.Name(item),
+            PickupKind.Gear => $"{GearInfo.Name(gear)} Lv.{gearLevel}",
             _ => "Medkit",
         };
 
@@ -55,6 +63,54 @@ namespace Veilstrike.Combat
         }
 
         public void Consume() => Destroy(gameObject);
+
+        /// <summary>Model file in Resources/Pickups for an item or piece of gear.</summary>
+        public static string ModelName(PickupKind kind, ItemType item, GearSlot gear, int level) =>
+            kind == PickupKind.Gear ? (gear == GearSlot.Bag ? "Backpack" : gear.ToString()) + "_L" + Mathf.Clamp(level, 1, 3)
+            : kind == PickupKind.Item ? item.ToString() : "Medkit";
+
+        public static Pickup SpawnItem(ItemType type, int count, Vector3 position)
+        {
+            var p = Create("Pickup_" + type, position, PickupKind.Item, ModelName(PickupKind.Item, type, default, 1));
+            p.item = type;
+            p.itemCount = count;
+            p.Rearm();
+            return p;
+        }
+
+        public static Pickup SpawnGear(GearSlot slot, int level, float durability, Vector3 position)
+        {
+            var p = Create($"Pickup_{slot}_L{level}", position, PickupKind.Gear, ModelName(PickupKind.Gear, default, slot, level));
+            p.gear = slot;
+            p.gearLevel = level;
+            p.gearDurability = durability;
+            p.Rearm();
+            return p;
+        }
+
+        static Pickup Create(string name, Vector3 position, PickupKind kind, string model)
+        {
+            var go = new GameObject(name);
+            go.transform.position = position;
+            var p = go.AddComponent<Pickup>();
+            p.kind = kind;
+            var prefab = Resources.Load<GameObject>("Pickups/" + model);
+            if (prefab)
+            {
+                var holder = new GameObject("Visual").transform;
+                holder.SetParent(go.transform, false);
+                holder.localPosition = Vector3.up * 0.2f;
+                var m = Instantiate(prefab, holder, false);
+                m.transform.localScale *= 1.4f;
+                p.visual = holder;
+            }
+            return p;
+        }
+
+        float rearmAt;
+        /// <summary>Something you just dropped is not picked straight back up.</summary>
+        public void Rearm(float seconds = 2.5f) => rearmAt = Time.time + seconds;
+        public bool Armed => Time.time >= rearmAt;
 
         /// <summary>Drop a weapon in the world (swap, or a dead guard's rifle).</summary>
         public static Pickup SpawnWeapon(WeaponDefinition def, int mag, int reserve, Vector3 position, GameObject model = null)

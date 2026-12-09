@@ -296,7 +296,9 @@ namespace Veilstrike.EditorTools
             // ---- supplies: weapons, ammo and medkits (shown on the map; HQ radio tells the player)
             var supplies = new GameObject("Supplies").transform;
             CampBuilder.Pickup(supplies, PickupKind.Ammo, new Vector3(-22.5f, 0, -15.5f), wPistol, 24, modelFile: "AmmoBox", height: 0.15f);
-            CampBuilder.Pickup(supplies, PickupKind.Health, new Vector3(-21.5f, 0, -16.5f), modelFile: "Medkit", height: 0.15f);
+            CampBuilder.Item(supplies, ItemType.Medkit, 1, new Vector3(-21.5f, 0, -16.5f));
+            CampBuilder.Item(supplies, ItemType.Bandage, 2, new Vector3(-23.2f, 0, -16.8f));
+            CampBuilder.Gear(supplies, GearSlot.Bag, 1, new Vector3(-22f, 0, -17.8f));
             // weapons cache by the tents: SMG on a crate + ammo
             CampBuilder.Place("AmmoCrate", env, new Vector3(18, 0, 45.5f), 10);
             CampBuilder.Pickup(supplies, PickupKind.Weapon, new Vector3(18, 0.5f, 45.5f), wSmg, wSmg ? wSmg.startingReserve : 60, height: 0.25f);
@@ -306,8 +308,20 @@ namespace Veilstrike.EditorTools
             CampBuilder.Pickup(supplies, PickupKind.Weapon, new Vector3(-23, 0.5f, 49), wSniper, wSniper ? wSniper.startingReserve : 15, height: 0.25f);
             // rifle ammo by the truck, medkits by the barracks and the radar building
             CampBuilder.Pickup(supplies, PickupKind.Ammo, new Vector3(1.8f, 0, 38.2f), wRifle, 60, modelFile: "AmmoBox", height: 0.15f);
-            CampBuilder.Pickup(supplies, PickupKind.Health, new Vector3(-7.5f, 0, 26), modelFile: "Medkit", height: 0.15f);
-            CampBuilder.Pickup(supplies, PickupKind.Health, new Vector3(13, 0, 23.5f), modelFile: "Medkit", height: 0.15f);
+            CampBuilder.Item(supplies, ItemType.Medkit, 1, new Vector3(-7.5f, 0, 26));
+            CampBuilder.Item(supplies, ItemType.Medkit, 1, new Vector3(13, 0, 23.5f));
+            CampBuilder.Item(supplies, ItemType.Bandage, 2, new Vector3(4f, 0, 51f));
+            CampBuilder.Item(supplies, ItemType.Bandage, 1, new Vector3(-26f, 0, 36f));
+
+            // ---- gear, level 1 near the start, better gear deeper in the base (riskier to reach)
+            CampBuilder.Gear(supplies, GearSlot.Helmet, 1, new Vector3(-6.5f, 0, 27.5f));        // by barracks 1
+            CampBuilder.Gear(supplies, GearSlot.Vest, 1, new Vector3(-3.2f, 0, 38.6f));          // next to the truck
+            CampBuilder.Gear(supplies, GearSlot.Helmet, 2, new Vector3(13.5f, 0, 33.5f));        // behind the radar building
+            CampBuilder.Gear(supplies, GearSlot.Vest, 2, new Vector3(16.6f, 0, 46.6f));          // weapons cache by the tents
+            CampBuilder.Gear(supplies, GearSlot.Bag, 2, new Vector3(-21f, 0, 43.5f));            // behind barracks 2
+            CampBuilder.Gear(supplies, GearSlot.Helmet, 3, new Vector3(24.2f, 0, 51.2f));        // under the NE watchtower
+            CampBuilder.Gear(supplies, GearSlot.Vest, 3, new Vector3(22.8f, 0, 52.4f));
+            CampBuilder.Gear(supplies, GearSlot.Bag, 3, new Vector3(36f, 0, 45f));               // outside the rear gate
             CampBuilder.Pickup(supplies, PickupKind.Ammo, new Vector3(-12.5f, 0, 26.2f), wPistol, 24, modelFile: "AmmoBox", height: 0.15f);
 
             var surface = env.gameObject.AddComponent<NavMeshSurface>();
@@ -378,7 +392,8 @@ namespace Veilstrike.EditorTools
             radio.lines = new[]
             {
                 new Veilstrike.World.RadioMessages.Line { delay = 2f, seconds = 6f, text = "HQ: The outpost is 50 metres north. Get in quietly and find the intel." },
-                new Veilstrike.World.RadioMessages.Line { delay = 7f, seconds = 7f, text = "HQ: Our scout left a medkit and pistol rounds behind the big rock, west of the road." },
+                new Veilstrike.World.RadioMessages.Line { delay = 7f, seconds = 7f, text = "HQ: Our scout left a bag, medical supplies and pistol rounds behind the big rock, west of the road." },
+                new Veilstrike.World.RadioMessages.Line { delay = 8f, seconds = 7f, text = "HQ: Helmets and vests are stored around the camp. Better armour is deeper inside. Tap the bag icon to check your kit." },
                 new Veilstrike.World.RadioMessages.Line { delay = 8f, seconds = 7f, text = "HQ: Weapon cache spotted by the tents in the north-east corner. Tap the minimap to see it." },
             };
 
@@ -457,6 +472,7 @@ namespace Veilstrike.EditorTools
                 EditorUtility.SetDirty(w);
             }
             SetRef(weapons, "switchSound", Sfx("Weapon_Switch"));
+            player.AddComponent<PlayerInventory>();
             SetRef(player.AddComponent<PlayerInteractor>(), "pickupSound", Sfx("Weapon_Switch"));
             SetRef(weapons, "dryFireSound", Sfx("Dry_Fire"));
             var steps = player.AddComponent<AudioSource>();

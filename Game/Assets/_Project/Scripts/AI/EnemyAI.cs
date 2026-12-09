@@ -161,6 +161,11 @@ namespace Veilstrike.AI
             agent.isStopped = true;
             agent.enabled = false;
             ShotFX.BloodPool(transform.position + transform.forward * 0.6f);
+            // guards sometimes carry first aid
+            float r = Random.value;
+            var dropAt = transform.position - Vector3.up * 0.95f + transform.right * 0.6f;
+            if (r < 0.15f) Pickup.SpawnItem(ItemType.Medkit, 1, dropAt);
+            else if (r < 0.5f) Pickup.SpawnItem(ItemType.Bandage, Random.Range(1, 3), dropAt);
         }
 
         // ---------------- states ----------------

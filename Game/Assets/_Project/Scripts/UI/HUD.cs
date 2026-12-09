@@ -52,6 +52,7 @@ namespace Veilstrike.UI
                     child.gameObject.SetActive(visible);
             }
             if (TouchControlsHUD.Instance) TouchControlsHUD.Instance.SetVisible(visible);
+            if (InventoryScreen.Instance) InventoryScreen.Instance.SetVisible(visible);
         }
 
         void Start()
@@ -72,6 +73,7 @@ namespace Veilstrike.UI
             FpsCounter.Create(transform);
             Minimap.Create(transform);
             DamageFeedback.Create(transform, playerHealth);
+            if (playerHealth) InventoryScreen.Create(playerHealth.GetComponent<Player.PlayerInventory>());
             if (healthBar && healthBar.fillRect) healthFill = healthBar.fillRect.GetComponent<Image>();
         }
 

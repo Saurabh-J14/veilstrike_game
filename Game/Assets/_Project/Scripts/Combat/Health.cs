@@ -25,6 +25,8 @@ namespace Veilstrike.Combat
         public bool Invulnerable { get; set; }
 
         public event Action<float, GameObject> Damaged;   // amount, source
+        /// <summary>Optional armour hook: (amount, source, hitPoint) -> damage actually taken.</summary>
+        public Func<float, GameObject, Vector3, float> ModifyDamage;
         public event Action<Health> Died;
 
         void Awake() => Current = maxHealth;
@@ -39,7 +41,9 @@ namespace Veilstrike.Combat
         public void TakeDamage(float amount, GameObject source, Vector3 hitPoint)
         {
             if (IsDead || Invulnerable || amount <= 0) return;
+            if (ModifyDamage != null) amount = ModifyDamage(amount, source, hitPoint);
             amount *= 1f - damageReduction;
+            if (amount <= 0f) return;
             Current = Mathf.Max(0, Current - amount);
             lastHitTime = Time.time;
             Damaged?.Invoke(amount, source);

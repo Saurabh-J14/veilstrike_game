@@ -9,7 +9,8 @@ namespace Veilstrike.Player
 {
     /// <summary>
     /// Collects pickups near the agent:
-    ///   ammo / medkits / rounds for a gun you already carry - taken automatically
+    ///   ammo / rounds for a gun you already carry / bag items (if there is room) - taken automatically
+    ///   a helmet, vest or bag - put on automatically if you have none, otherwise EQUIP button (old one is dropped)
     ///   a new weapon - shows a TAKE (or SWAP when your hands are full) button; E key on PC
     /// Also shows a small "+30 RIFLE AMMO" / "+50 HEALTH" toast.
     /// </summary>
@@ -19,7 +20,10 @@ namespace Veilstrike.Player
         [SerializeField] AudioClip pickupSound;
 
         PlayerWeapons weapons;
+        PlayerInventory inventory;
         Health health;
+        float bagFullToastAt;
+        Image promptGlyph;
         AudioSource audioSource;
         Pickup offered;
 
@@ -32,6 +36,7 @@ namespace Veilstrike.Player
         void Awake()
         {
             weapons = GetComponent<PlayerWeapons>();
+            inventory = GetComponent<PlayerInventory>();
             health = GetComponent<Health>();
             audioSource = GetComponent<AudioSource>();
         }
@@ -53,7 +58,7 @@ namespace Veilstrike.Player
             var icon = UIKit.Rect("Icon", rt, new Vector2(0, 0.5f), new Vector2(70, 0), new Vector2(84, 84));
             UIKit.Image(icon, UIKit.Accent, "Circle");
             var ic = UIKit.Rect("Glyph", icon, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(48, 48));
-            UIKit.Image(ic, new Color(0.08f, 0.06f, 0.03f), "Icon_Weapon");
+            promptGlyph = UIKit.Image(ic, new Color(0.08f, 0.06f, 0.03f), "Icon_Weapon");
             promptAction = UIKit.Label(rt, "TAKE", 24, new Vector2(0, 0.5f), new Vector2(330, 22), new Vector2(400, 34),
                                        UIKit.Accent, TextAlignmentOptions.Left, FontStyles.Bold);
             promptAction.characterSpacing = 6;
@@ -78,14 +83,18 @@ namespace Veilstrike.Player
             for (int i = list.Count - 1; i >= 0; i--)
             {
                 var p = list[i];
-                if (!p) continue;
+                if (!p || !p.Armed) continue;
                 float d = (p.Position - pos).sqrMagnitude;
                 if (d > p.radius * p.radius) continue;
                 if (TryAutoCollect(p)) continue;
-                if (p.kind == PickupKind.Weapon && d < best) { best = d; nearest = p; }
+                if ((p.kind == PickupKind.Weapon || p.kind == PickupKind.Gear) && d < best) { best = d; nearest = p; }
             }
             Show(nearest);
-            if (GameInput.ConsumeInteract() && offered) TakeWeapon(offered);
+            if (GameInput.ConsumeInteract() && offered)
+            {
+                if (offered.kind == PickupKind.Gear) EquipGear(offered);
+                else TakeWeapon(offered);
+            }
             if (toast && toast.text.Length > 0 && Time.time > toastUntil) toast.text = "";
         }
 
@@ -94,7 +103,14 @@ namespace Veilstrike.Player
         {
             switch (p.kind)
             {
+                case PickupKind.Item:
+                    return CollectItem(p, p.item, p.itemCount);
+                case PickupKind.Gear:
+                    if (!inventory || inventory.Level(p.gear) > 0) return false;   // already wearing one: ask first
+                    EquipGear(p);
+                    return true;
                 case PickupKind.Health:
+                    if (inventory && inventory.FreeSlots > 0) return CollectItem(p, ItemType.Medkit, 1);   // into the bag
                     if (!health || health.Current >= health.Max - 0.5f) return false;
                     float before = health.Current;
                     health.Heal(p.heal);
@@ -125,6 +141,32 @@ namespace Veilstrike.Player
             return false;
         }
 
+        bool CollectItem(Pickup p, ItemType type, int count)
+        {
+            if (!inventory) return false;
+            int took = inventory.Add(type, count);
+            if (took <= 0)
+            {
+                if (Time.time > bagFullToastAt) { Toast("BAG FULL", UIKit.Danger); bagFullToastAt = Time.time + 4f; }
+                return false;
+            }
+            Toast($"+{took} {ItemInfo.Name(type).ToUpper()}  <size=75%><color=#9AA6B0>BAG {inventory.Used}/{inventory.Capacity}</color></size>");
+            if (took < count) { p.itemCount = count - took; p.kind = PickupKind.Item; p.item = type; if (audioSource && pickupSound) audioSource.PlayOneShot(pickupSound, 0.8f); return false; }
+            Collected(p);
+            return true;
+        }
+
+        void EquipGear(Pickup p)
+        {
+            if (!inventory) return;
+            int old = inventory.Level(p.gear);
+            inventory.Equip(p.gear, p.gearLevel, p.gearDurability);
+            string name = $"{GearInfo.Name(p.gear).ToUpper()} LV.{p.gearLevel}";
+            Toast(old > 0 ? $"EQUIPPED {name}  <size=75%><color=#9AA6B0>(DROPPED LV.{old})</color></size>" : $"EQUIPPED {name}",
+                  GearInfo.LevelColor(p.gearLevel));
+            Collected(p);
+        }
+
         void TakeWeapon(Pickup p)
         {
             if (!p || !p.weapon) return;
@@ -152,16 +194,30 @@ namespace Veilstrike.Player
             if (!promptRoot) return;
             promptRoot.SetActive(p != null);
             if (!p) return;
-            promptAction.text = weapons.IsFull ? "TAP TO SWAP" : "TAP TO TAKE";
+            if (p.kind == PickupKind.Gear)
+            {
+                promptAction.text = "TAP TO EQUIP";
+                float dur = p.gearDurability < 0 ? 1f : p.gearDurability / Mathf.Max(1f, GearInfo.MaxDurability(p.gear, p.gearLevel));
+                string state = p.gear == GearSlot.Bag ? $"{GearInfo.BagSlots[p.gearLevel]} SLOTS" : $"{Mathf.RoundToInt(dur * 100)}%";
+                string col = ColorUtility.ToHtmlStringRGB(GearInfo.LevelColor(p.gearLevel));
+                promptTitle.text = $"<color=#{col}>{p.DisplayName.ToUpper()}</color>  <size=70%><color=#9AA6B0>{GearInfo.LevelName(p.gearLevel).ToUpper()} | {state}</color></size>";
+                if (promptGlyph) promptGlyph.sprite = UIKit.Sprite(GearInfo.Icon(p.gear));
+            }
+            else
+            {
+                promptAction.text = weapons.IsFull ? "TAP TO SWAP" : "TAP TO TAKE";
+                int mag = p.magazine < 0 && p.weapon ? p.weapon.magazineSize : Mathf.Max(0, p.magazine);
+                promptTitle.text = $"{p.DisplayName.ToUpper()}  <size=70%><color=#9AA6B0>{mag} / {p.ammo}</color></size>";
+                if (promptGlyph) promptGlyph.sprite = UIKit.Sprite("Icon_Weapon");
+            }
             if (!Application.isMobilePlatform) promptAction.text += "  [E]";
-            int mag = p.magazine < 0 && p.weapon ? p.weapon.magazineSize : Mathf.Max(0, p.magazine);
-            promptTitle.text = $"{p.DisplayName.ToUpper()}  <size=70%><color=#9AA6B0>{mag} / {p.ammo}</color></size>";
         }
 
-        void Toast(string text)
+        public void Toast(string text, Color? color = null)
         {
             if (!toast) return;
             toast.text = text;
+            toast.color = color ?? UIKit.Success;
             toastUntil = Time.time + 2f;
         }
 

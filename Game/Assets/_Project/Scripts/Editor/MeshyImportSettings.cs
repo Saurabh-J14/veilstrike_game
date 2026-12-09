@@ -14,7 +14,11 @@ namespace Veilstrike.EditorTools
     {
         public const string Root = "Assets/_Project/Art/Models/Meshy";
 
-        static bool InMeshy(string path) => path.Replace('\\', '/').StartsWith(Root + "/");
+        static bool InMeshy(string path)
+        {
+            var p = path.Replace('\\', '/');
+            return p.StartsWith(Root + "/") || p.StartsWith("Assets/_Project/Resources/Pickups/");   // gear spawned at runtime
+        }
         static bool IsCharacter(string path) => path.Replace('\\', '/').Contains("/Characters/");
 
         void OnPreprocessModel()

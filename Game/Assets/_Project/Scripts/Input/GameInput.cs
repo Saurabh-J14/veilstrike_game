@@ -15,7 +15,7 @@ namespace Veilstrike.Controls
         public static bool AimHeld;
         public static bool SprintHeld;
 
-        static bool crouchPressed, reloadPressed, interactPressed, switchWeaponPressed, toggleViewPressed, jumpPressed, pausePressed;
+        static bool crouchPressed, reloadPressed, interactPressed, switchWeaponPressed, toggleViewPressed, jumpPressed, pausePressed, inventoryPressed;
 
         public static void AddLook(Vector2 delta) => lookAccum += delta;
 
@@ -33,6 +33,7 @@ namespace Veilstrike.Controls
         public static void PressToggleView() => toggleViewPressed = true;
         public static void PressJump() => jumpPressed = true;
         public static void PressPause() => pausePressed = true;
+        public static void PressInventory() => inventoryPressed = true;
 
         public static bool ConsumeCrouch()   { var v = crouchPressed;   crouchPressed = false;   return v; }
         public static bool ConsumeReload()   { var v = reloadPressed;   reloadPressed = false;   return v; }
@@ -41,12 +42,13 @@ namespace Veilstrike.Controls
         public static bool ConsumeToggleView() { var v = toggleViewPressed; toggleViewPressed = false; return v; }
         public static bool ConsumeJump() { var v = jumpPressed; jumpPressed = false; return v; }
         public static bool ConsumePause() { var v = pausePressed; pausePressed = false; return v; }
+        public static bool ConsumeInventory() { var v = inventoryPressed; inventoryPressed = false; return v; }
 
         public static void ResetAll()
         {
             Move = Vector2.zero; lookAccum = Vector2.zero;
             FireHeld = AimHeld = SprintHeld = false;
-            crouchPressed = reloadPressed = interactPressed = switchWeaponPressed = toggleViewPressed = jumpPressed = pausePressed = false;
+            crouchPressed = reloadPressed = interactPressed = switchWeaponPressed = toggleViewPressed = jumpPressed = pausePressed = inventoryPressed = false;
         }
     }
 }
