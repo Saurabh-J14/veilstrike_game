@@ -276,8 +276,16 @@ namespace Veilstrike.EditorTools
                 bool nearPad = (new Vector2(pt.x, pt.z) - new Vector2(40, 40)).magnitude < 14 || (pt.x > 28 && pt.x < 46 && pt.z > 30 && pt.z < 48);
                 bool nearStart = (new Vector2(pt.x, pt.z) - new Vector2(0, -45)).magnitude < 10;
                 if (inCompound || onRoad || nearPad || nearStart) continue;
-                if (CampBuilder.Place("PineTree", env, pt, Random.Range(0f, 360f), Random.Range(0.85f, 1.5f), CampBuilder.Col.Trunk)) trees++;
+                float pick = Random.value;
+                string kind = pick < 0.45f ? "PineTree" : pick < 0.8f ? "PineTree_B" : "BroadleafTree";
+                if (!CampBuilder.Place(kind, env, pt, Random.Range(0f, 360f), Random.Range(0.8f, 1.35f), CampBuilder.Col.Trunk)) continue;
+                trees++;
+                if (Random.value < 0.6f)   // undergrowth next to most trees (no collider: you can push through bushes)
+                    CampBuilder.Place("Bush", env, pt + new Vector3(Random.Range(-2.5f, 2.5f), 0, Random.Range(-2.5f, 2.5f)),
+                                      Random.Range(0f, 360f), Random.Range(0.7f, 1.4f), CampBuilder.Col.None);
             }
+            foreach (var (x, z) in new[] { (-33f, 12f), (-33f, 30f), (-34f, 46f), (33f, 14f), (34f, 24f), (-12f, 61f), (8f, 61f) })
+                CampBuilder.Place("Bush", env, new Vector3(x, 0, z), Random.Range(0f, 360f), Random.Range(1f, 1.5f), CampBuilder.Col.None);
             for (int r = 0; r < 10; r++)
             {
                 var pt = new Vector3(Random.Range(-65f, 65f), 0, Random.Range(-65f, 65f));

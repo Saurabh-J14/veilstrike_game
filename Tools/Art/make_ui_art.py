@@ -262,6 +262,38 @@ def icon(n, name):
         d = union(np.abs(diamond + 0.06) - 0.07, circle(x, y, 0, 0, 0.2))
     elif name == "Helipad":   # H in a ring
         d = union(ring(x, y, 0, 0, 0.78, 0.12), box(x, y, -0.27, 0, 0.07, 0.42), box(x, y, 0.27, 0, 0.07, 0.42), box(x, y, 0, 0, 0.27, 0.06))
+    elif name == "Bag":       # backpack
+        body = box(x, y, 0, -0.12, 0.55, 0.66, 0.22)
+        d = union(subtract(body, box(x, y, 0, -0.38, 0.36, 0.2, 0.06)),
+                  np.abs(box(x, y, 0, -0.38, 0.36, 0.2, 0.06)) - 0.04,
+                  arc(x, y, 0, 0.56, 0.22, t * 0.8, 0, 180), box(x, y, 0, 0.22, 0.3, 0.035))
+    elif name == "Helmet":    # combat helmet side view
+        dome = subtract(circle(x, y, 0, -0.12, 0.72), box(x, y, 0, -0.62, 1.0, 0.5))
+        d = union(dome, box(x, y, 0.12, -0.18, 0.82, 0.07, 0.04), segment(x, y, -0.35, -0.2, -0.2, -0.62, 0.06),
+                  segment(x, y, -0.2, -0.62, 0.15, -0.62, 0.06))
+        d = subtract(d, segment(x, y, -0.5, 0.12, 0.45, 0.12, 0.035))
+    elif name == "Vest":      # body armour
+        outline = polygon(x, y, [(-0.62, 0.55), (-0.28, 0.78), (-0.16, 0.5), (0.16, 0.5), (0.28, 0.78), (0.62, 0.55),
+                                 (0.55, 0.1), (0.62, -0.78), (-0.62, -0.78), (-0.55, 0.1)])
+        d = subtract(outline, union(box(x, y, -0.25, -0.38, 0.17, 0.17, 0.04), box(x, y, 0.25, -0.38, 0.17, 0.17, 0.04),
+                                    segment(x, y, 0, 0.42, 0, -0.75, 0.03)))
+    elif name == "Bandage":   # rolled bandage with cross
+        d = subtract(box(x, y, 0, 0, 0.75, 0.32, 0.3), union(box(x, y, 0, 0, 0.06, 0.2), box(x, y, 0, 0, 0.2, 0.06)))
+        d = union(d, segment(x, y, 0.75, -0.1, 0.92, -0.55, 0.12))
+    elif name == "Drop":      # arrow down into a tray
+        d = union(segment(x, y, 0, 0.75, 0, -0.15, t), polygon(x, y, [(-0.32, 0.0), (0.32, 0.0), (0, -0.4)]),
+                  segment(x, y, -0.7, -0.35, -0.7, -0.72, t), segment(x, y, -0.7, -0.72, 0.7, -0.72, t),
+                  segment(x, y, 0.7, -0.72, 0.7, -0.35, t))
+    elif name == "Use":       # plus in a circle
+        d = subtract(circle(x, y, 0, 0, 0.82), union(box(x, y, 0, 0, 0.12, 0.48, 0.03), box(x, y, 0, 0, 0.48, 0.12, 0.03)))
+    elif name == "Bang":      # exclamation mark
+        d = union(polygon(x, y, [(-0.17, 0.85), (0.17, 0.85), (0.1, -0.3), (-0.1, -0.3)]), circle(x, y, 0, -0.62, 0.15))
+    elif name == "Eye":       # alert eye (solid)
+        lens = np.maximum(circle(x, y, 0, -0.5, 0.9), circle(x, y, 0, 0.5, 0.9))
+        d = subtract(lens, circle(x, y, 0, 0, 0.3))
+        d = union(d, circle(x, y, 0, 0, 0.16))
+    elif name == "HitArrow":  # damage direction marker (points up, sits on a ring)
+        d = polygon(x, y, [(0, 0.95), (0.42, 0.55), (0.18, 0.6), (0, 0.72), (-0.18, 0.6), (-0.42, 0.55)])
     elif name == "Dot":
         d = circle(x, y, 0, 0, 0.55)
     else:
@@ -293,7 +325,8 @@ def main(root):
     save_png(os.path.join(R, "Logo_Emblem.png"), draw_emblem(1024, scale=0.85))
     save_png(os.path.join(R, "Logo_Studio.png"), draw_studio(1024))
     for name in ["Fire", "Aim", "Reload", "Switch", "Crouch", "Jump", "View", "Pause", "Settings", "Back", "Lock", "Star", "Play",
-                 "Weapon", "Medkit", "Ammo", "Map", "Arrow", "Objective", "Helipad", "Dot"]:
+                 "Weapon", "Medkit", "Ammo", "Map", "Arrow", "Objective", "Helipad", "Dot",
+                 "Bag", "Helmet", "Vest", "Bandage", "Drop", "Use", "Bang", "Eye", "HitArrow"]:
         save_png(os.path.join(R, f"Icon_{name}.png"), icon(256, name))
 
     # UI shapes (white, tinted in Unity)
@@ -310,6 +343,21 @@ def main(root):
     xv, yv = grid(512)
     vig = np.clip((np.hypot(xv * 0.9, yv) - 0.55) / 0.75, 0, 1) ** 1.6
     save_png(os.path.join(R, "Vignette.png"), layer(np.zeros(3), vig))
+    save_png(os.path.join(R, "VignetteWhite.png"), layer(WHITE, vig))   # tinted red for damage
+
+    # blood splat (red, used for hit effects and decals): random blobs + droplets
+    rng = np.random.default_rng(11)
+    xb, yb = grid(256)
+    d = circle(xb, yb, 0, 0, 0.32)
+    for _ in range(14):
+        a = rng.uniform(0, 2 * math.pi); r = rng.uniform(0.15, 0.55)
+        d = union(d, circle(xb, yb, r * math.cos(a), r * math.sin(a), rng.uniform(0.08, 0.2)))
+    for _ in range(22):
+        a = rng.uniform(0, 2 * math.pi); r = rng.uniform(0.55, 0.9)
+        d = union(d, circle(xb, yb, r * math.cos(a), r * math.sin(a), rng.uniform(0.015, 0.05)))
+    shade = 0.75 + 0.25 * np.clip(-np.hypot(xb, yb) + 0.8, 0, 1)
+    rgb = np.stack([0.42 * shade, 0.02 * shade, 0.02 * shade], -1)
+    save_png(os.path.join(R, "BloodSplat.png"), np.concatenate([rgb, alpha(d, 256)[..., None]], -1))
 
 
 if __name__ == "__main__":
