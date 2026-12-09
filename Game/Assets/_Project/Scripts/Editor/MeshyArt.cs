@@ -119,6 +119,7 @@ namespace Veilstrike.EditorTools
             if (ctrl) animator.runtimeAnimatorController = ctrl;
             AttachRifle(capsule, model, animator);
             capsule.AddComponent<AI.GuardAnimator>();
+            capsule.AddComponent<AI.GuardAimIK>();      // bends the spine so the rifle points at the player
             return true;
         }
 
