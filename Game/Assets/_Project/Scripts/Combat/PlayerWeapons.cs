@@ -101,13 +101,27 @@ namespace Veilstrike.Combat
             }
         }
 
+        AudioSource fireSource;
+
         void Fire(WeaponDefinition def)
         {
             nextShotTime = Time.time + def.SecondsBetweenShots;
             slots[current].mag--;
             AmmoChanged?.Invoke();
 
-            if (audioSource && def.fireSound) audioSource.PlayOneShot(def.fireSound);
+            if (audioSource && def.fireSound)
+            {
+                // own source so the pitch change (no two shots identical) doesn't touch reload / switch sounds
+                if (!fireSource)
+                {
+                    fireSource = gameObject.AddComponent<AudioSource>();
+                    fireSource.playOnAwake = false;
+                    fireSource.spatialBlend = audioSource.spatialBlend;
+                    fireSource.outputAudioMixerGroup = audioSource.outputAudioMixerGroup;
+                }
+                fireSource.pitch = UnityEngine.Random.Range(0.96f, 1.04f);
+                fireSource.PlayOneShot(def.fireSound, UnityEngine.Random.Range(0.88f, 1f));
+            }
             NoiseSystem.Emit(transform.position, def.EffectiveNoise,
                 def.suppressed ? NoiseKind.SuppressedShot : NoiseKind.Gunshot, gameObject);
 
@@ -131,6 +145,8 @@ namespace Veilstrike.Combat
                         dmg.TakeDamage(def.damage, gameObject, hit.point);
                         HitTarget?.Invoke(dmg);
                     }
+                    if (dmg != null) CombatAudio.PlayAt(CombatAudio.Instance ? CombatAudio.Instance.hitFlesh : null, hit.point, 0.9f, 0.5f);
+                    else CombatAudio.Impact(hit.point, hit.collider);
                     if (def.impactEffect)
                         Destroy(Instantiate(def.impactEffect, hit.point, Quaternion.LookRotation(hit.normal)), 2f);
                     else if (dmg != null)   // people bleed; everything else kicks up dust

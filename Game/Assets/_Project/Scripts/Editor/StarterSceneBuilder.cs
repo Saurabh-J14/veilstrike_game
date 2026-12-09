@@ -461,16 +461,33 @@ namespace Veilstrike.EditorTools
             player.AddComponent<KeyboardMouseInput>();
 
             // ---- sounds (Tools/Audio/make_sfx.py) ----
-            var sfxRifle = Sfx("Rifle_Shot"); var sfxPistol = Sfx("Pistol_Suppressed"); var sfxReload = Sfx("Reload");
+            // every weapon has its own shot and reload (AK-type rifle, 9 mm SMG, bolt-action marksman, suppressed pistol)
             foreach (var w in new[] { pistol, rifle,
                      AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_smg.asset"),
                      AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_sniper.asset") })
             {
                 if (!w) continue;
-                w.fireSound = w.suppressed ? sfxPistol : sfxRifle;
-                w.reloadSound = sfxReload;
+                (string shot, string reload) = w.weaponId switch
+                {
+                    "wpn_pistol_sd" => ("Pistol_Suppressed", "Reload_Pistol"),
+                    "wpn_smg" => ("SMG_Shot", "Reload_SMG"),
+                    "wpn_sniper" => ("Sniper_Shot", "Reload_Sniper"),
+                    _ => (w.suppressed ? "Pistol_Suppressed" : "Rifle_Shot", "Reload_Rifle"),
+                };
+                w.fireSound = Sfx(shot) ? Sfx(shot) : Sfx("Rifle_Shot");
+                w.reloadSound = Sfx(reload) ? Sfx(reload) : Sfx("Reload");
                 EditorUtility.SetDirty(w);
             }
+
+            // scene-wide combat sounds (impacts, near misses, pain, deaths, guard shouts)
+            var ca = new GameObject("CombatAudio").AddComponent<CombatAudio>();
+            ca.impactDirt = Sfx("Impact_Dirt"); ca.impactMetal = Sfx("Impact_Metal");
+            ca.hitFlesh = Sfx("Hit_Flesh"); ca.bulletWhiz = Sfx("Bullet_Whiz"); ca.bodyFall = Sfx("Body_Fall");
+            ca.pain = new[] { Sfx("Pain_1"), Sfx("Pain_2"), Sfx("Pain_3"), Sfx("Pain_4") }.Where(c => c).ToArray();
+            ca.death = new[] { Sfx("Death_1"), Sfx("Death_2") }.Where(c => c).ToArray();
+            ca.guardAlert = new[] { Sfx("Guard_Alert_1"), Sfx("Guard_Alert_2") }.Where(c => c).ToArray();
+            ca.heartbeat = Sfx("Heartbeat"); ca.heavyBreathing = Sfx("Breathing_Heavy");
+            player.AddComponent<PlayerPain>();
             SetRef(weapons, "switchSound", Sfx("Weapon_Switch"));
             player.AddComponent<PlayerInventory>();
             SetRef(player.AddComponent<PlayerInteractor>(), "pickupSound", Sfx("Weapon_Switch"));
