@@ -27,6 +27,8 @@ namespace Veilstrike.UI
         MissionManager missions;
         static HUD instance;
         float messageUntil;
+        Image healthFill;
+        static readonly Color HealthGood = new Color(0.36f, 0.8f, 0.45f), HealthMid = new Color(0.95f, 0.66f, 0.2f), HealthLow = new Color(0.9f, 0.16f, 0.12f);
 
         void Awake() => instance = this;
 
@@ -50,6 +52,7 @@ namespace Veilstrike.UI
                     child.gameObject.SetActive(visible);
             }
             if (TouchControlsHUD.Instance) TouchControlsHUD.Instance.SetVisible(visible);
+            if (InventoryScreen.Instance) InventoryScreen.Instance.SetVisible(visible);
         }
 
         void Start()
@@ -69,6 +72,11 @@ namespace Veilstrike.UI
             RefreshAmmo();
             FpsCounter.Create(transform);
             Minimap.Create(transform);
+            DamageFeedback.Create(transform, playerHealth);
+            if (playerHealth) InventoryScreen.Create(playerHealth.GetComponent<Player.PlayerInventory>());
+            if (healthBar && healthBar.fillRect) healthFill = healthBar.fillRect.GetComponent<Image>();
+            BuildWeaponIcon();
+            RefreshAmmo();
         }
 
         void OnDestroy()
@@ -91,9 +99,37 @@ namespace Veilstrike.UI
 
         void Update()
         {
-            if (healthBar && playerHealth) healthBar.value = playerHealth.Current / playerHealth.Max;
+            if (healthBar && playerHealth)
+            {
+                float hp = playerHealth.Current / playerHealth.Max;
+                healthBar.value = hp;
+                if (healthFill)
+                {
+                    // green -> amber -> red; flashes when nearly dead
+                    var c = hp > 0.6f ? HealthGood : hp > 0.3f ? Color.Lerp(HealthLow, HealthMid, (hp - 0.3f) / 0.3f) : HealthLow;
+                    if (hp < 0.2f) c = Color.Lerp(c, Color.white, 0.35f * (0.5f + 0.5f * Mathf.Sin(Time.time * 12f)));
+                    healthFill.color = c;
+                }
+            }
             if (messageText && messageText.gameObject.activeSelf && Time.time > messageUntil)
                 messageText.gameObject.SetActive(false);
+        }
+
+        Image weaponIcon;
+
+        /// <summary>Picture of the gun in hand, left of the ammo counter (widens the ammo panel).</summary>
+        void BuildWeaponIcon()
+        {
+            if (!ammoText) return;
+            var panel = ammoText.transform.parent as RectTransform;
+            if (!panel || panel == transform) return;
+            panel.sizeDelta += new Vector2(240, 0);
+            panel.anchoredPosition -= new Vector2(120, 0);
+            foreach (var t in panel.GetComponentsInChildren<TMP_Text>(true))   // keep the numbers on the right side
+                t.rectTransform.anchoredPosition += new Vector2(120, 0);
+            var rt = UIKit.Rect("WeaponIcon", panel, new Vector2(0, 0.5f), new Vector2(135, 0), new Vector2(230, 90));
+            weaponIcon = UIKit.Image(rt, new Color(1, 1, 1, 0.92f), null);
+            weaponIcon.preserveAspect = true;
         }
 
         void RefreshAmmo()
@@ -101,6 +137,11 @@ namespace Veilstrike.UI
             if (!ammoText || !weapons || weapons.Current == null) return;
             ammoText.text = weapons.IsReloading ? "<size=70%>RELOADING</size>" : $"{weapons.Mag}<size=55%><color=#9AA6B0> / {weapons.Reserve}</color></size>";
             if (weaponText) weaponText.text = weapons.Current.displayName.ToUpper();
+            if (weaponIcon)
+            {
+                weaponIcon.sprite = UIKit.Sprite("Weapon_" + weapons.Current.weaponId);
+                weaponIcon.enabled = weaponIcon.sprite;
+            }
         }
 
         void RefreshObjectives()

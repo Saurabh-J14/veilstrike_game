@@ -35,7 +35,9 @@ namespace Veilstrike.AI
 
         [Header("Combat")]
         [SerializeField] float damagePerShot = 5f;
-        [SerializeField] float shotsPerSecond = 1.5f;
+        [SerializeField] float shotsPerSecond = 1.5f;     // average, fired as short bursts
+        [SerializeField] int burstMin = 2, burstMax = 4;
+        [SerializeField] float burstInterval = 0.11f;
         [SerializeField, Range(0, 1)] float accuracy = 0.35f;
         [SerializeField] float attackRange = 22f;
         [SerializeField] float searchDuration = 12f;
@@ -48,14 +50,16 @@ namespace Veilstrike.AI
         public float Awareness { get; private set; } // 0..1, UI can show a detection arc
         /// <summary>Standing and shooting at the player (the animator plays the aiming pose).</summary>
         public bool IsAiming { get; private set; }
-        HeldRifle heldRifle;
+        /// <summary>Where the guard is aiming (the player's chest) - used by GuardAimIK.</summary>
+        public Vector3 AimPoint => player ? player.position + Vector3.up * 1.3f : transform.position + transform.forward * 10f;
 
         NavMeshAgent agent;
         Health health;
         Transform player;
         Health playerHealth;
         int waypoint;
-        float waitTimer, nextShot, stateTimer;
+        float waitTimer, nextShot, stateTimer, aimStart;
+        int burstLeft;
         Vector3 lastKnownPos;
 
         void Awake()
@@ -64,7 +68,6 @@ namespace Veilstrike.AI
             health = GetComponent<Health>();
             if (!eyes) eyes = transform;
             if (!muzzle) muzzle = eyes;
-            heldRifle = GetComponent<HeldRifle>();
         }
 
         void OnEnable()
@@ -146,8 +149,16 @@ namespace Veilstrike.AI
             else SetState(GuardState.Investigate);
         }
 
+        float nextPain;
+
         void OnDamaged(float amount, GameObject source)
         {
+            var ca = CombatAudio.Instance;
+            if (ca && !health.IsDead && Time.time >= nextPain)
+            {
+                nextPain = Time.time + 0.6f;
+                CombatAudio.PlayAt(CombatAudio.Pick(ca.pain), transform.position + Vector3.up * 0.6f, 1f, 1f, 45f, 0.1f);
+            }
             if (source) lastKnownPos = source.transform.position;
             EnterCombat();
         }
@@ -157,7 +168,18 @@ namespace Veilstrike.AI
             SetState(GuardState.Dead);
             agent.isStopped = true;
             agent.enabled = false;
-            // TODO: enable ragdoll / play death animation here
+            ShotFX.BloodPool(transform.position + transform.forward * 0.6f);
+            var ca = CombatAudio.Instance;
+            if (ca)
+            {
+                CombatAudio.PlayAt(CombatAudio.Pick(ca.death), transform.position + Vector3.up * 0.6f, 1f, 1f, 50f, 0.08f);
+                CombatAudio.PlayAt(ca.bodyFall, transform.position, 0.9f, 1f, 35f);
+            }
+            // guards sometimes carry first aid
+            float r = Random.value;
+            var dropAt = transform.position - Vector3.up * 0.95f + transform.right * 0.6f;
+            if (r < 0.15f) Pickup.SpawnItem(ItemType.Medkit, 1, dropAt);
+            else if (r < 0.5f) Pickup.SpawnItem(ItemType.Bandage, Random.Range(1, 3), dropAt);
         }
 
         // ---------------- states ----------------
@@ -179,6 +201,8 @@ namespace Veilstrike.AI
             SetState(GuardState.Combat);
             agent.speed = runSpeed;
             if (Services.TryGet<MissionManager>(out var m)) m.ReportAlarm();
+            if (CombatAudio.Instance)   // shout: "Hey!"
+                CombatAudio.PlayAt(CombatAudio.Pick(CombatAudio.Instance.guardAlert), transform.position + Vector3.up * 0.7f, 1f, 1f, 70f, 0.1f);
             // shout to nearby guards
             NoiseSystem.Emit(transform.position, callForHelpRadius, NoiseKind.Alarm, gameObject);
         }
@@ -233,9 +257,18 @@ namespace Veilstrike.AI
                 agent.isStopped = true;
                 agent.velocity = Vector3.zero;
                 agent.updateRotation = false;   // we turn the guard ourselves so the rifle points at the player
+                if (!IsAiming) { aimStart = Time.time; nextShot = Mathf.Max(nextShot, Time.time + 0.35f); } // raise the rifle first
                 IsAiming = true;
                 AimAt(player.position);
-                if (Time.time >= nextShot) { nextShot = Time.time + 1f / shotsPerSecond; ShootAtPlayer(dist); }
+                if (Time.time >= nextShot)
+                {
+                    if (burstLeft <= 0) burstLeft = Random.Range(burstMin, burstMax + 1);
+                    ShootAtPlayer(dist);
+                    burstLeft--;
+                    float avgBurst = (burstMin + burstMax) * 0.5f;
+                    nextShot = Time.time + (burstLeft > 0 ? burstInterval
+                                                          : Mathf.Max(0.2f, avgBurst / shotsPerSecond - avgBurst * burstInterval) * Random.Range(0.7f, 1.3f));
+                }
                 stateTimer = 0f;
             }
             else
@@ -244,6 +277,7 @@ namespace Veilstrike.AI
                 agent.updateRotation = true;
                 agent.isStopped = false;
                 agent.SetDestination(lastKnownPos);
+                if (dist < 6f) { agent.updateRotation = false; AimAt(lastKnownPos); }   // close: keep facing where you were
                 stateTimer += Time.deltaTime;
                 if (stateTimer > 4f && !sees) SetState(GuardState.Search);
             }
@@ -274,6 +308,8 @@ namespace Veilstrike.AI
             if (hits)
             {
                 playerHealth.TakeDamage(damagePerShot, gameObject, player.position);
+                ShotFX.Blood(target - Vector3.up * Random.Range(0f, 0.4f), target - muzzle.position, 0.6f);
+                if (CombatAudio.Instance) CombatAudio.PlayAt(CombatAudio.Instance.hitFlesh, target, 0.8f, 0f);
                 if (Random.value < 0.25f) ShotFX.Tracer(muzzle.position, target);
             }
             else
@@ -288,25 +324,21 @@ namespace Veilstrike.AI
                     ShotFX.Impact(hit.point, hit.normal);
                 }
                 if (Random.value < 0.35f) ShotFX.Tracer(muzzle.position, end);
+                // the bullet cracks past your head
+                if (CombatAudio.Instance && Random.value < 0.6f)
+                    CombatAudio.PlayAt(CombatAudio.Instance.bulletWhiz, target + Random.insideUnitSphere * 1.2f, 0.8f, 0.8f, 20f, 0.15f);
             }
         }
 
         /// <summary>
-        /// Turn so the RIFLE (not the body) points at the target. Rifle stances hold the gun at an angle
-        /// to the body (~27 degrees for the Mixamo rifle pack), measured live from the held rifle.
+        /// Turn the body to face the target. The upper body / rifle is lined up exactly by GuardAimIK
+        /// (spine bend), so the body itself only needs to look straight at the player.
         /// </summary>
         void AimAt(Vector3 pos)
         {
             var dir = pos - transform.position; dir.y = 0;
             if (dir.sqrMagnitude < 0.01f) return;
-            float offset = 0f;
-            if (heldRifle && heldRifle.Rifle)
-            {
-                var rf = Vector3.ProjectOnPlane(heldRifle.Rifle.forward, Vector3.up);
-                if (rf.sqrMagnitude > 0.01f) offset = Vector3.SignedAngle(rf, transform.forward, Vector3.up);
-            }
-            var target = Quaternion.LookRotation(dir) * Quaternion.Euler(0f, offset, 0f);
-            transform.rotation = Quaternion.Slerp(transform.rotation, target, Time.deltaTime * 8f);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(dir), 540f * Time.deltaTime);
         }
 
         void FaceTowards(Vector3 pos)

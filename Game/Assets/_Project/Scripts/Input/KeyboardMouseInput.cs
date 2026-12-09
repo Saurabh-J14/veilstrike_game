@@ -37,6 +37,7 @@ namespace Veilstrike.Controls
             if (k.vKey.wasPressedThisFrame) GameInput.PressToggleView();
             if (k.spaceKey.wasPressedThisFrame) GameInput.PressJump();
             if (k.escapeKey.wasPressedThisFrame) GameInput.PressPause();
+            if (k.tabKey.wasPressedThisFrame || k.iKey.wasPressedThisFrame) GameInput.PressInventory();
             if (Time.timeScale == 0f) return; // paused: leave the cursor free for the menu
             if (m.leftButton.wasPressedThisFrame)
             {
@@ -56,6 +57,7 @@ namespace Veilstrike.Controls
             if (Input.GetKeyDown(KeyCode.Q)) GameInput.PressSwitchWeapon();
             if (Input.GetKeyDown(KeyCode.Space)) GameInput.PressJump();
             if (Input.GetKeyDown(KeyCode.Escape)) GameInput.PressPause();
+            if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.I)) GameInput.PressInventory();
             if (Time.timeScale == 0f) return;
             if (Input.GetMouseButtonDown(0)) Cursor.lockState = CursorLockMode.Locked;
             GameInput.FireHeld = Input.GetMouseButton(0);

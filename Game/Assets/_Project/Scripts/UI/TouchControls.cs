@@ -9,7 +9,7 @@ using Veilstrike.Core;
 
 namespace Veilstrike.UI
 {
-    public enum ControlKind { Joystick, Button }
+    public enum ControlKind { Button, Joystick }   // Button first: ControlDef defaults to a button
 
     /// <summary>One on-screen control and where it sits by default.</summary>
     public class ControlDef
@@ -131,7 +131,11 @@ namespace Veilstrike.UI
 
         void Update()
         {
-            if (GameInput.ConsumePause()) PauseMenu.Toggle();
+            if (GameInput.ConsumePause())
+            {
+                if (InventoryScreen.IsOpen) InventoryScreen.Instance.Close();   // Esc / back closes the bag first
+                else PauseMenu.Toggle();
+            }
         }
 
         public void SetVisible(bool visible)

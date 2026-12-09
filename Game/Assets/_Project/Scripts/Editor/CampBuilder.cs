@@ -102,11 +102,36 @@ namespace Veilstrike.EditorTools
             return root;
         }
 
+        /// <summary>Helmet / vest / bag lying on the ground (model from Resources/Pickups), glowing in its level colour.</summary>
+        public static Pickup Gear(Transform parent, GearSlot slot, int level, Vector3 pos)
+        {
+            var p = Pickup(parent, PickupKind.Gear, pos, height: 0.2f,
+                           resourceModel: Combat.Pickup.ModelName(PickupKind.Gear, default, slot, level));
+            p.name = $"Pickup_{slot}_L{level}";
+            p.gear = slot;
+            p.gearLevel = level;
+            var glow = p.GetComponentInChildren<Light>();
+            if (glow) { glow.color = GearInfo.LevelColor(level); glow.intensity = 1.6f; }
+            return p;
+        }
+
+        /// <summary>Medkit / bandage that goes into the bag.</summary>
+        public static Pickup Item(Transform parent, ItemType type, int count, Vector3 pos)
+        {
+            var p = Pickup(parent, PickupKind.Item, pos, height: 0.15f,
+                           resourceModel: Combat.Pickup.ModelName(PickupKind.Item, type, default, 1));
+            p.name = "Pickup_" + type;
+            p.item = type;
+            p.itemCount = count;
+            return p;
+        }
+
         /// <summary>A pickup with a model (Camp/Medkit, Camp/AmmoBox, or the weapon's own model).</summary>
         public static Pickup Pickup(Transform parent, PickupKind kind, Vector3 pos, WeaponDefinition weapon = null,
-                                    int ammo = 30, float heal = 50f, string modelFile = null, float height = 0.35f)
+                                    int ammo = 30, float heal = 50f, string modelFile = null, float height = 0.35f,
+                                    string resourceModel = null)
         {
-            var go = new GameObject("Pickup_" + (kind == PickupKind.Health ? "Medkit" : weapon ? weapon.weaponId : "Ammo"));
+            var go = new GameObject("Pickup_" + (kind == PickupKind.Health ? "Medkit" : weapon ? weapon.weaponId : kind.ToString()));
             go.transform.SetParent(parent, false);
             go.transform.position = pos;
             var p = go.AddComponent<Pickup>();
@@ -115,7 +140,15 @@ namespace Veilstrike.EditorTools
             p.ammo = ammo;
             p.heal = heal;
             GameObject model = null;
-            if (!string.IsNullOrEmpty(modelFile))
+            var res = string.IsNullOrEmpty(resourceModel) ? null
+                    : AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Resources/Pickups/{resourceModel}.fbx");
+            if (res)
+            {
+                model = (GameObject)PrefabUtility.InstantiatePrefab(res);
+                model.transform.SetParent(go.transform, false);
+                model.transform.localScale *= 1.4f;
+            }
+            else if (!string.IsNullOrEmpty(modelFile))
             {
                 var src = MeshyArt.Find("Camp", modelFile);
                 if (src)

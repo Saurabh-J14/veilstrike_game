@@ -159,8 +159,8 @@ namespace Veilstrike.EditorTools
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(0.62f, 0.68f, 0.72f);
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = 40f;
-            RenderSettings.fogEndDistance = 160f;
+            RenderSettings.fogStartDistance = 70f;   // far enough to see the mountains as hazy silhouettes
+            RenderSettings.fogEndDistance = 480f;
 
             CreateBootstrap(db, "m01"); // press Play here to test this mission directly
 
@@ -175,21 +175,21 @@ namespace Veilstrike.EditorTools
 
             // ---- environment (everything here is baked into the NavMesh)
             var env = new GameObject("Environment").transform;
-            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Ground";
-            ground.transform.SetParent(env);
-            ground.transform.localScale = new Vector3(14, 1, 14);
-            ground.GetComponent<Renderer>().sharedMaterial = mGround;
-            ground.isStatic = true;
+            // terrain: flat valley where the mission is played, hills from its edge, rocky mountains beyond
+            TerrainBuilder.Build(env, new TerrainBuilder.Settings
+            {
+                size = 760f, height = 150f, flatHalf = 74f, flatCenter = Vector2.zero, seed = 11,
+                dirt = new[] { new Rect(-30, 5, 60, 53), new Rect(-3.5f, -55, 7, 60), new Rect(29, 35, 12, 6) },
+            });
 
             // weapons first: pickups use the gun models
             var wPistol = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_pistol_sd.asset");
             var wRifle = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_rifle.asset");
             var wSmg = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_smg.asset");
             var wSniper = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_sniper.asset");
-            MeshyArt.BuildWeaponViewModels(wPistol, wRifle, mGun);
-            foreach (var w in new[] { wSmg, wSniper })
-                if (w && wRifle && !w.viewModelPrefab) { w.viewModelPrefab = wRifle.viewModelPrefab; EditorUtility.SetDirty(w); }
+            MeshyArt.BuildWeaponViewModels(wPistol, wRifle, mGun);   // also creates the shotgun / carbine and the catalog
+            var wShotgun = MeshyArt.EnsureWeapon("wpn_shotgun");
+            var wCarbine = MeshyArt.EnsureWeapon("wpn_carbine");
             guardRifle = wRifle;
 
             var mDirt = Mat("M_Dirt", new Color(0.36f, 0.31f, 0.23f));
@@ -276,8 +276,16 @@ namespace Veilstrike.EditorTools
                 bool nearPad = (new Vector2(pt.x, pt.z) - new Vector2(40, 40)).magnitude < 14 || (pt.x > 28 && pt.x < 46 && pt.z > 30 && pt.z < 48);
                 bool nearStart = (new Vector2(pt.x, pt.z) - new Vector2(0, -45)).magnitude < 10;
                 if (inCompound || onRoad || nearPad || nearStart) continue;
-                if (CampBuilder.Place("PineTree", env, pt, Random.Range(0f, 360f), Random.Range(0.85f, 1.5f), CampBuilder.Col.Trunk)) trees++;
+                float pick = Random.value;
+                string kind = pick < 0.45f ? "PineTree" : pick < 0.8f ? "PineTree_B" : "BroadleafTree";
+                if (!CampBuilder.Place(kind, env, pt, Random.Range(0f, 360f), Random.Range(0.8f, 1.35f), CampBuilder.Col.Trunk)) continue;
+                trees++;
+                if (Random.value < 0.6f)   // undergrowth next to most trees (no collider: you can push through bushes)
+                    CampBuilder.Place("Bush", env, pt + new Vector3(Random.Range(-2.5f, 2.5f), 0, Random.Range(-2.5f, 2.5f)),
+                                      Random.Range(0f, 360f), Random.Range(0.7f, 1.4f), CampBuilder.Col.None);
             }
+            foreach (var (x, z) in new[] { (-33f, 12f), (-33f, 30f), (-34f, 46f), (33f, 14f), (34f, 24f), (-12f, 61f), (8f, 61f) })
+                CampBuilder.Place("Bush", env, new Vector3(x, 0, z), Random.Range(0f, 360f), Random.Range(1f, 1.5f), CampBuilder.Col.None);
             for (int r = 0; r < 10; r++)
             {
                 var pt = new Vector3(Random.Range(-65f, 65f), 0, Random.Range(-65f, 65f));
@@ -288,7 +296,9 @@ namespace Veilstrike.EditorTools
             // ---- supplies: weapons, ammo and medkits (shown on the map; HQ radio tells the player)
             var supplies = new GameObject("Supplies").transform;
             CampBuilder.Pickup(supplies, PickupKind.Ammo, new Vector3(-22.5f, 0, -15.5f), wPistol, 24, modelFile: "AmmoBox", height: 0.15f);
-            CampBuilder.Pickup(supplies, PickupKind.Health, new Vector3(-21.5f, 0, -16.5f), modelFile: "Medkit", height: 0.15f);
+            CampBuilder.Item(supplies, ItemType.Medkit, 1, new Vector3(-21.5f, 0, -16.5f));
+            CampBuilder.Item(supplies, ItemType.Bandage, 2, new Vector3(-23.2f, 0, -16.8f));
+            CampBuilder.Gear(supplies, GearSlot.Bag, 1, new Vector3(-22f, 0, -17.8f));
             // weapons cache by the tents: SMG on a crate + ammo
             CampBuilder.Place("AmmoCrate", env, new Vector3(18, 0, 45.5f), 10);
             CampBuilder.Pickup(supplies, PickupKind.Weapon, new Vector3(18, 0.5f, 45.5f), wSmg, wSmg ? wSmg.startingReserve : 60, height: 0.25f);
@@ -296,10 +306,27 @@ namespace Veilstrike.EditorTools
             // sniper rifle behind the second barracks
             CampBuilder.Place("AmmoCrate", env, new Vector3(-23, 0, 49), 80);
             CampBuilder.Pickup(supplies, PickupKind.Weapon, new Vector3(-23, 0.5f, 49), wSniper, wSniper ? wSniper.startingReserve : 15, height: 0.25f);
+            // shotgun at barracks 2, carbine on the radar building's loading dock
+            CampBuilder.Place("AmmoCrate", env, new Vector3(-12.5f, 0, 42.2f), 0);
+            CampBuilder.Pickup(supplies, PickupKind.Weapon, new Vector3(-12.5f, 0.5f, 42.2f), wShotgun, wShotgun ? wShotgun.startingReserve : 24, height: 0.25f);
+            CampBuilder.Place("AmmoCrate", env, new Vector3(3.2f, 0, 31.8f), 90);
+            CampBuilder.Pickup(supplies, PickupKind.Weapon, new Vector3(3.2f, 0.5f, 31.8f), wCarbine, wCarbine ? wCarbine.startingReserve : 90, height: 0.25f);
             // rifle ammo by the truck, medkits by the barracks and the radar building
             CampBuilder.Pickup(supplies, PickupKind.Ammo, new Vector3(1.8f, 0, 38.2f), wRifle, 60, modelFile: "AmmoBox", height: 0.15f);
-            CampBuilder.Pickup(supplies, PickupKind.Health, new Vector3(-7.5f, 0, 26), modelFile: "Medkit", height: 0.15f);
-            CampBuilder.Pickup(supplies, PickupKind.Health, new Vector3(13, 0, 23.5f), modelFile: "Medkit", height: 0.15f);
+            CampBuilder.Item(supplies, ItemType.Medkit, 1, new Vector3(-7.5f, 0, 26));
+            CampBuilder.Item(supplies, ItemType.Medkit, 1, new Vector3(13, 0, 23.5f));
+            CampBuilder.Item(supplies, ItemType.Bandage, 2, new Vector3(4f, 0, 51f));
+            CampBuilder.Item(supplies, ItemType.Bandage, 1, new Vector3(-26f, 0, 36f));
+
+            // ---- gear, level 1 near the start, better gear deeper in the base (riskier to reach)
+            CampBuilder.Gear(supplies, GearSlot.Helmet, 1, new Vector3(-6.5f, 0, 27.5f));        // by barracks 1
+            CampBuilder.Gear(supplies, GearSlot.Vest, 1, new Vector3(-3.2f, 0, 38.6f));          // next to the truck
+            CampBuilder.Gear(supplies, GearSlot.Helmet, 2, new Vector3(13.5f, 0, 33.5f));        // behind the radar building
+            CampBuilder.Gear(supplies, GearSlot.Vest, 2, new Vector3(16.6f, 0, 46.6f));          // weapons cache by the tents
+            CampBuilder.Gear(supplies, GearSlot.Bag, 2, new Vector3(-21f, 0, 43.5f));            // behind barracks 2
+            CampBuilder.Gear(supplies, GearSlot.Helmet, 3, new Vector3(24.2f, 0, 51.2f));        // under the NE watchtower
+            CampBuilder.Gear(supplies, GearSlot.Vest, 3, new Vector3(22.8f, 0, 52.4f));
+            CampBuilder.Gear(supplies, GearSlot.Bag, 3, new Vector3(36f, 0, 45f));               // outside the rear gate
             CampBuilder.Pickup(supplies, PickupKind.Ammo, new Vector3(-12.5f, 0, 26.2f), wPistol, 24, modelFile: "AmmoBox", height: 0.15f);
 
             var surface = env.gameObject.AddComponent<NavMeshSurface>();
@@ -370,7 +397,8 @@ namespace Veilstrike.EditorTools
             radio.lines = new[]
             {
                 new Veilstrike.World.RadioMessages.Line { delay = 2f, seconds = 6f, text = "HQ: The outpost is 50 metres north. Get in quietly and find the intel." },
-                new Veilstrike.World.RadioMessages.Line { delay = 7f, seconds = 7f, text = "HQ: Our scout left a medkit and pistol rounds behind the big rock, west of the road." },
+                new Veilstrike.World.RadioMessages.Line { delay = 7f, seconds = 7f, text = "HQ: Our scout left a bag, medical supplies and pistol rounds behind the big rock, west of the road." },
+                new Veilstrike.World.RadioMessages.Line { delay = 8f, seconds = 7f, text = "HQ: Helmets and vests are stored around the camp. Better armour is deeper inside. Tap the bag icon to check your kit." },
                 new Veilstrike.World.RadioMessages.Line { delay = 8f, seconds = 7f, text = "HQ: Weapon cache spotted by the tents in the north-east corner. Tap the minimap to see it." },
             };
 
@@ -415,7 +443,7 @@ namespace Veilstrike.EditorTools
             camGo.transform.SetParent(pivot, false);
             var cam = camGo.GetComponent<Camera>();
             cam.nearClipPlane = 0.05f;
-            cam.farClipPlane = 250f;
+            cam.farClipPlane = 520f;
             cam.fieldOfView = 65f;
 
             var socket = new GameObject("WeaponSocket").transform;
@@ -438,17 +466,38 @@ namespace Veilstrike.EditorTools
             player.AddComponent<KeyboardMouseInput>();
 
             // ---- sounds (Tools/Audio/make_sfx.py) ----
-            var sfxRifle = Sfx("Rifle_Shot"); var sfxPistol = Sfx("Pistol_Suppressed"); var sfxReload = Sfx("Reload");
+            // every weapon has its own shot and reload (AK-type rifle, 9 mm SMG, bolt-action marksman, suppressed pistol)
             foreach (var w in new[] { pistol, rifle,
                      AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_smg.asset"),
-                     AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_sniper.asset") })
+                     AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_sniper.asset"),
+                     MeshyArt.EnsureWeapon("wpn_shotgun"), MeshyArt.EnsureWeapon("wpn_carbine") })
             {
                 if (!w) continue;
-                w.fireSound = w.suppressed ? sfxPistol : sfxRifle;
-                w.reloadSound = sfxReload;
+                (string shot, string reload) = w.weaponId switch
+                {
+                    "wpn_pistol_sd" => ("Pistol_Suppressed", "Reload_Pistol"),
+                    "wpn_smg" => ("SMG_Shot", "Reload_SMG"),
+                    "wpn_sniper" => ("Sniper_Shot", "Reload_Sniper"),
+                    "wpn_shotgun" => ("Shotgun_Shot", "Reload_Shotgun"),
+                    "wpn_carbine" => ("Carbine_Shot", "Reload_Rifle"),
+                    _ => (w.suppressed ? "Pistol_Suppressed" : "Rifle_Shot", "Reload_Rifle"),
+                };
+                w.fireSound = Sfx(shot) ? Sfx(shot) : Sfx("Rifle_Shot");
+                w.reloadSound = Sfx(reload) ? Sfx(reload) : Sfx("Reload");
                 EditorUtility.SetDirty(w);
             }
+
+            // scene-wide combat sounds (impacts, near misses, pain, deaths, guard shouts)
+            var ca = new GameObject("CombatAudio").AddComponent<CombatAudio>();
+            ca.impactDirt = Sfx("Impact_Dirt"); ca.impactMetal = Sfx("Impact_Metal");
+            ca.hitFlesh = Sfx("Hit_Flesh"); ca.bulletWhiz = Sfx("Bullet_Whiz"); ca.bodyFall = Sfx("Body_Fall");
+            ca.pain = new[] { Sfx("Pain_1"), Sfx("Pain_2"), Sfx("Pain_3"), Sfx("Pain_4") }.Where(c => c).ToArray();
+            ca.death = new[] { Sfx("Death_1"), Sfx("Death_2") }.Where(c => c).ToArray();
+            ca.guardAlert = new[] { Sfx("Guard_Alert_1"), Sfx("Guard_Alert_2") }.Where(c => c).ToArray();
+            ca.heartbeat = Sfx("Heartbeat"); ca.heavyBreathing = Sfx("Breathing_Heavy");
+            player.AddComponent<PlayerPain>();
             SetRef(weapons, "switchSound", Sfx("Weapon_Switch"));
+            player.AddComponent<PlayerInventory>();
             SetRef(player.AddComponent<PlayerInteractor>(), "pickupSound", Sfx("Weapon_Switch"));
             SetRef(weapons, "dryFireSound", Sfx("Dry_Fire"));
             var steps = player.AddComponent<AudioSource>();
@@ -502,7 +551,6 @@ namespace Veilstrike.EditorTools
             audio.playOnAwake = false;
             audio.spatialBlend = 1f;
             var ai = g.AddComponent<EnemyAI>();
-            g.AddComponent<GuardAlertIcon>();   // ? / ! above the head
 
             var eyes = new GameObject("Eyes").transform;
             eyes.SetParent(g.transform, false);

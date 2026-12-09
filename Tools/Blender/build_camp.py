@@ -325,13 +325,81 @@ def build_supplies():
 
 
 # ------------------------------------------------------------------ nature
+def ragged_tier(name, r, h, z, material, seed, verts=16, droop=0.35):
+    """One layer of pine branches: a cone whose rim is ragged (branch tips hang down, notches between)
+    with a hollow underside, smooth shaded."""
+    rnd = random.Random(seed)
+    v = [(0.0, 0.0, z + h)]
+    for i in range(verts):
+        a = 2 * math.pi * i / verts + rnd.uniform(-0.08, 0.08)
+        tip = i % 2 == 0
+        rr = r * (rnd.uniform(0.92, 1.1) if tip else rnd.uniform(0.62, 0.75))
+        zz = z - (droop * r * rnd.uniform(0.25, 0.45) if tip else rnd.uniform(-0.05, 0.1) * r)
+        v.append((rr * math.cos(a), rr * math.sin(a), zz))
+    v.append((0.0, 0.0, z + h * 0.28))  # underside centre (hollow, like real branches)
+    c = len(v) - 1
+    faces = [(0, 1 + i, 1 + (i + 1) % verts) for i in range(verts)]
+    faces += [(c, 1 + (i + 1) % verts, 1 + i) for i in range(verts)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(v, [], faces)
+    me.update()
+    for poly in me.polygons:
+        poly.use_smooth = True
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    o.data.materials.append(material)
+    return o
+
+
+def blob(name, radius, loc, material, seed, squash=0.8):
+    rnd = random.Random(seed)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=radius, location=loc)
+    o = bpy.context.active_object
+    o.name = name
+    for v in o.data.vertices:
+        k = rnd.uniform(0.82, 1.12)
+        v.co.x *= k; v.co.y *= k * rnd.uniform(0.92, 1.08); v.co.z *= k * squash
+    for poly in o.data.polygons:
+        poly.use_smooth = True
+    o.data.materials.append(material)
+    return o
+
+
 def build_tree():
+    # two pine variants (tall / full) - tiers shrink upward, alternating needle shades
+    for variant, (tiers, base_r, height, seed) in enumerate(((7, 2.1, 8.5, 11), (6, 2.5, 7.0, 23))):
+        reset_scene()
+        c = palette()
+        p = [cone("Trunk", 0.24, 0.1, height * 0.55, (0, 0, height * 0.275), c["bark"], verts=8)]
+        for t in range(tiers):
+            k = t / (tiers - 1)
+            r = base_r * (1 - k * 0.8)
+            z = 1.5 + k * (height - 2.6)
+            h = 1.9 - k * 0.6
+            p.append(ragged_tier("Tier", r, h, z, c["pine"] if t % 2 == 0 else c["pine2"], seed + t, droop=0.45 - k * 0.2))
+        p.append(cone("Top", 0.28, 0.0, 1.0, (0, 0, height - 0.2), c["pine2"], verts=6))
+        finish(p, "PineTree" if variant == 0 else "PineTree_B")
+
+    # broadleaf tree: trunk, two branches, clustered leafy blobs
     reset_scene()
     c = palette()
-    p = [cyl("Trunk", 0.18, 2.2, (0, 0, 1.1), c["bark"], verts=7)]
-    for i, (r, h, z) in enumerate(((2.0, 2.6, 2.3), (1.6, 2.3, 3.7), (1.15, 2.0, 5.0), (0.65, 1.6, 6.1))):
-        p.append(cone("Needles", r, 0.0, h, (0, 0, z), c["pine"] if i % 2 == 0 else c["pine2"], verts=8))
-    finish(p, "PineTree")
+    leaf = mat("Leaves", (0.2, 0.34, 0.13), 0.9)
+    leaf2 = mat("Leaves_Light", (0.27, 0.4, 0.15), 0.9)
+    p = [cone("Trunk", 0.26, 0.14, 3.6, (0, 0, 1.8), c["bark"], verts=8),
+         beam("Branch", (0, 0, 2.6), (0.9, 0.3, 3.7), 0.12, c["bark"]),
+         beam("Branch", (0, 0, 2.9), (-0.8, -0.4, 4.0), 0.11, c["bark"])]
+    for k, (x, y, z, r) in enumerate(((0, 0, 4.6, 1.7), (1.1, 0.4, 4.1, 1.2), (-1.0, -0.5, 4.3, 1.25),
+                                      (0.3, -0.9, 5.2, 1.1), (-0.4, 0.8, 5.4, 1.05), (0.1, 0.1, 6.0, 0.9))):
+        p.append(blob("Leaves", r, (x, y, z), leaf if k % 2 == 0 else leaf2, 100 + k))
+    finish(p, "BroadleafTree")
+
+    # bush
+    reset_scene()
+    leaf = mat("Bush", (0.18, 0.3, 0.12), 0.9)
+    leaf2 = mat("Bush_Light", (0.24, 0.36, 0.14), 0.9)
+    p = [blob("Bush", r, (x, y, r * 0.55), leaf if k % 2 == 0 else leaf2, 200 + k, 0.7)
+         for k, (x, y, r) in enumerate(((0, 0, 0.75), (0.6, 0.25, 0.55), (-0.55, -0.2, 0.6), (0.1, -0.5, 0.5)))]
+    finish(p, "Bush")
 
 
 def build_rock():
@@ -350,6 +418,9 @@ def build_rock():
 
 
 if __name__ == "__main__":
+    if "--trees" in sys.argv:       # only rebuild the vegetation
+        build_tree()
+        sys.exit(0)
     build_fence()
     build_sandbags()
     build_barrels()

@@ -264,6 +264,5 @@ def build_pistol():
 if __name__ == "__main__":
     build_crate()
     build_intel_folder()
-    build_rifle()
-    build_pistol()
+    # guns now come from build_weapons.py (more detailed); build_rifle / build_pistol kept for reference
     print("[Veilstrike] all props built ->", OUT)
