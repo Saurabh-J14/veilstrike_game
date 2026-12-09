@@ -1,0 +1,101 @@
+using UnityEngine;
+using Veilstrike.Combat;
+using Veilstrike.Core;
+
+namespace Veilstrike.Missions
+{
+    /// <summary>
+    /// Put this in a mission scene to drive an objective:
+    ///  - ReachLocation / Extract / CollectIntel / HackTerminal: add a trigger Collider; player enters it.
+    ///    (HackTerminal requires the player to stay inside for holdSeconds.)
+    ///  - EliminateTarget: assign the target's Health; progress is reported when it dies.
+    /// </summary>
+    public class ObjectiveTrigger : MonoBehaviour
+    {
+        public string objectiveId = "obj_1";
+        public ObjectiveType type = ObjectiveType.ReachLocation;
+        public Health target;
+        public float holdSeconds = 3f;
+        public bool destroyOnCollect = true;
+        [Tooltip("Optional: a child model that slowly spins and bobs so the player notices it.")]
+        public Transform spinVisual;
+        Vector3 spinBase;
+
+        float holdTimer;
+        bool done;
+
+        MissionManager Missions => Services.TryGet<MissionManager>(out var m) ? m : null;
+
+        void Awake()
+        {
+            if (spinVisual) spinBase = spinVisual.localPosition;
+            // Trigger events are only reliable when one side has a Rigidbody.
+            if (TryGetComponent<Collider>(out var c) && c.isTrigger && !TryGetComponent<Rigidbody>(out _))
+            {
+                var rb = gameObject.AddComponent<Rigidbody>();
+                rb.isKinematic = true;
+                rb.useGravity = false;
+            }
+        }
+
+        void Update()
+        {
+            if (!spinVisual) return;
+            spinVisual.Rotate(0f, 90f * Time.deltaTime, 0f, Space.World);
+            spinVisual.localPosition = spinBase + Vector3.up * (Mathf.Sin(Time.time * 2f) * 0.08f);
+        }
+
+        void OnEnable()  { if (target) target.Died += OnTargetDied; }
+        void OnDisable() { if (target) target.Died -= OnTargetDied; }
+
+        void OnTargetDied(Health h)
+        {
+            if (type == ObjectiveType.EliminateTarget) Report();
+        }
+
+        void OnTriggerEnter(Collider other)
+        {
+            if (done || !other.CompareTag("Player")) return;
+            // Extraction with a helicopter: call it in, the sequence reports the objective when the agent is aboard.
+            if (type == ObjectiveType.Extract && TryGetComponent<ExtractionSequence>(out var heli))
+            {
+                var m = Missions;
+                if (m != null && !m.CanExtract(objectiveId))
+                {
+                    UI.HUD.ShowMessage("Complete your objectives before calling extraction.", 3f);
+                    return;
+                }
+                done = true;
+                heli.Begin(() => { done = false; Report(); });
+                return;
+            }
+            if (type == ObjectiveType.ReachLocation || type == ObjectiveType.CollectIntel || type == ObjectiveType.Extract)
+            {
+                Report();
+                if (type == ObjectiveType.CollectIntel && destroyOnCollect) gameObject.SetActive(false);
+            }
+        }
+
+        void OnTriggerStay(Collider other)
+        {
+            if (done || type != ObjectiveType.HackTerminal || !other.CompareTag("Player")) return;
+            holdTimer += Time.deltaTime;
+            if (holdTimer >= holdSeconds) Report();
+        }
+
+        void OnTriggerExit(Collider other)
+        {
+            if (other.CompareTag("Player")) holdTimer = 0f;
+        }
+
+        void Report()
+        {
+            var m = Missions;
+            if (m == null) { Debug.LogWarning($"[Objective] {name}: no MissionManager (start from Boot or a mission scene with GameBootstrap)."); return; }
+            Debug.Log($"[Objective] Player reached {name} ({objectiveId})");
+            m.ReportProgress(objectiveId);
+            // Extract can be refused until other objectives are done, so only lock other types.
+            if (type != ObjectiveType.Extract) done = true;
+        }
+    }
+}

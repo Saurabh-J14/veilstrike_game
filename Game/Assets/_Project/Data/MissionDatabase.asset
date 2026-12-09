@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c80dc6f504c2bce41b0bf3ab0a0f5270, type: 3}
+  m_Name: MissionDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::Veilstrike.Missions.MissionDatabase
+  missions:
+  - {fileID: 11400000, guid: efb7c69bdb2fe6d45b959dd0e1611714, type: 2}
+  - {fileID: 11400000, guid: 74673961a19a11841a97320ca07302f8, type: 2}
+  - {fileID: 11400000, guid: 15eab62a9485d1f4e8cd18689ce0f59a, type: 2}
+  - {fileID: 11400000, guid: 9294f3afe14cb1c4b814ad91e11a85fd, type: 2}
+  - {fileID: 11400000, guid: e4877aedf451eaa48b8170c19127dced, type: 2}

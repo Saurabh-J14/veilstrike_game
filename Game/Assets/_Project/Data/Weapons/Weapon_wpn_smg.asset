@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0406eb1520850a4ba12205c2581257c, type: 3}
+  m_Name: Weapon_wpn_smg
+  m_EditorClassIdentifier: Assembly-CSharp::Veilstrike.Combat.WeaponDefinition
+  weaponId: wpn_smg
+  displayName: Compact SMG
+  icon: {fileID: 0}
+  viewModelPrefab: {fileID: 7255291741038463745, guid: 1b203849e6e29ad4382d5be765c5c8ff, type: 3}
+  damage: 18
+  fireRateRpm: 800
+  automatic: 1
+  range: 120
+  hipSpread: 4
+  aimSpread: 1.2
+  pelletsPerShot: 1
+  magazineSize: 30
+  startingReserve: 120
+  reloadSeconds: 2
+  suppressed: 0
+  noiseRadius: 40
+  suppressedNoiseRadius: 6
+  aimFov: 50
+  fireSound: {fileID: 8300000, guid: c6883a331b895734a9f5ba30b9aff8e5, type: 3}
+  reloadSound: {fileID: 8300000, guid: f4d5c205bad6e194ea928ebc4c8b8962, type: 3}
+  impactEffect: {fileID: 0}

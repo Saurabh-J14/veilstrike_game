@@ -1,0 +1,579 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+using Veilstrike.Combat;
+
+namespace Veilstrike.EditorTools
+{
+    /// <summary>
+    /// Finds Meshy models by file name and fits them onto the grey-box placeholders.
+    /// Every slot is optional: if a file is missing, the placeholder shape stays.
+    ///
+    ///   Art/Models/Meshy/Characters/Guard.fbx          rigged soldier (T-pose or any pose)
+    ///   Art/Models/Meshy/Characters/Guard_Idle.fbx     animations (same rigged soldier)
+    ///   Art/Models/Meshy/Characters/Guard_Walk.fbx
+    ///   Art/Models/Meshy/Characters/Guard_Run.fbx
+    ///   Art/Models/Meshy/Characters/Guard_Death.fbx    (optional)
+    ///   Art/Models/Meshy/Weapons/Pistol.fbx
+    ///   Art/Models/Meshy/Weapons/Rifle.fbx
+    ///   Art/Models/Meshy/Props/Crate.fbx
+    ///   Art/Models/Meshy/Props/IntelFolder.fbx
+    /// </summary>
+    public static class MeshyArt
+    {
+        const string Root = MeshyImportSettings.Root;
+        const string ControllerPath = "Assets/_Project/Art/Animations/Guard.controller";
+        const string WeaponPrefabDir = "Assets/_Project/Prefabs/Weapons";
+
+        // If a model comes in facing the wrong way, change these (degrees) and rebuild the scenes.
+        public static float GuardYaw = 0f;
+        public static float PistolYaw = 0f;
+        public static float RifleYaw = 0f;
+
+        public static GameObject Find(string folder, string fileName)
+        {
+            string dir = $"{Root}/{folder}";
+            if (!AssetDatabase.IsValidFolder(dir)) return null;
+            foreach (var guid in AssetDatabase.FindAssets("t:GameObject", new[] { dir }))
+            {
+                string p = AssetDatabase.GUIDToAssetPath(guid);
+                if (string.Equals(Path.GetFileNameWithoutExtension(p), fileName, System.StringComparison.OrdinalIgnoreCase))
+                    return AssetDatabase.LoadAssetAtPath<GameObject>(p);
+            }
+            return null;
+        }
+
+        /// <summary>Lists which model slots are filled - shown in the menu dialog.</summary>
+        public static string Report()
+        {
+            var slots = new[] { ("Characters", "Guard"), ("Characters", "Guard_Idle"), ("Characters", "Guard_Walk"),
+                ("Characters", "Guard_Run"), ("Weapons", "Pistol"), ("Weapons", "Rifle"), ("Props", "Crate"),
+                ("Props", "IntelFolder"), ("Buildings", "WallSegment"), ("Buildings", "Barracks"),
+                ("Buildings", "RadarBuilding"), ("Buildings", "RadarDish"), ("Buildings", "Watchtower"),
+                ("Buildings", "IntelTable"), ("Buildings", "Helipad") };
+            var missing = slots.Where(x => !Find(x.Item1, x.Item2)).Select(x => x.Item2).ToList();
+            return $"{slots.Length - missing.Count} of {slots.Length} models found." +
+                   (missing.Count > 0 ? "\nStill placeholder: " + string.Join(", ", missing) : "");
+        }
+
+        static string ReportFull()
+        {
+            string Line(string folder, string file) => $"{(Find(folder, file) ? "[OK]" : "[ - ]")}  {folder}/{file}";
+            return string.Join("\n", new[]
+            {
+                Line("Characters", "Guard"), Line("Characters", "Guard_Idle"), Line("Characters", "Guard_Walk"),
+                Line("Characters", "Guard_Run"), Line("Characters", "Guard_Death"),
+                Line("Weapons", "Pistol"), Line("Weapons", "Rifle"),
+                Line("Props", "Crate"), Line("Props", "IntelFolder"),
+                Line("Buildings", "WallSegment"), Line("Buildings", "Barracks"), Line("Buildings", "RadarBuilding"),
+                Line("Buildings", "RadarDish"), Line("Buildings", "Watchtower"), Line("Buildings", "IntelTable"),
+                Line("Buildings", "Helipad"),
+            });
+        }
+
+        // ------------------------------------------------------------------ characters
+        static GameObject GuardSource() =>
+            Find("Characters", "Guard") ?? Find("Characters", "Guard_Idle") ?? Find("Characters", "Guard_Walk") ?? Find("Characters", "Guard_Run");
+
+        /// <summary>Puts the soldier model on a guard capsule. Returns false if there is no model.</summary>
+        public static bool DressGuard(GameObject capsule, float height = 1.85f)
+        {
+            var src = GuardSource();
+            if (!src) return false;
+
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(src);
+            model.name = "Model";
+            model.transform.SetParent(capsule.transform, false);
+            model.transform.localRotation = Quaternion.identity;
+            // Our Blender characters carry a "Front" marker in front of the chest: turn the model so it
+            // faces the capsule's forward (+Z), which is the direction the NavMeshAgent walks.
+            var front = model.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Front");
+            if (front)
+            {
+                Vector3 dir = Vector3.ProjectOnPlane(front.position - model.transform.position, Vector3.up);
+                if (dir.sqrMagnitude > 0.0001f)
+                    model.transform.rotation = Quaternion.AngleAxis(
+                        Vector3.SignedAngle(dir, capsule.transform.forward, Vector3.up), Vector3.up) * model.transform.rotation;
+            }
+            model.transform.rotation = Quaternion.Euler(0f, GuardYaw, 0f) * model.transform.rotation;
+            FitHeight(model, height);
+            // feet on the ground: capsule center is 1 m above its bottom
+            var b = WorldBounds(model);
+            var feet = capsule.transform.position + Vector3.down * 1f;
+            model.transform.position += new Vector3(feet.x - b.center.x, feet.y - b.min.y, feet.z - b.center.z);
+            StripColliders(model);
+
+            // hide the capsule + head sphere, keep their colliders for hits
+            foreach (var r in capsule.GetComponentsInChildren<MeshRenderer>(true))
+                if (!r.transform.IsChildOf(model.transform)) r.enabled = false;
+
+            var animator = model.GetComponent<Animator>();
+            if (!animator) animator = model.AddComponent<Animator>();
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+            var ctrl = GuardController();
+            if (ctrl) animator.runtimeAnimatorController = ctrl;
+            AttachRifle(capsule, model, animator);
+            capsule.AddComponent<AI.GuardAnimator>();
+            return true;
+        }
+
+        /// <summary>
+        /// Third-person body for the player (Characters/Agent.fbx). Feet at the player's root, facing its forward.
+        /// Returns the body object (null if there is no model) and its rifle "Muzzle" marker.
+        /// </summary>
+        public static GameObject DressPlayer(GameObject player, out Transform muzzle, float height = 1.8f)
+        {
+            muzzle = null;
+            var src = Find("Characters", "Agent") ?? GuardSource();
+            if (!src) return null;
+            var body = new GameObject("Body");
+            body.transform.SetParent(player.transform, false);
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(src);
+            model.name = "Model";
+            model.transform.SetParent(body.transform, false);
+            var front = model.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Front");
+            if (front)
+            {
+                Vector3 dir = Vector3.ProjectOnPlane(front.position - model.transform.position, Vector3.up);
+                if (dir.sqrMagnitude > 0.0001f)
+                    model.transform.rotation = Quaternion.AngleAxis(
+                        Vector3.SignedAngle(dir, player.transform.forward, Vector3.up), Vector3.up) * model.transform.rotation;
+            }
+            FitHeight(model, height);
+            var b = WorldBounds(model);
+            var feet = player.transform.position;
+            model.transform.position += new Vector3(feet.x - b.center.x, feet.y - b.min.y, feet.z - b.center.z);
+            StripColliders(model);
+            var animator = model.GetComponent<Animator>();
+            if (!animator) animator = model.AddComponent<Animator>();
+            animator.applyRootMotion = false;
+            var ctrl = GuardController();
+            if (ctrl) animator.runtimeAnimatorController = ctrl;
+            AttachRifle(body, model, animator);
+            body.AddComponent<Player.PlayerBodyAnimator>();
+            muzzle = FindMuzzle(body);
+            return body;
+        }
+
+        /// <summary>
+        /// Mixamo-style characters come without a gun: put a copy of the rifle model in their hands
+        /// (HeldRifle keeps it between the right and left hand at runtime). Models that already
+        /// hold a rifle (our Blender soldiers have a "Rifle" part) are left alone.
+        /// </summary>
+        static void AttachRifle(GameObject owner, GameObject model, Animator animator)
+        {
+            if (model.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Rifle")) return;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{WeaponPrefabDir}/VM_Rifle.prefab");
+            if (!prefab) { Debug.LogWarning("[Meshy] VM_Rifle.prefab missing - characters will be unarmed."); return; }
+            var rifle = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            PrefabUtility.UnpackPrefabInstance(rifle, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            rifle.name = "HeldRifle";
+            rifle.transform.SetParent(owner.transform, false);
+            foreach (var r in rifle.GetComponentsInChildren<Renderer>(true))
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            // rough first placement for the editor view; HeldRifle takes over in play mode
+            var hand = animator && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.RightHand) : null;
+            if (hand) rifle.transform.SetPositionAndRotation(hand.position, owner.transform.rotation);
+            owner.AddComponent<HeldRifle>().Setup(animator, rifle.transform);
+        }
+
+        /// <summary>
+        /// Extraction helicopter (Vehicles/Helicopter.fbx) parked at its landing pose on the pad,
+        /// plus HelicopterRotors and an ExtractionSequence on the Extract trigger. False if no model.
+        /// </summary>
+        public static bool DressExtraction(GameObject trigger, Vector3 padCenter, Vector3 forward, AudioClip engine)
+        {
+            var src = Find("Vehicles", "Helicopter");
+            if (!src) return false;
+            var root = new GameObject("ExtractionHelicopter");
+            root.transform.SetPositionAndRotation(padCenter, Quaternion.LookRotation(forward));
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(src);
+            model.name = "Model";
+            model.transform.SetParent(root.transform, false);
+            Transform Child(string n) => model.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == n);
+            var front = Child("Front");
+            if (front)
+            {
+                Vector3 dir = Vector3.ProjectOnPlane(front.position - model.transform.position, Vector3.up);
+                if (dir.sqrMagnitude > 0.0001f)
+                    model.transform.rotation = Quaternion.AngleAxis(
+                        Vector3.SignedAngle(dir, root.transform.forward, Vector3.up), Vector3.up) * model.transform.rotation;
+            }
+            // rotor hub over the pad centre, skids on the pad
+            var main = Child("MainRotor");
+            var b = WorldBounds(model);
+            Vector3 hub = main ? main.position : b.center;
+            model.transform.position += new Vector3(padCenter.x - hub.x, padCenter.y - b.min.y, padCenter.z - hub.z);
+            StripColliders(model);
+
+            var audio = root.AddComponent<AudioSource>();
+            audio.clip = engine;
+            audio.loop = true;
+            audio.playOnAwake = false;
+            audio.spatialBlend = 1f;
+            audio.rolloffMode = AudioRolloffMode.Linear;
+            audio.minDistance = 10f;
+            audio.maxDistance = 350f;
+            audio.dopplerLevel = 0.6f;
+            var rotors = root.AddComponent<World.HelicopterRotors>();
+            rotors.Setup(main, Child("TailRotor"), audio);
+
+            var seq = trigger.AddComponent<Missions.ExtractionSequence>();
+            var so = new SerializedObject(seq);
+            so.FindProperty("helicopter").objectReferenceValue = root.transform;
+            so.FindProperty("door").objectReferenceValue = Child("Door");
+            so.FindProperty("rotors").objectReferenceValue = rotors;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return true;
+        }
+
+        /// <summary>The rifle "Muzzle" marker inside a dressed guard, for the muzzle flash and tracers.</summary>
+        public static Transform FindMuzzle(GameObject root) =>
+            root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Muzzle");
+
+        /// <summary>
+        /// Finds a clip either as its own file (Guard_Walk.fbx) or by name inside any character FBX
+        /// (packs like Quaternius ship all clips in one file: "Idle", "Walk", "Run", "Death"...).
+        /// </summary>
+        static AnimationClip Clip(string file, params string[] keywords)
+        {
+            var go = Find("Characters", file);
+            if (go)
+            {
+                var own = AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(go))
+                    .OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+                if (own) return own;
+            }
+            string dir = $"{Root}/Characters";
+            if (!AssetDatabase.IsValidFolder(dir)) return null;
+            var all = AssetDatabase.FindAssets("t:GameObject", new[] { dir })
+                .SelectMany(g => AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GUIDToAssetPath(g)))
+                .OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview__")).ToList();
+            foreach (var k in keywords)   // exact name first, then "contains", avoiding gun/shoot variants
+            {
+                var exact = all.FirstOrDefault(c => Short(c.name).Equals(k, System.StringComparison.OrdinalIgnoreCase));
+                if (exact) return exact;
+            }
+            foreach (var k in keywords)
+            {
+                var hit = all.Where(c => Short(c.name).IndexOf(k, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                             .OrderBy(c => c.name.Length).FirstOrDefault();
+                if (hit) return hit;
+            }
+            return null;
+        }
+
+        static string Short(string clipName)
+        {
+            int bar = clipName.LastIndexOf('|');   // Blender exports often name clips "Armature|Walk"
+            return bar >= 0 ? clipName.Substring(bar + 1) : clipName;
+        }
+
+        static AnimatorController cachedController;
+
+        /// <summary>Call once at the start of a scene build: forgets the controller built last time and
+        /// extracts textures embedded in character FBX files (Mixamo) so materials are not white.</summary>
+        public static void BeginBuild()
+        {
+            cachedController = null;
+            PrepareCharacterTextures();
+        }
+
+        /// <summary>Mixamo FBX files carry their textures inside. Unity only uses them once extracted
+        /// to a folder next to the model; after a reimport the materials pick them up by name.</summary>
+        static void PrepareCharacterTextures()
+        {
+            foreach (var name in new[] { "Guard", "Agent" })
+            {
+                var src = Find("Characters", name);
+                if (!src) continue;
+                string path = AssetDatabase.GetAssetPath(src);
+                var mi = AssetImporter.GetAtPath(path) as ModelImporter;
+                if (!mi) continue;
+                if (mi.userData == "texturesExtracted") continue;
+                // Unity searches a "Textures" folder next to the model when it builds the materials
+                string dir = $"{Root}/Characters/Textures";
+                Directory.CreateDirectory(dir);
+                AssetDatabase.Refresh();
+                if (mi.ExtractTextures(dir))
+                {
+                    AssetDatabase.Refresh();
+                    mi.userData = "texturesExtracted";
+                    mi.SaveAndReimport();
+                    Debug.Log($"[Meshy] Extracted textures of {name}.fbx to {dir}");
+                }
+            }
+        }
+
+        static AnimatorController GuardController()
+        {
+            // one controller shared by every character in the build (rebuilding it per guard
+            // deleted the file the earlier guards used -> they stood in a T-pose)
+            if (cachedController) return cachedController;
+            var idle = Clip("Guard_Idle", "Idle", "Idle_Gun", "Idle_Neutral");
+            var walk = Clip("Guard_Walk", "Walk", "Walk_Gun", "Walking");
+            var run = Clip("Guard_Run", "Run", "Run_Gun", "Running");
+            var death = Clip("Guard_Death", "Death", "Die", "Dying");
+            var aim = Clip("Guard_Aim", "Idle_Aiming", "Rifle_Aiming_Idle", "Aiming");
+            if (!idle && !walk && !run) return null;
+
+            Directory.CreateDirectory(Path.GetDirectoryName(ControllerPath));
+            AssetDatabase.DeleteAsset(ControllerPath);
+            var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            ctrl.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            var loco = ctrl.CreateBlendTreeInController("Locomotion", out var tree);
+            tree.blendParameter = "Speed";
+            tree.blendType = BlendTreeType.Simple1D;
+            tree.useAutomaticThresholds = false;
+            if (idle) tree.AddChild(idle, 0f);
+            if (walk) tree.AddChild(walk, 1.6f);
+            if (run) tree.AddChild(run, 4.5f);
+            if (!idle) tree.AddChild(walk ? walk : run, 0f); // something to show when standing still
+
+            if (aim)
+            {
+                // standing and shooting: rifle raised to the shoulder
+                ctrl.AddParameter("Aim", AnimatorControllerParameterType.Bool);
+                var sm0 = ctrl.layers[0].stateMachine;
+                var aiming = sm0.AddState("Aim");
+                aiming.motion = aim;
+                var toAim = loco.AddTransition(aiming);
+                toAim.AddCondition(AnimatorConditionMode.If, 0, "Aim");
+                toAim.hasExitTime = false;
+                toAim.duration = 0.15f;
+                var back = aiming.AddTransition(loco);
+                back.AddCondition(AnimatorConditionMode.IfNot, 0, "Aim");
+                back.hasExitTime = false;
+                back.duration = 0.2f;
+            }
+
+            if (death)
+            {
+                ctrl.AddParameter("Die", AnimatorControllerParameterType.Trigger);
+                var sm = ctrl.layers[0].stateMachine;
+                var dead = sm.AddState("Death");
+                dead.motion = death;
+                var t = sm.AddAnyStateTransition(dead);
+                t.AddCondition(AnimatorConditionMode.If, 0, "Die");
+                t.duration = 0.1f;
+                t.canTransitionToSelf = false;
+            }
+            ctrl.layers[0].stateMachine.defaultState = loco;
+            AssetDatabase.SaveAssets();
+            cachedController = ctrl;
+            return ctrl;
+        }
+
+
+        // ------------------------------------------------------------------ props
+        /// <summary>
+        /// Replaces a grey-box cube with a Meshy prop: the model is fitted inside the cube's size,
+        /// then the cube shrinks to the model's bounds and stays as an invisible collider.
+        /// </summary>
+        public static bool DressProp(GameObject box, string file, string folder = "Props")
+        {
+            var src = Find(folder, file);
+            if (!src) return false;
+
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(src);
+            model.name = box.name + "_Model";
+            model.transform.SetParent(box.transform.parent, false);
+            model.transform.position = box.transform.position;
+            model.transform.rotation = box.transform.rotation;
+            FitInside(model, box.transform.lossyScale);
+            var b = WorldBounds(model);
+            float bottom = box.transform.position.y - box.transform.lossyScale.y * 0.5f;
+            model.transform.position += new Vector3(box.transform.position.x - b.center.x, bottom - b.min.y, box.transform.position.z - b.center.z);
+            StripColliders(model);
+            SetStatic(model);
+
+            b = WorldBounds(model);
+            box.transform.position = b.center;
+            box.transform.localScale = b.size;
+            box.GetComponent<MeshRenderer>().enabled = false;
+            return true;
+        }
+
+        /// <summary>Puts a small Meshy model (e.g. the intel folder) under a parent, fitted inside a size.</summary>
+        public static GameObject SmallModel(string file, Transform parent, Vector3 size, string folder = "Props")
+        {
+            var src = Find(folder, file);
+            if (!src) return null;
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(src);
+            model.transform.SetParent(parent, false);
+            FitInside(model, size);
+            var b = WorldBounds(model);
+            model.transform.position += parent.position - b.center;
+            StripColliders(model);
+            return model;
+        }
+
+        // ------------------------------------------------------------------ buildings
+        /// <summary>
+        /// Tiles a wall module (built along its X axis) over a long grey-box wall. The cube stays as the
+        /// invisible collider. Works for walls running along X or Z.
+        /// </summary>
+        public static bool DressWall(GameObject box, string file = "WallSegment")
+        {
+            var src = Find("Buildings", file);
+            if (!src) return false;
+
+            Vector3 size = box.transform.lossyScale;
+            bool alongX = size.x >= size.z;
+            float length = alongX ? size.x : size.z;
+            float thick = alongX ? size.z : size.x;
+            Vector3 dir = alongX ? Vector3.right : Vector3.forward;
+
+            // measure one module at scale 1
+            var probe = (GameObject)PrefabUtility.InstantiatePrefab(src);
+            var pb = WorldBounds(probe);
+            float modLen = Mathf.Max(0.01f, pb.size.x), modH = Mathf.Max(0.01f, pb.size.y), modT = Mathf.Max(0.01f, pb.size.z);
+            Object.DestroyImmediate(probe);
+
+            int count = Mathf.Max(1, Mathf.RoundToInt(length / modLen));
+            float seg = length / count;
+            float bottom = box.transform.position.y - size.y * 0.5f;
+            var group = new GameObject(box.name + "_Model").transform;
+            group.SetParent(box.transform.parent, false);
+            for (int i = 0; i < count; i++)
+            {
+                var m = (GameObject)PrefabUtility.InstantiatePrefab(src);
+                m.transform.SetParent(group, false);
+                m.transform.rotation = alongX ? Quaternion.identity : Quaternion.Euler(0, 90f, 0);
+                m.transform.localScale = new Vector3(seg / modLen, size.y / modH, thick / modT);
+                var b = WorldBounds(m);
+                Vector3 target = box.transform.position + dir * (-length / 2 + seg * (i + 0.5f));
+                m.transform.position += new Vector3(target.x - b.center.x, bottom - b.min.y, target.z - b.center.z);
+                StripColliders(m);
+            }
+            SetStatic(group.gameObject);
+            box.GetComponent<MeshRenderer>().enabled = false;
+            return true;
+        }
+
+        /// <summary>Stands the radar dish on top of a building and makes its "Dish" part rotate.</summary>
+        public static bool PlaceRoofDish(GameObject building, GameObject oldDishBox, float height = 3.2f)
+        {
+            var src = Find("Buildings", "RadarDish");
+            if (!src) return false;
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(src);
+            model.name = "RadarDish_Model";
+            model.transform.SetParent(building.transform.parent, false);
+            FitHeight(model, height);
+            var roof = new Bounds(building.transform.position, building.transform.lossyScale); // box may be hidden
+            var b = WorldBounds(model);
+            Vector3 spot = new Vector3(roof.center.x + roof.size.x * 0.18f, roof.max.y, roof.center.z);
+            model.transform.position += new Vector3(spot.x - b.center.x, spot.y - b.min.y, spot.z - b.center.z);
+            StripColliders(model);
+            var dish = model.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Dish");
+            if (dish) dish.gameObject.AddComponent<Core.Spinner>().degreesPerSecond = 25f;
+            if (oldDishBox) Object.DestroyImmediate(oldDishBox);
+            return true;
+        }
+
+        // ------------------------------------------------------------------ weapons
+        /// <summary>
+        /// Makes first-person view-model prefabs for the pistol and rifle and assigns them to the weapon data.
+        /// Returns true if at least one gun model exists.
+        /// </summary>
+        public static bool BuildWeaponViewModels(WeaponDefinition pistol, WeaponDefinition rifle, Material fallback)
+        {
+            bool any = false;
+            any |= MakeViewModel("Pistol", pistol, 0.24f, PistolYaw);
+            any |= MakeViewModel("Rifle", rifle, 0.8f, RifleYaw);
+            // SMG and sniper reuse the rifle model until they get their own
+            foreach (var id in new[] { "wpn_smg", "wpn_sniper" })
+            {
+                var d = AssetDatabase.LoadAssetAtPath<WeaponDefinition>($"Assets/_Project/Data/Weapons/Weapon_{id}.asset");
+                if (d && rifle && rifle.viewModelPrefab) { d.viewModelPrefab = rifle.viewModelPrefab; EditorUtility.SetDirty(d); }
+            }
+            AssetDatabase.SaveAssets();
+            return any;
+        }
+
+        static bool MakeViewModel(string file, WeaponDefinition def, float length, float yaw)
+        {
+            if (!def) return false;
+            var src = Find("Weapons", file);
+            if (!src)
+            {
+                if (def.viewModelPrefab) { def.viewModelPrefab = null; EditorUtility.SetDirty(def); }
+                return false;
+            }
+
+            var root = new GameObject("VM_" + file);
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(src);
+            model.transform.SetParent(root.transform, false);
+
+            // point the gun's longest side forward (+Z)
+            var b = WorldBounds(model);
+            Vector3 s = b.size;
+            if (s.x >= s.y && s.x >= s.z) model.transform.localRotation = Quaternion.Euler(0, 90f, 0);
+            else if (s.y >= s.x && s.y >= s.z) model.transform.localRotation = Quaternion.Euler(90f, 0, 0);
+            // If the model has a "Muzzle" marker (our Blender guns do), make sure the barrel points forward.
+            var muzzle = model.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Muzzle");
+            if (muzzle && muzzle.position.z < WorldBounds(model).center.z)
+                model.transform.localRotation = Quaternion.Euler(0, 180f, 0) * model.transform.localRotation;
+            model.transform.localRotation = Quaternion.Euler(0, yaw, 0) * model.transform.localRotation;
+
+            b = WorldBounds(model);
+            float k = length / Mathf.Max(0.0001f, b.size.z);
+            model.transform.localScale *= k;
+            b = WorldBounds(model);
+            // grip near the socket, barrel extending forward
+            model.transform.localPosition += new Vector3(-b.center.x, -b.center.y, -b.min.z - length * 0.35f);
+            StripColliders(model);
+            foreach (var r in model.GetComponentsInChildren<Renderer>())
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+            Directory.CreateDirectory(WeaponPrefabDir);
+            string path = $"{WeaponPrefabDir}/VM_{file}.prefab";
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            def.viewModelPrefab = prefab;
+            EditorUtility.SetDirty(def);
+            return true;
+        }
+
+        // ------------------------------------------------------------------ helpers
+        static Bounds WorldBounds(GameObject go)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.one * 0.01f);
+            var b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            return b;
+        }
+
+        static void FitHeight(GameObject go, float height)
+        {
+            var b = WorldBounds(go);
+            if (b.size.y > 0.0001f) go.transform.localScale *= height / b.size.y;
+        }
+
+        static void FitInside(GameObject go, Vector3 size)
+        {
+            var b = WorldBounds(go);
+            float k = Mathf.Min(size.x / Mathf.Max(b.size.x, 0.0001f),
+                                size.y / Mathf.Max(b.size.y, 0.0001f),
+                                size.z / Mathf.Max(b.size.z, 0.0001f));
+            go.transform.localScale *= k;
+        }
+
+        static void StripColliders(GameObject go)
+        {
+            foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+        }
+
+        static void SetStatic(GameObject go)
+        {
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
+        }
+    }
+}
+#endif

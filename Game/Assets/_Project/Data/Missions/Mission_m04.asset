@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bceac3433240b8a4b9e868af177c40f6, type: 3}
+  m_Name: Mission_m04
+  m_EditorClassIdentifier: Assembly-CSharp::Veilstrike.Missions.MissionDefinition
+  missionId: m04
+  chapter: 1
+  order: 4
+  title: Rail Yard
+  briefing: The warhead is being moved by train. Plant trackers on 3 wagons.
+  thumbnail: {fileID: 0}
+  sceneName: M04_RailYard
+  prerequisites:
+  - {fileID: 11400000, guid: 15eab62a9485d1f4e8cd18689ce0f59a, type: 2}
+  requiredPlayerLevel: 1
+  objectives:
+  - objectiveId: obj_1
+    description: Enter the rail yard
+    type: 0
+    optional: 0
+    requiredCount: 1
+  - objectiveId: obj_2
+    description: Plant trackers
+    type: 2
+    optional: 0
+    requiredCount: 3
+  - objectiveId: obj_3
+    description: Extract
+    type: 4
+    optional: 0
+    requiredCount: 1
+  - objectiveId: bonus_stealth
+    description: Stay undetected
+    type: 5
+    optional: 1
+    requiredCount: 1
+  parTimeSeconds: 600
+  rewardXp: 350
+  rewardCredits: 300
+  unlockOutfitIds: []
+  unlockWeaponIds:
+  - wpn_sniper
+  coopEnabled: 0
+  maxPlayers: 1

@@ -1,0 +1,143 @@
+# 07 – Change Log
+
+Paths are relative to `Game/Assets/_Project/` unless they start with `Tools/` or `Docs/`.
+
+## 2026-12-09 – First playable mission + code-built art
+
+### New C# classes
+| File | Class | What it does |
+|---|---|---|
+| `Scripts/Editor/StarterSceneBuilder.cs` | `StarterSceneBuilder` | Menu **Veilstrike > Build Starter Scenes**. Builds Boot, MainMenu and M01_RadarOutpost (player, guards, objectives, touch controls, HUD) and adds them to the build list |
+| `Scripts/Editor/MeshyArt.cs` | `MeshyArt` | Finds models by file name in `Art/Models/Meshy/` and swaps them onto the placeholders: guards (with animator), guns (first-person prefabs), crates, buildings, wall tiling, rotating radar dish, helipad |
+| `Scripts/Editor/MeshyImportSettings.cs` | `MeshyImportSettings` | Automatic import settings: characters = Humanoid rig with looping in-place clips; everything else = static mesh |
+| `Scripts/AI/GuardAnimator.cs` | `GuardAnimator` | Feeds guard speed into the Animator (idle/walk/run); death animation or fall-over |
+| `Scripts/Core/Spinner.cs` | `Spinner` | Rotates an object (radar dish) |
+
+### Changed C# classes
+| File | Class | Change |
+|---|---|---|
+| `Scripts/Core/GameBootstrap.cs` | `GameBootstrap` | Editor quick-start (press Play in a mission scene → auto "DevAgent" + mission); resets statics; error if Mission Database missing |
+| `Scripts/Missions/MissionManager.cs` | `MissionManager` | `BeginInCurrentScene()` for quick-start; `LastPlayed` for Retry |
+| `Scripts/Missions/ObjectiveTrigger.cs` | `ObjectiveTrigger` | Kinematic Rigidbody so triggers always fire; spinning/bobbing pickup visual; log line on each objective |
+| `Scripts/UI/HUD.cs` | `HUD` | **Retry** button; frees the mouse on the result screen |
+| `Scripts/Combat/Health.cs` | `Health` | Optional health regeneration (player: 12/s after 5 s without damage) |
+| `Scripts/AI/EnemyAI.cs` | `EnemyAI` | Easier defaults: damage 8→5, fire rate 2→1.5/s, accuracy 45%→35% |
+| `Scripts/Editor/SampleContentCreator.cs` | `SampleContentCreator` | `Create()` made public so the scene builder can call it |
+
+### Blender scripts (Python, `Tools/Blender/`)
+| File | What it builds |
+|---|---|
+| `vs_common.py` | Shared helpers (boxes, cylinders, beams, materials, FBX export) |
+| `build_props.py` | Crate, IntelFolder, Rifle, Pistol → `Art/Models/Meshy/Props`, `/Weapons` |
+| `build_buildings.py` | WallSegment, Barracks, RadarBuilding, RadarDish, Watchtower, IntelTable, Helipad → `Art/Models/Meshy/Buildings` |
+| `preview_props.py`, `preview_buildings.py` | Render preview images for checking models |
+
+Run: `"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe" -b --factory-startup --python Tools\Blender\build_buildings.py -- Game\Assets\_Project\Art\Models\Meshy`
+
+### Generated (do not edit by hand – re-run the menu/scripts instead)
+- `Scenes/Boot.unity`, `Scenes/MainMenu.unity`, `Scenes/M01_RadarOutpost.unity` (+ NavMesh asset)
+- `Prefabs/UI/ListButton.prefab`, `Prefabs/Weapons/VM_Pistol.prefab`, `VM_Rifle.prefab`
+- `Art/Materials/*.mat`, `Art/Models/Meshy/**/*.fbx`
+
+### Docs
+- `Docs/06_Art_Pipeline_Meshy.md` – model slots and prompts
+- `Docs/07_Changelog.md` – this file
+
+---
+
+## 2026-12-09 – Soldiers, sounds, muzzle flash, third-person view
+
+### New
+| File | What it does |
+|---|---|
+| `Tools/Blender/build_characters.py` | Rigged low-poly soldiers **Guard.fbx** + **Agent.fbx** (Unity Humanoid bone names, clips Idle/Walk/Run/Death, "Front" + rifle "Muzzle" markers) → `Art/Models/Meshy/Characters` |
+| `Tools/Audio/make_sfx.py` | Code-generated WAVs → `Art/Audio`: Rifle_Shot, Guard_Shot, Pistol_Suppressed, Dry_Fire, Reload, Weapon_Switch, Footstep_1-4 |
+| `Scripts/Combat/ShotFX.cs` | Muzzle flash (quads + light) and bullet tracers, no art needed |
+| `Scripts/Player/CameraViewToggle.cs` | First person ⇄ third person (V key / VIEW button), camera kept out of walls |
+| `Scripts/Player/PlayerBodyAnimator.cs` | Drives the player body's walk/run animation from movement speed |
+
+### Changed
+| File | Change |
+|---|---|
+| `Combat/PlayerWeapons.cs` | Switch + dry-fire sounds, muzzle flash, tracers, `AimRayStartOffset` / `OverrideMuzzle` for third person |
+| `AI/EnemyAI.cs` | Guard shots show muzzle flash + tracer (hit or near miss) |
+| `Player/PlayerController.cs` | Footstep sounds (quieter crouched, louder sprinting), `GroundSpeed` |
+| `Input/GameInput.cs`, `TouchButton.cs`, `KeyboardMouseInput.cs` | New ToggleView action (V key) |
+| `Editor/MeshyArt.cs` | Guards face forward using the "Front" marker; `DressPlayer()` adds the Agent body; `FindMuzzle()` |
+| `Editor/StarterSceneBuilder.cs` | Assigns all sounds, guard muzzle, player body, view toggle, VIEW touch button |
+
+### Mixamo characters (2026-12-09, later)
+- `Art/Models/Meshy/Characters/Guard.fbx` = Mixamo **Steve** (enemy), `Agent.fbx` = Mixamo **Swat** (player body). Replaced the Blender soldiers (re-run `build_characters.py` to get those back).
+- From the Mixamo **Pro Rifle Pack**: `Guard_Idle` (idle), `Guard_Walk` (walk forward), `Guard_Run` (run forward), `Guard_Death` (death from the front); extras for later in `Characters/Extra/` (aiming, crouching, sprint, other deaths, turns).
+- New `Scripts/Combat/HeldRifle.cs`: keeps the rifle between the right and left hand, drops it on death.
+- `Editor/MeshyArt.cs`: `AttachRifle()` gives Mixamo guards and the player body a rifle (from `VM_Rifle.prefab`).
+- License: Mixamo characters/animations are royalty-free for games (Adobe account needed to download).
+
+### Fixes after first Mixamo test (2026-12-09, later)
+| File | Change |
+|---|---|
+| `Editor/MeshyArt.cs` | **T-pose fix:** the guard animation controller was deleted and rebuilt for every character, leaving earlier guards pointing at a missing file. Now built once per scene build (`BeginBuild()` + cache). **White fix:** `PrepareCharacterTextures()` extracts the textures embedded in the Mixamo FBX into `Characters/Textures` and reimports, so the materials get their colors |
+| `Editor/StarterSceneBuilder.cs` | Calls `MeshyArt.BeginBuild()`; refuses to build during Play mode with a clear message; V key in the controls text |
+| `Editor/MeshyImportSettings.cs` | Character textures: normal maps flagged, 2048 max (1024 + ASTC on Android); no false "no skinned mesh" warning for animation files |
+| `Tools/Audio/make_sfx.py` | Sound v2: crack + falling-pitch boom + saturation + outdoor reverb and echo for gunshots; heel/toe + gravel footsteps; detailed reload/switch |
+
+### Shadows + gunfire look (2026-12-09, later)
+| File | Change |
+|---|---|
+| `URP_Mobile.asset` | Shadows: 2 cascades (sharp near the player), 35 m distance, soft shadows on |
+| `Combat/ShotFX.cs` | Rewritten: glowing additive muzzle flash (star texture made in code) + light pulse; short fast tracer streak instead of a full line; `Impact()` dust puff + sparks via two reused particle systems |
+| `Combat/PlayerWeapons.cs` | Bullet impacts, tracer only every 4th shot, gun recoil kick (less when aiming) |
+| `AI/EnemyAI.cs` | Guard misses hit the ground/walls near you (dust + sparks); tracers only sometimes |
+| `Editor/StarterSceneBuilder.cs` | `EnsureFxMaterials()` creates `Resources/FX/FX_Additive.mat` and `FX_Alpha.mat` (URP Particles/Unlit) so effects also work in the phone build |
+- Checked the rifle hold against the Mixamo animation data: hands are level, left hand 30 cm forward, so the rifle points forward. It only looked upward because the camera was looking steeply down.
+
+## 2026-12-09 – Helicopter extraction, gun animations, phone build
+
+### New
+| File | What it does |
+|---|---|
+| `Tools/Blender/build_helicopter.py` | Original utility helicopter → `Art/Models/Meshy/Vehicles/Helicopter.fbx` (MainRotor, TailRotor, Front, Door) |
+| `Scripts/World/HelicopterRotors.cs` | Spins rotors, engine sound volume/pitch from power |
+| `Scripts/Missions/ExtractionSequence.cs` | Fly-in (curve, nose-down, flare), hover, land, "get in", cutscene lift-off and fly-away, then mission complete |
+| `Scripts/Editor/AndroidBuilder.cs` | Menu **Veilstrike > Build Android APK (test on phone)**: IL2CPP ARM64, landscape, package id → `D:\CovertStrike\Builds\Veilstrike.apk` |
+| `Art/Audio/Helicopter_Loop.wav` | Rotor "whop" + turbine loop (from `make_sfx.py`) |
+
+### Changed
+| File | Change |
+|---|---|
+| `Combat/PlayerWeapons.cs` | First-person gun motion: walk bob, sway, sprint pose, aim to centre, reload tilt + magazine jolt, switch raise, recoil |
+| `Combat/Health.cs` | `Invulnerable` (cutscenes) |
+| `Missions/MissionManager.cs` | `CanExtract()` |
+| `Missions/ObjectiveTrigger.cs` | Extract trigger with an ExtractionSequence calls the helicopter instead of finishing at once |
+| `UI/HUD.cs` | `ShowMessage()` radio lines, `SetControlsVisible()` for cutscenes |
+| `Core/GameBootstrap.cs` | 60 fps target, screen never sleeps |
+| `Editor/MeshyArt.cs` | `DressExtraction()` parks the helicopter on the pad and wires the sequence |
+| `Editor/StarterSceneBuilder.cs` | Helicopter + radio message label in Mission 1 |
+| `Tools/Audio/make_sfx.py` | Helicopter loop |
+
+### Fixes after extraction test (2026-12-09, later)
+| File | Change |
+|---|---|
+| `Editor/AndroidBuilder.cs` | Android build failed: "Active Input Handling is set to Both". The builder now switches to the new Input System only and asks to restart Unity once |
+| `AI/EnemyAI.cs` | Guards turn so the **rifle** points at you (Mixamo rifle stance holds the gun ~27° off the body), measured live from the held rifle; NavMeshAgent rotation off while shooting; `IsAiming` |
+| `AI/GuardAnimator.cs` | Drives the new "Aim" animator flag |
+| `Editor/MeshyArt.cs` | Guard controller gets an "Aim" state using Mixamo "Idle Aiming" (rifle at the shoulder) |
+- First Android APK: `D:\CovertStrike\Builds\Veilstrike.apk` (40 MB, debug-signed, test only). The first Unity build failed because Gradle could not download the Android Gradle Plugin 9.1.1 (one-time download glitch); running Gradle again fetched it into `%USERPROFILE%\.gradle` and finished the APK. Later builds use the cache.
+- New `Scripts/AI/GuardAlertIcon.cs`: "?" (yellow, grows with awareness) / "!" (red, spotted you) / orange "?" (searching) above each guard; added to guards by `StarterSceneBuilder.cs`.
+- **Phone build: all UI was magenta.** `ProjectSettings/GraphicsSettings` had an empty "Always Included Shaders" list, so the UI shader was stripped from the APK. `Editor/AndroidBuilder.cs` now adds UI/Default, Sprites/Default and the URP particle/unlit shaders before every build (`EnsureAlwaysIncludedShaders()`).
+
+## UI pass: logo, splash, menus, HUD, settings, controls layout
+- **New art** `Tools/Art/make_ui_art.py` writes the Veilstrike emblem/app icon (`Art/Branding/`), the Novaroot Games logo, 13 button icons and UI shapes (`Resources/UI/`). New `Editor/UiArtImportSettings.cs` imports them as sprites.
+- **App icon and splash:** `Editor/AndroidBuilder.cs` sets the adaptive app icon and turns off the Unity splash. New `UI/SplashScreen.cs` in the Boot scene shows NOVAROOT GAMES, then the VEILSTRIKE title.
+- **Loading screen:** new `UI/SceneLoader.cs` (emblem, mission title, tip, progress bar); `Missions/MissionManager.cs` uses it, plus `Abandon()`.
+- **Main menu rebuilt:** new `UI/MainMenuController.cs` (agent select, home with agent card/XP, campaign list with stars, briefing and DEPLOY). Unbuilt missions show "IN DEVELOPMENT" instead of doing nothing. `AccountMenuUI`/`MissionSelectUI` are no longer used.
+- **Settings:** new `Core/GameSettings.cs` (saved on device; graphics preset auto-detected from RAM) and `UI/SettingsScreen.cs`.
+  - Graphics: preset Low/Medium/High/Ultra/Custom, 30/60/90/120 FPS, resolution, shadows, anti-aliasing, texture quality, HDR, battery saver, FPS counter.
+  - Controls: look/aim sensitivity, invert, aim tap/hold, button size/opacity.
+  - Audio: master/effects/music.
+- **Touch controls:** new `UI/TouchControls.cs` builds icon buttons from one layout (FIRE, AIM, RELOAD, CROUCH, **JUMP**, SWITCH, VIEW, stick). The **layout editor** (drag to move, per-button size/opacity, reset) opens from Settings or Pause.
+- **Pause menu:** new `UI/PauseMenu.cs` (Resume, Settings, Customize controls, Restart, Quit; Esc on PC). Includes `FpsCounter`.
+- **Shared UI kit:** new `UI/UIKit.cs` (theme, panels, buttons, sliders, option and toggle rows).
+- **HUD restyled** (`UI/HUD.cs`, `Editor/StarterSceneBuilder.cs`): health panel, objectives panel with check marks, ammo + weapon name, star result card.
+- **Jump:** `Player/PlayerController.cs` (Space key / JUMP button; sensitivity now from settings), `Input/GameInput.cs` (jump, pause), `Input/TouchButton.cs` (code setup, press feedback, Jump), `Input/VirtualJoystick.cs`, `Input/KeyboardMouseInput.cs`.
+- `Core/GameBootstrap.cs`: applies settings at start; lets the splash load the menu.

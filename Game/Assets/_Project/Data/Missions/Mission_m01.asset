@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bceac3433240b8a4b9e868af177c40f6, type: 3}
+  m_Name: Mission_m01
+  m_EditorClassIdentifier: Assembly-CSharp::Veilstrike.Missions.MissionDefinition
+  missionId: m01
+  chapter: 1
+  order: 1
+  title: First Contact
+  briefing: Infiltrate the radar outpost on the ridge. Find the intel on the stolen warhead.
+  thumbnail: {fileID: 0}
+  sceneName: M01_RadarOutpost
+  prerequisites: []
+  requiredPlayerLevel: 1
+  objectives:
+  - objectiveId: obj_1
+    description: Reach the outpost
+    type: 0
+    optional: 0
+    requiredCount: 1
+  - objectiveId: obj_2
+    description: Collect the intel
+    type: 2
+    optional: 0
+    requiredCount: 1
+  - objectiveId: obj_3
+    description: Extract at the helipad
+    type: 4
+    optional: 0
+    requiredCount: 1
+  - objectiveId: bonus_stealth
+    description: Stay undetected
+    type: 5
+    optional: 1
+    requiredCount: 1
+  parTimeSeconds: 600
+  rewardXp: 200
+  rewardCredits: 150
+  unlockOutfitIds: []
+  unlockWeaponIds: []
+  coopEnabled: 0
+  maxPlayers: 1

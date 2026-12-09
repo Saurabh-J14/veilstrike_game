@@ -1,0 +1,44 @@
+# Unity generated
+Game/[Ll]ibrary/
+Game/[Tt]emp/
+Game/[Oo]bj/
+Game/[Bb]uild/
+Game/[Bb]uilds/
+Game/[Ll]ogs/
+Game/[Uu]ser[Ss]ettings/
+Game/[Mm]emoryCaptures/
+Game/[Rr]ecordings/
+Game/Assets/Plugins/Editor/JetBrains*
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.suo
+*.user
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Android build outputs and SIGNING KEYS (never commit keystores!)
+*.apk
+*.aab
+*.keystore
+*.jks
+keystore.properties
+
+# Crash / misc
+sysinfo.txt
+crashlytics-build.properties
+*.tmp
+
+# Local
+Builds/
+Game/.utmp/
+Game/.vs/

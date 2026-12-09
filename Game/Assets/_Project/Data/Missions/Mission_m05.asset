@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bceac3433240b8a4b9e868af177c40f6, type: 3}
+  m_Name: Mission_m05
+  m_EditorClassIdentifier: Assembly-CSharp::Veilstrike.Missions.MissionDefinition
+  missionId: m05
+  chapter: 1
+  order: 5
+  title: Black Site
+  briefing: 'Chapter finale: storm the black site and recover the warhead.'
+  thumbnail: {fileID: 0}
+  sceneName: M05_BlackSite
+  prerequisites:
+  - {fileID: 11400000, guid: 9294f3afe14cb1c4b814ad91e11a85fd, type: 2}
+  requiredPlayerLevel: 1
+  objectives:
+  - objectiveId: obj_1
+    description: Breach the perimeter
+    type: 0
+    optional: 0
+    requiredCount: 1
+  - objectiveId: obj_2
+    description: Eliminate the commander
+    type: 1
+    optional: 0
+    requiredCount: 1
+  - objectiveId: obj_3
+    description: Recover the warhead
+    type: 2
+    optional: 0
+    requiredCount: 1
+  - objectiveId: obj_4
+    description: Extract
+    type: 4
+    optional: 0
+    requiredCount: 1
+  - objectiveId: bonus_stealth
+    description: Stay undetected
+    type: 5
+    optional: 1
+    requiredCount: 1
+  parTimeSeconds: 600
+  rewardXp: 400
+  rewardCredits: 350
+  unlockOutfitIds: []
+  unlockWeaponIds: []
+  coopEnabled: 0
+  maxPlayers: 1

@@ -1,0 +1,57 @@
+using System;
+using UnityEngine;
+
+namespace Veilstrike.Combat
+{
+    public interface IDamageable
+    {
+        void TakeDamage(float amount, GameObject source, Vector3 hitPoint);
+    }
+
+    /// <summary>Health for player, enemies and NPCs.</summary>
+    public class Health : MonoBehaviour, IDamageable
+    {
+        [SerializeField] float maxHealth = 100f;
+        [Range(0, 0.9f)] public float damageReduction;
+        [Tooltip("Health per second regained after not being hit for regenDelay seconds. 0 = no regeneration (enemies).")]
+        public float regenPerSecond;
+        public float regenDelay = 5f;
+        float lastHitTime = -999f;
+
+        public float Current { get; private set; }
+        public float Max => maxHealth;
+        public bool IsDead { get; private set; }
+        /// <summary>Ignore all damage (cutscenes, e.g. boarding the extraction helicopter).</summary>
+        public bool Invulnerable { get; set; }
+
+        public event Action<float, GameObject> Damaged;   // amount, source
+        public event Action<Health> Died;
+
+        void Awake() => Current = maxHealth;
+
+        void Update()
+        {
+            if (regenPerSecond <= 0f || IsDead || Current >= maxHealth) return;
+            if (Time.time - lastHitTime >= regenDelay)
+                Current = Mathf.Min(maxHealth, Current + regenPerSecond * Time.deltaTime);
+        }
+
+        public void TakeDamage(float amount, GameObject source, Vector3 hitPoint)
+        {
+            if (IsDead || Invulnerable || amount <= 0) return;
+            amount *= 1f - damageReduction;
+            Current = Mathf.Max(0, Current - amount);
+            lastHitTime = Time.time;
+            Damaged?.Invoke(amount, source);
+            if (Current <= 0) { IsDead = true; Died?.Invoke(this); }
+        }
+
+        public void Heal(float amount)
+        {
+            if (IsDead) return;
+            Current = Mathf.Min(maxHealth, Current + amount);
+        }
+
+        public void ResetHealth() { IsDead = false; Current = maxHealth; }
+    }
+}

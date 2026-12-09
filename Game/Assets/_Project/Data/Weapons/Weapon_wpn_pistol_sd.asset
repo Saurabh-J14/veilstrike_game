@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0406eb1520850a4ba12205c2581257c, type: 3}
+  m_Name: Weapon_wpn_pistol_sd
+  m_EditorClassIdentifier: Assembly-CSharp::Veilstrike.Combat.WeaponDefinition
+  weaponId: wpn_pistol_sd
+  displayName: Silenced Pistol
+  icon: {fileID: 0}
+  viewModelPrefab: {fileID: 1549531382395493236, guid: 62c146a8a7b642c45818f36366aeface, type: 3}
+  damage: 34
+  fireRateRpm: 300
+  automatic: 0
+  range: 120
+  hipSpread: 1.5
+  aimSpread: 0.3
+  pelletsPerShot: 1
+  magazineSize: 12
+  startingReserve: 48
+  reloadSeconds: 1.6
+  suppressed: 1
+  noiseRadius: 40
+  suppressedNoiseRadius: 6
+  aimFov: 45
+  fireSound: {fileID: 8300000, guid: 00d72613a4c23eb41af062024b972a4a, type: 3}
+  reloadSound: {fileID: 8300000, guid: f4d5c205bad6e194ea928ebc4c8b8962, type: 3}
+  impactEffect: {fileID: 0}
