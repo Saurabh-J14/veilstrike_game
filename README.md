@@ -2,8 +2,6 @@
 
 A 3D first-person **tactical stealth shooter for Android**. You play a lone covert agent sent on story missions, and each mission unlocks the next. Around the missions there is a **living world**: NPCs with their own daily routines, life goals, levels and outfit upgrades.
 
-> Name checked in Dec 2026: no existing game, app or trademark called "Veilstrike" was found. Re-check the Play Store and do a trademark search (ipindia.gov.in, tmsearch.uspto.gov) before the first upload. Store title idea: "Veilstrike: Covert Ops". The project folder is still `D:\CovertStrike`; only the game name changed.
-> The game is *inspired by* classic stealth shooters, but it uses **its own** name, story, characters, maps, art and music. Copying IGI's name, logo, levels or audio would get the app rejected or taken down from Google Play.
 
 ## Engine decision: Unity 6 LTS (not Unreal)
 
