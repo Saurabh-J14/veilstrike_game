@@ -159,8 +159,8 @@ namespace Veilstrike.EditorTools
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(0.62f, 0.68f, 0.72f);
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = 40f;
-            RenderSettings.fogEndDistance = 160f;
+            RenderSettings.fogStartDistance = 70f;   // far enough to see the mountains as hazy silhouettes
+            RenderSettings.fogEndDistance = 480f;
 
             CreateBootstrap(db, "m01"); // press Play here to test this mission directly
 
@@ -175,12 +175,12 @@ namespace Veilstrike.EditorTools
 
             // ---- environment (everything here is baked into the NavMesh)
             var env = new GameObject("Environment").transform;
-            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Ground";
-            ground.transform.SetParent(env);
-            ground.transform.localScale = new Vector3(14, 1, 14);
-            ground.GetComponent<Renderer>().sharedMaterial = mGround;
-            ground.isStatic = true;
+            // terrain: flat valley where the mission is played, hills from its edge, rocky mountains beyond
+            TerrainBuilder.Build(env, new TerrainBuilder.Settings
+            {
+                size = 760f, height = 150f, flatHalf = 74f, flatCenter = Vector2.zero, seed = 11,
+                dirt = new[] { new Rect(-30, 5, 60, 53), new Rect(-3.5f, -55, 7, 60), new Rect(29, 35, 12, 6) },
+            });
 
             // weapons first: pickups use the gun models
             var wPistol = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_pistol_sd.asset");
@@ -443,7 +443,7 @@ namespace Veilstrike.EditorTools
             camGo.transform.SetParent(pivot, false);
             var cam = camGo.GetComponent<Camera>();
             cam.nearClipPlane = 0.05f;
-            cam.farClipPlane = 250f;
+            cam.farClipPlane = 520f;
             cam.fieldOfView = 65f;
 
             var socket = new GameObject("WeaponSocket").transform;
