@@ -543,7 +543,6 @@ namespace Veilstrike.EditorTools
             audio.playOnAwake = false;
             audio.spatialBlend = 1f;
             var ai = g.AddComponent<EnemyAI>();
-            g.AddComponent<GuardAlertIcon>();   // ? / ! above the head
 
             var eyes = new GameObject("Eyes").transform;
             eyes.SetParent(g.transform, false);
