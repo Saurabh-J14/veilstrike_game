@@ -133,8 +133,10 @@ namespace Veilstrike.Combat
                     }
                     if (def.impactEffect)
                         Destroy(Instantiate(def.impactEffect, hit.point, Quaternion.LookRotation(hit.normal)), 2f);
+                    else if (dmg != null)   // people bleed; everything else kicks up dust
+                        ShotFX.Blood(hit.point, dir, hit.collider.TryGetComponent<Hitbox>(out var hb) && hb.damageMultiplier > 1f ? 1.5f : 1f);
                     else
-                        ShotFX.Impact(hit.point, hit.normal, dmg != null);
+                        ShotFX.Impact(hit.point, hit.normal, false);
                 }
                 // occasional tracer streak (real rifles don't show one every shot)
                 if (!def.suppressed && muzzle && ++shotCount % 4 == 0) ShotFX.Tracer(muzzle.position, end);

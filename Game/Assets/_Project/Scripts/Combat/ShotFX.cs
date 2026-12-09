@@ -7,7 +7,9 @@ namespace Veilstrike.Combat
     /// Code-only gunfire effects (no art needed):
     ///   Flash(muzzle, dir)      soft glowing muzzle flash + light pulse
     ///   Tracer(from, to)        short fast streak (call it only for some shots)
-    ///   Impact(point, normal)   dust puff + sparks where a bullet lands
+    ///   Impact(point, normal)   dust puff + sparks where a bullet lands (blood when it hits a person)
+    ///   Blood(point, dir)       blood mist + droplets + a splat on the ground below
+    ///   BloodPool(pos)          pool that spreads under a body
     /// Materials come from Resources/FX (created by the scene builder so the shaders ship in builds);
     /// textures are generated at runtime. One particle system each for dust and sparks, reused.
     /// </summary>
@@ -15,7 +17,10 @@ namespace Veilstrike.Combat
     {
         static ShotFX runner;
         static Material glowMat, tracerMat, dustMat;
-        static ParticleSystem dust, sparks;
+        static ParticleSystem dust, sparks, bloodMist, bloodDrops;
+        static Material decalMat;
+        static readonly System.Collections.Generic.Queue<GameObject> decals = new System.Collections.Generic.Queue<GameObject>();
+        const int MaxDecals = 30;
 
         static ShotFX Runner
         {
@@ -30,6 +35,10 @@ namespace Veilstrike.Combat
                 dustMat = MakeMaterial("FX/FX_Alpha", softTex, Color.white);
                 dust = MakeSystem("Dust", dustMat, gravity: -0.05f, life: 0.9f);
                 sparks = MakeSystem("Sparks", MakeMaterial("FX/FX_Additive", softTex, new Color(1f, 0.7f, 0.35f)), gravity: 1.5f, life: 0.25f);
+                bloodMist = MakeSystem("BloodMist", MakeMaterial("FX/FX_Alpha", softTex, Color.white), gravity: -0.02f, life: 0.5f);
+                bloodDrops = MakeSystem("BloodDrops", MakeMaterial("FX/FX_Alpha", softTex, Color.white), gravity: 2.2f, life: 0.6f);
+                var splat = Resources.Load<Texture2D>("UI/BloodSplat");
+                decalMat = MakeMaterial("FX/FX_Alpha", splat ? splat : softTex, splat ? Color.white : new Color(0.4f, 0.02f, 0.02f));
                 return runner;
             }
         }
@@ -49,7 +58,7 @@ namespace Veilstrike.Combat
         public static void Impact(Vector3 point, Vector3 normal, bool hitCharacter = false)
         {
             var r = Runner;
-            if (hitCharacter) return; // no dust from people (a blood effect can go here later)
+            if (hitCharacter) { Blood(point, -normal); return; }
             for (int i = 0; i < 7; i++)
             {
                 var p = new ParticleSystem.EmitParams
@@ -76,6 +85,75 @@ namespace Veilstrike.Combat
                 };
                 sparks.Emit(p, 1);
             }
+        }
+
+        /// <summary>Bullet hit on a person: red mist puff, droplets flying on along the bullet, a splat on the ground.</summary>
+        public static void Blood(Vector3 point, Vector3 bulletDir, float amount = 1f)
+        {
+            var r = Runner;
+            if (bulletDir.sqrMagnitude < 0.0001f) bulletDir = Vector3.down;
+            bulletDir.Normalize();
+            for (int i = 0; i < 6; i++)
+                bloodMist.Emit(new ParticleSystem.EmitParams
+                {
+                    position = point,
+                    velocity = (Random.insideUnitSphere * 0.5f + bulletDir * 0.4f) * Random.Range(0.4f, 1.2f),
+                    startSize = Random.Range(0.18f, 0.35f) * amount,
+                    startLifetime = Random.Range(0.25f, 0.5f),
+                    startColor = new Color(0.45f, 0.02f, 0.02f, 0.7f),
+                    rotation = Random.Range(0f, 360f),
+                }, 1);
+            int drops = Mathf.RoundToInt(Random.Range(8, 14) * amount);
+            for (int i = 0; i < drops; i++)
+                bloodDrops.Emit(new ParticleSystem.EmitParams
+                {
+                    position = point,
+                    velocity = (bulletDir + Random.insideUnitSphere * 0.7f).normalized * Random.Range(1.5f, 4.5f),
+                    startSize = Random.Range(0.02f, 0.05f),
+                    startLifetime = Random.Range(0.3f, 0.6f),
+                    startColor = new Color(0.38f, 0.01f, 0.01f, 1f),
+                }, 1);
+            // splat where the blood lands (a little behind the target, along the bullet)
+            var from = point + bulletDir * Random.Range(0.3f, 1.2f) + Vector3.up * 0.5f;
+            if (Physics.Raycast(from, Vector3.down, out var hit, 4f, ~0, QueryTriggerInteraction.Ignore)
+                && !hit.collider.GetComponentInParent<Health>())
+                Decal(hit.point, hit.normal, Random.Range(0.35f, 0.7f) * amount, 0f);
+        }
+
+        /// <summary>Pool of blood spreading under a body (call when someone dies).</summary>
+        public static void BloodPool(Vector3 position, float size = 1.6f)
+        {
+            Runner.StartCoroutine(PoolRoutine(position, size));
+        }
+
+        static IEnumerator PoolRoutine(Vector3 position, float size)
+        {
+            yield return new WaitForSeconds(0.6f);   // body hits the ground first
+            if (!Physics.Raycast(position + Vector3.up * 1f, Vector3.down, out var hit, 3f, ~0, QueryTriggerInteraction.Ignore)) yield break;
+            var go = Decal(hit.point, hit.normal, 0.2f, 0.004f);
+            for (float t = 0; t < 1f && go; t += Time.deltaTime / 5f)
+            {
+                float k = 1f - (1f - t) * (1f - t);
+                go.transform.localScale = Vector3.one * Mathf.Lerp(0.2f, size, k);
+                yield return null;
+            }
+        }
+
+        static GameObject Decal(Vector3 point, Vector3 normal, float size, float lift)
+        {
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            q.name = "BloodDecal";
+            Destroy(q.GetComponent<Collider>());
+            q.transform.position = point + normal * (0.012f + lift);
+            q.transform.rotation = Quaternion.LookRotation(-normal) * Quaternion.Euler(0, 0, Random.Range(0f, 360f));
+            q.transform.localScale = Vector3.one * size;
+            var rend = q.GetComponent<Renderer>();
+            rend.sharedMaterial = decalMat;
+            rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            rend.receiveShadows = false;
+            decals.Enqueue(q);
+            while (decals.Count > MaxDecals) { var old = decals.Dequeue(); if (old) Destroy(old); }
+            return q;
         }
 
         // ---------------------------------------------------------------- effects

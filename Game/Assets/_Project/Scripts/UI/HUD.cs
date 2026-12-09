@@ -27,6 +27,8 @@ namespace Veilstrike.UI
         MissionManager missions;
         static HUD instance;
         float messageUntil;
+        Image healthFill;
+        static readonly Color HealthGood = new Color(0.36f, 0.8f, 0.45f), HealthMid = new Color(0.95f, 0.66f, 0.2f), HealthLow = new Color(0.9f, 0.16f, 0.12f);
 
         void Awake() => instance = this;
 
@@ -69,6 +71,8 @@ namespace Veilstrike.UI
             RefreshAmmo();
             FpsCounter.Create(transform);
             Minimap.Create(transform);
+            DamageFeedback.Create(transform, playerHealth);
+            if (healthBar && healthBar.fillRect) healthFill = healthBar.fillRect.GetComponent<Image>();
         }
 
         void OnDestroy()
@@ -91,7 +95,18 @@ namespace Veilstrike.UI
 
         void Update()
         {
-            if (healthBar && playerHealth) healthBar.value = playerHealth.Current / playerHealth.Max;
+            if (healthBar && playerHealth)
+            {
+                float hp = playerHealth.Current / playerHealth.Max;
+                healthBar.value = hp;
+                if (healthFill)
+                {
+                    // green -> amber -> red; flashes when nearly dead
+                    var c = hp > 0.6f ? HealthGood : hp > 0.3f ? Color.Lerp(HealthLow, HealthMid, (hp - 0.3f) / 0.3f) : HealthLow;
+                    if (hp < 0.2f) c = Color.Lerp(c, Color.white, 0.35f * (0.5f + 0.5f * Mathf.Sin(Time.time * 12f)));
+                    healthFill.color = c;
+                }
+            }
             if (messageText && messageText.gameObject.activeSelf && Time.time > messageUntil)
                 messageText.gameObject.SetActive(false);
         }

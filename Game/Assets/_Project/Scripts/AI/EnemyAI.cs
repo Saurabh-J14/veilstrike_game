@@ -160,7 +160,7 @@ namespace Veilstrike.AI
             SetState(GuardState.Dead);
             agent.isStopped = true;
             agent.enabled = false;
-            // TODO: enable ragdoll / play death animation here
+            ShotFX.BloodPool(transform.position + transform.forward * 0.6f);
         }
 
         // ---------------- states ----------------
@@ -287,6 +287,7 @@ namespace Veilstrike.AI
             if (hits)
             {
                 playerHealth.TakeDamage(damagePerShot, gameObject, player.position);
+                ShotFX.Blood(target - Vector3.up * Random.Range(0f, 0.4f), target - muzzle.position, 0.6f);
                 if (Random.value < 0.25f) ShotFX.Tracer(muzzle.position, target);
             }
             else
