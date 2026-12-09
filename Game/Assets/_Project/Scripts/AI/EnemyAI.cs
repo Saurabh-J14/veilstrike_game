@@ -149,8 +149,16 @@ namespace Veilstrike.AI
             else SetState(GuardState.Investigate);
         }
 
+        float nextPain;
+
         void OnDamaged(float amount, GameObject source)
         {
+            var ca = CombatAudio.Instance;
+            if (ca && !health.IsDead && Time.time >= nextPain)
+            {
+                nextPain = Time.time + 0.6f;
+                CombatAudio.PlayAt(CombatAudio.Pick(ca.pain), transform.position + Vector3.up * 0.6f, 1f, 1f, 45f, 0.1f);
+            }
             if (source) lastKnownPos = source.transform.position;
             EnterCombat();
         }
@@ -161,6 +169,12 @@ namespace Veilstrike.AI
             agent.isStopped = true;
             agent.enabled = false;
             ShotFX.BloodPool(transform.position + transform.forward * 0.6f);
+            var ca = CombatAudio.Instance;
+            if (ca)
+            {
+                CombatAudio.PlayAt(CombatAudio.Pick(ca.death), transform.position + Vector3.up * 0.6f, 1f, 1f, 50f, 0.08f);
+                CombatAudio.PlayAt(ca.bodyFall, transform.position, 0.9f, 1f, 35f);
+            }
             // guards sometimes carry first aid
             float r = Random.value;
             var dropAt = transform.position - Vector3.up * 0.95f + transform.right * 0.6f;
@@ -187,6 +201,8 @@ namespace Veilstrike.AI
             SetState(GuardState.Combat);
             agent.speed = runSpeed;
             if (Services.TryGet<MissionManager>(out var m)) m.ReportAlarm();
+            if (CombatAudio.Instance)   // shout: "Hey!"
+                CombatAudio.PlayAt(CombatAudio.Pick(CombatAudio.Instance.guardAlert), transform.position + Vector3.up * 0.7f, 1f, 1f, 70f, 0.1f);
             // shout to nearby guards
             NoiseSystem.Emit(transform.position, callForHelpRadius, NoiseKind.Alarm, gameObject);
         }
@@ -293,6 +309,7 @@ namespace Veilstrike.AI
             {
                 playerHealth.TakeDamage(damagePerShot, gameObject, player.position);
                 ShotFX.Blood(target - Vector3.up * Random.Range(0f, 0.4f), target - muzzle.position, 0.6f);
+                if (CombatAudio.Instance) CombatAudio.PlayAt(CombatAudio.Instance.hitFlesh, target, 0.8f, 0f);
                 if (Random.value < 0.25f) ShotFX.Tracer(muzzle.position, target);
             }
             else
@@ -307,6 +324,9 @@ namespace Veilstrike.AI
                     ShotFX.Impact(hit.point, hit.normal);
                 }
                 if (Random.value < 0.35f) ShotFX.Tracer(muzzle.position, end);
+                // the bullet cracks past your head
+                if (CombatAudio.Instance && Random.value < 0.6f)
+                    CombatAudio.PlayAt(CombatAudio.Instance.bulletWhiz, target + Random.insideUnitSphere * 1.2f, 0.8f, 0.8f, 20f, 0.15f);
             }
         }
 
