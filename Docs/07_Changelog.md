@@ -189,3 +189,20 @@ Run: `"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe" -b --factory
   - Every gun has its own shot and reload. Guard shots arrive "crack, then thump".
   - Near misses, metal and dirt impacts, hits on people, and bodies falling.
   - Synthesised pain grunts, death cries and guard shouts; heartbeat and heavy breathing at low health.
+
+## Weapons, Arsenal, terrain, transport helicopter (branch `Saurabh`)
+- **Guard head icons removed** (the "!" / "?" badges above guards).
+- **Six weapons**, original models from side profiles (`Tools/Blender/build_weapons.py`):
+  suppressed pistol, 9 mm SMG, pump shotgun (new, 8 pellets), 7.62 rifle with wood furniture,
+  rail carbine with red dot (new), marksman rifle with scope. Each has its own first-person model
+  and a side-view picture (`Resources/UI/Weapon_<id>.png`). New sounds: shotgun shot (with pump), carbine shot, shotgun reload.
+- **ARSENAL** on the main menu (was a locked "LOADOUT" button): weapon cards, a large picture, stat bars
+  and EQUIP for the primary and the sidearm. The choice is saved and used when a mission starts.
+- **HUD:** a picture of the gun in your hands next to the ammo counter.
+- **Terrain** (`Scripts/Editor/TerrainBuilder.cs`): a flat valley for the mission, hills, then rocky mountains.
+  It has painted grass, dry grass, rock and dirt, plus ~520 trees and boulders across the hills.
+  Fog and camera range were pushed out so the mountains show.
+- **Extraction helicopter** is now a twin-engine military transport: rounded fuselage, cockpit glass,
+  sliding door, wheels, 5-blade rotor (`Tools/Blender/build_helicopter.py`).
+- Mission 1: the shotgun is at barracks 2 and the carbine at the radar building.
+- To see it: in Unity run **Veilstrike → Build Starter Scenes**, then Play.
