@@ -141,3 +141,25 @@ Run: `"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe" -b --factory
 - **HUD restyled** (`UI/HUD.cs`, `Editor/StarterSceneBuilder.cs`): health panel, objectives panel with check marks, ammo + weapon name, star result card.
 - **Jump:** `Player/PlayerController.cs` (Space key / JUMP button; sensitivity now from settings), `Input/GameInput.cs` (jump, pause), `Input/TouchButton.cs` (code setup, press feedback, Jump), `Input/VirtualJoystick.cs`, `Input/KeyboardMouseInput.cs`.
 - `Core/GameBootstrap.cs`: applies settings at start; lets the splash load the menu.
+
+## Level work: base camp, pickups, minimap (branch `Saurabh`)
+- **Fences/buildings lying flat fixed:** `Editor/MeshyArt.cs` (DressWall/DressProp) kept overwriting the import rotation of Blender models.
+- **Pickups:** new `Combat/Pickup.cs` (weapon / ammo / medkit) and `Player/PlayerInteractor.cs`.
+  - Ammo and medkits are picked up automatically.
+  - New weapons show a TAKE / SWAP button (E on PC). You carry at most 3 weapons; a swapped gun is dropped on the ground.
+  - `Combat/PlayerWeapons.cs`: TakeAmmo, Give, RemoveForSwap, ammo cap.
+  - `Combat/HeldRifle.cs`: a dead guard's rifle becomes a pickup.
+- **Minimap and full map:** new `UI/Minimap.cs` (MapMarkers, Minimap, FullMap), `World/MapData.cs` and `Editor/MapBaker.cs`.
+  - The map is a top-down picture baked from the level.
+  - Guards are coloured by alert state; weapons, medkits, objectives and the helipad are marked.
+  - Tap the minimap for the full map.
+- **Base camp props:** new `Tools/Blender/build_camp.py` writes 15 models to `Art/Models/Meshy/Camp/`: chain-link fence with barbed wire, sandbags, barrels, tent, truck, water tower, lamp post, gate barrier with booth, generator, weapons crate, ammo box, medkit, pine tree, rock. Preview with `preview_camp.py`.
+- **Mission 1 rebuilt** (`Editor/StarterSceneBuilder.cs`, new `Editor/CampBuilder.cs`):
+  - Layout: bigger compound with a concrete front wall and main gate, chain-link perimeter, rear gate toward the helipad.
+  - Buildings: 2 barracks, 2 watchtowers, tents, water tower, truck, generator, sandbag nests, barrels, lamp posts.
+  - Surroundings: dirt yard and road, a forest of 70 pines, boulders.
+  - Supplies: SMG cache by the tents, sniper behind barracks 2, rifle/pistol ammo, 3 medkits.
+  - 6 guards (was 3).
+  - HQ radio hints (new `World/RadioMessages.cs`) say where the supplies are.
+  - The NavMesh now uses colliders.
+- New icons in `Tools/Art/make_ui_art.py`: weapon, medkit, ammo, map, arrow, objective, helipad, dot.
