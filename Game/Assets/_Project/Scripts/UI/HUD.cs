@@ -46,7 +46,7 @@ namespace Veilstrike.UI
             foreach (Transform child in instance.transform)
             {
                 if (child.name.StartsWith("Btn_") || child.name == "Joystick" || child.name == "TouchLookArea"
-                    || child.name == "Crosshair" || child.name == "Ammo" || child.name == "AmmoPanel")
+                    || child.name == "Crosshair" || child.name == "Ammo" || child.name == "AmmoPanel" || child.name == "Minimap")
                     child.gameObject.SetActive(visible);
             }
             if (TouchControlsHUD.Instance) TouchControlsHUD.Instance.SetVisible(visible);
@@ -68,6 +68,7 @@ namespace Veilstrike.UI
             RefreshObjectives();
             RefreshAmmo();
             FpsCounter.Create(transform);
+            Minimap.Create(transform);
         }
 
         void OnDestroy()

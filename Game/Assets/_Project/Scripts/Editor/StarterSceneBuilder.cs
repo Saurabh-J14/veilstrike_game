@@ -182,30 +182,129 @@ namespace Veilstrike.EditorTools
             ground.GetComponent<Renderer>().sharedMaterial = mGround;
             ground.isStatic = true;
 
-            // outpost compound (gate in the south wall)
-            MeshyArt.DressWall(Box("Wall_N", env, new Vector3(0, 1.5f, 45), new Vector3(40, 3, 1), mConcrete));
-            MeshyArt.DressWall(Box("Wall_S_Left", env, new Vector3(-12, 1.5f, 5), new Vector3(16, 3, 1), mConcrete));
-            MeshyArt.DressWall(Box("Wall_S_Right", env, new Vector3(12, 1.5f, 5), new Vector3(16, 3, 1), mConcrete));
-            MeshyArt.DressWall(Box("Wall_W", env, new Vector3(-20, 1.5f, 25), new Vector3(1, 3, 40), mConcrete));
-            MeshyArt.DressWall(Box("Wall_E", env, new Vector3(20, 1.5f, 25), new Vector3(1, 3, 40), mConcrete));
+            // weapons first: pickups use the gun models
+            var wPistol = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_pistol_sd.asset");
+            var wRifle = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_rifle.asset");
+            var wSmg = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_smg.asset");
+            var wSniper = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_sniper.asset");
+            MeshyArt.BuildWeaponViewModels(wPistol, wRifle, mGun);
+            foreach (var w in new[] { wSmg, wSniper })
+                if (w && wRifle && !w.viewModelPrefab) { w.viewModelPrefab = wRifle.viewModelPrefab; EditorUtility.SetDirty(w); }
+            guardRifle = wRifle;
+
+            var mDirt = Mat("M_Dirt", new Color(0.36f, 0.31f, 0.23f));
+            var mRoad = Mat("M_Road", new Color(0.3f, 0.27f, 0.21f));
+            var yard = Box("CompoundGround", env, new Vector3(0, 0.02f, 31.5f), new Vector3(60, 0.01f, 53), mDirt);
+            Object.DestroyImmediate(yard.GetComponent<Collider>());
+            var road = Box("Road", env, new Vector3(0, 0.03f, -25), new Vector3(7, 0.01f, 60), mRoad);
+            Object.DestroyImmediate(road.GetComponent<Collider>());
+            var rearRoad = Box("RearTrack", env, new Vector3(35, 0.03f, 38), new Vector3(12, 0.01f, 6), mRoad);
+            Object.DestroyImmediate(rearRoad.GetComponent<Collider>());
+
+            // ---- perimeter: concrete front wall with the main gate, chain-link fence on the other sides,
+            //      rear gate in the east fence toward the helipad
+            MeshyArt.DressWall(Box("Wall_S_Left", env, new Vector3(-17, 1.5f, 5), new Vector3(26, 3, 1), mConcrete));
+            MeshyArt.DressWall(Box("Wall_S_Right", env, new Vector3(17, 1.5f, 5), new Vector3(26, 3, 1), mConcrete));
+            bool fences = CampBuilder.Fence(env, new Vector3(-30, 0, 5.5f), new Vector3(-30, 0, 58), "Fence_W") != null;
+            if (fences)
+            {
+                CampBuilder.Fence(env, new Vector3(-30, 0, 58), new Vector3(30, 0, 58), "Fence_N");
+                CampBuilder.Fence(env, new Vector3(30, 0, 5.5f), new Vector3(30, 0, 34), "Fence_E_South");
+                CampBuilder.Fence(env, new Vector3(30, 0, 42), new Vector3(30, 0, 58), "Fence_E_North");
+            }
+            else
+            {
+                MeshyArt.DressWall(Box("Wall_W", env, new Vector3(-30, 1.5f, 31.5f), new Vector3(1, 3, 53), mConcrete));
+                MeshyArt.DressWall(Box("Wall_N", env, new Vector3(0, 1.5f, 58), new Vector3(60, 3, 1), mConcrete));
+                MeshyArt.DressWall(Box("Wall_E_S", env, new Vector3(30, 1.5f, 19.5f), new Vector3(1, 3, 29), mConcrete));
+                MeshyArt.DressWall(Box("Wall_E_N", env, new Vector3(30, 1.5f, 50), new Vector3(1, 3, 16), mConcrete));
+            }
+            // gates
+            var gate = CampBuilder.Place("GateBarrier", env, new Vector3(1.6f, 0, 3.2f), 0, 1, CampBuilder.Col.None);
+            if (gate) Box("GateBooth_Col", env, new Vector3(-3.0f, 1.15f, 3.2f), new Vector3(1.6f, 2.3f, 1.6f), mConcrete).GetComponent<MeshRenderer>().enabled = false;
+            CampBuilder.Place("GateBarrier", env, new Vector3(31.2f, 0, 36.6f), 90, 1, CampBuilder.Col.None);
+            // sandbag nests in front of the main gate and inside the yard
+            CampBuilder.Place("SandbagWall", env, new Vector3(-8.5f, 0, -3), 0);
+            CampBuilder.Place("SandbagWall", env, new Vector3(-10.5f, 0, -1.8f), 70);
+            CampBuilder.Place("SandbagWall", env, new Vector3(8.5f, 0, -3), 0);
+            CampBuilder.Place("SandbagWall", env, new Vector3(10.5f, 0, -1.8f), -70);
+            CampBuilder.Place("SandbagWall", env, new Vector3(14, 0, 36), 0);
+            CampBuilder.Place("SandbagWall", env, new Vector3(-4, 0, 18), 15);
+            CampBuilder.Place("SandbagWall", env, new Vector3(26, 0, 33), 90);
+
+            // ---- buildings
             var radar = Box("RadarBuilding", env, new Vector3(8, 2, 30), new Vector3(8, 4, 6), mMetal);
             var radarDish = Box("RadarDish", env, new Vector3(8, 5, 30), new Vector3(3, 2, 0.3f), mMetal);
             if (MeshyArt.DressProp(radar, "RadarBuilding", "Buildings")) MeshyArt.PlaceRoofDish(radar, radarDish);
             MeshyArt.DressProp(Box("Barracks", env, new Vector3(-10, 1.5f, 32), new Vector3(8, 3, 10), mConcrete), "Barracks", "Buildings");
-            MeshyArt.DressProp(Box("Watchtower", env, new Vector3(-17, 3, 8), new Vector3(3, 6, 3), mMetal), "Watchtower", "Buildings");
+            MeshyArt.DressProp(Box("Barracks_2", env, new Vector3(-16, 1.5f, 48), new Vector3(8, 3, 10), mConcrete), "Barracks", "Buildings");
+            MeshyArt.DressProp(Box("Watchtower_SW", env, new Vector3(-26, 3, 10), new Vector3(3, 6, 3), mMetal), "Watchtower", "Buildings");
+            MeshyArt.DressProp(Box("Watchtower_NE", env, new Vector3(26, 3, 54), new Vector3(3, 6, 3), mMetal), "Watchtower", "Buildings");
             MeshyArt.DressProp(Box("IntelTable", env, new Vector3(4, 0.5f, 24), new Vector3(1.6f, 1, 1), mCrate), "IntelTable", "Buildings");
-            // cover on the approach
+            CampBuilder.Place("Tent", env, new Vector3(15, 0, 50), 0);
+            CampBuilder.Place("Tent", env, new Vector3(21, 0, 50), 0);
+            CampBuilder.Place("WaterTower", env, new Vector3(-23, 0, 25), 10);
+            CampBuilder.Place("Generator", env, new Vector3(14.5f, 0, 27.5f), 90);
+            CampBuilder.Place("Truck", env, new Vector3(-1, 0, 41), 35);
+            foreach (var (x, z, yaw) in new[] { (-14f, 23f, 0f), (22f, 29f, 30f), (6f, 49f, 0f), (-26f, 40f, 15f) })
+                CampBuilder.Place("BarrelGroup", env, new Vector3(x, 0, z), yaw);
+            foreach (var (x, z) in new[] { (-5f, 12f), (10.5f, 14f), (-27f, 30f), (27f, 46f), (3f, 52f) })
+                CampBuilder.Place("Barrel", env, new Vector3(x, 0, z), Random.Range(0f, 360f));
+            foreach (var (x, z, yaw) in new[] { (-5.5f, 7f, 180f), (5.5f, 7f, 180f), (0f, 30f, 90f), (-16f, 40f, 0f), (18f, 41f, 180f), (28f, 38f, 90f) })
+                CampBuilder.Place("LampPost", env, new Vector3(x, 0, z), yaw, 1, CampBuilder.Col.Trunk);
+
+            // ---- cover on the approach + crates inside
             MeshyArt.DressProp(Box("Crate_1", env, new Vector3(-6, 0.6f, -10), new Vector3(2, 1.2f, 2), mCrate), "Crate");
             MeshyArt.DressProp(Box("Crate_2", env, new Vector3(5, 0.6f, -18), new Vector3(2, 1.2f, 2), mCrate), "Crate");
             MeshyArt.DressProp(Box("Crate_3", env, new Vector3(-3, 0.6f, -28), new Vector3(2, 1.2f, 2), mCrate), "Crate");
             MeshyArt.DressProp(Box("Crate_4", env, new Vector3(10, 0.6f, -5), new Vector3(2, 1.2f, 2), mCrate), "Crate");
             MeshyArt.DressProp(Box("Crate_5", env, new Vector3(-12, 0.6f, 18), new Vector3(2, 1.2f, 2), mCrate), "Crate");
             MeshyArt.DressProp(Box("Crate_6", env, new Vector3(14, 0.6f, 12), new Vector3(2, 1.2f, 2), mCrate), "Crate");
-            Box("Rock_1", env, new Vector3(-25, 1.5f, -20), new Vector3(8, 3, 6), mConcrete);
-            Box("Rock_2", env, new Vector3(28, 1.2f, 0), new Vector3(6, 2.4f, 10), mConcrete);
+            var rock1 = Box("Rock_1", env, new Vector3(-25, 1.5f, -20), new Vector3(8, 3, 6), mConcrete);
+            var rock2 = Box("Rock_2", env, new Vector3(28, 1.2f, 0), new Vector3(6, 2.4f, 10), mConcrete);
+            MeshyArt.DressProp(rock1, "Rock", "Camp");
+            MeshyArt.DressProp(rock2, "Rock", "Camp");
+
+            // ---- forest and boulders around the base (keeps the approach road and the helipad track clear)
+            Random.InitState(1234);
+            int trees = 0;
+            for (int tries = 0; tries < 400 && trees < 70; tries++)
+            {
+                var pt = new Vector3(Random.Range(-68f, 68f), 0, Random.Range(-68f, 68f));
+                bool inCompound = pt.x > -34 && pt.x < 34 && pt.z > 1 && pt.z < 62;
+                bool onRoad = Mathf.Abs(pt.x) < 12 && pt.z < 6;
+                bool nearPad = (new Vector2(pt.x, pt.z) - new Vector2(40, 40)).magnitude < 14 || (pt.x > 28 && pt.x < 46 && pt.z > 30 && pt.z < 48);
+                bool nearStart = (new Vector2(pt.x, pt.z) - new Vector2(0, -45)).magnitude < 10;
+                if (inCompound || onRoad || nearPad || nearStart) continue;
+                if (CampBuilder.Place("PineTree", env, pt, Random.Range(0f, 360f), Random.Range(0.85f, 1.5f), CampBuilder.Col.Trunk)) trees++;
+            }
+            for (int r = 0; r < 10; r++)
+            {
+                var pt = new Vector3(Random.Range(-65f, 65f), 0, Random.Range(-65f, 65f));
+                if ((pt.x > -36 && pt.x < 36 && pt.z > -2 && pt.z < 64) || (Mathf.Abs(pt.x) < 10 && pt.z < 6)) continue;
+                CampBuilder.Place("Rock", env, pt, Random.Range(0f, 360f), Random.Range(0.8f, 2.2f));
+            }
+
+            // ---- supplies: weapons, ammo and medkits (shown on the map; HQ radio tells the player)
+            var supplies = new GameObject("Supplies").transform;
+            CampBuilder.Pickup(supplies, PickupKind.Ammo, new Vector3(-22.5f, 0, -15.5f), wPistol, 24, modelFile: "AmmoBox", height: 0.15f);
+            CampBuilder.Pickup(supplies, PickupKind.Health, new Vector3(-21.5f, 0, -16.5f), modelFile: "Medkit", height: 0.15f);
+            // weapons cache by the tents: SMG on a crate + ammo
+            CampBuilder.Place("AmmoCrate", env, new Vector3(18, 0, 45.5f), 10);
+            CampBuilder.Pickup(supplies, PickupKind.Weapon, new Vector3(18, 0.5f, 45.5f), wSmg, wSmg ? wSmg.startingReserve : 60, height: 0.25f);
+            CampBuilder.Pickup(supplies, PickupKind.Ammo, new Vector3(19.6f, 0, 45.2f), wSmg, 60, modelFile: "AmmoBox", height: 0.15f);
+            // sniper rifle behind the second barracks
+            CampBuilder.Place("AmmoCrate", env, new Vector3(-23, 0, 49), 80);
+            CampBuilder.Pickup(supplies, PickupKind.Weapon, new Vector3(-23, 0.5f, 49), wSniper, wSniper ? wSniper.startingReserve : 15, height: 0.25f);
+            // rifle ammo by the truck, medkits by the barracks and the radar building
+            CampBuilder.Pickup(supplies, PickupKind.Ammo, new Vector3(1.8f, 0, 38.2f), wRifle, 60, modelFile: "AmmoBox", height: 0.15f);
+            CampBuilder.Pickup(supplies, PickupKind.Health, new Vector3(-7.5f, 0, 26), modelFile: "Medkit", height: 0.15f);
+            CampBuilder.Pickup(supplies, PickupKind.Health, new Vector3(13, 0, 23.5f), modelFile: "Medkit", height: 0.15f);
+            CampBuilder.Pickup(supplies, PickupKind.Ammo, new Vector3(-12.5f, 0, 26.2f), wPistol, 24, modelFile: "AmmoBox", height: 0.15f);
 
             var surface = env.gameObject.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
+            surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders; // colliders only: hidden grey boxes + model colliders
             surface.BuildNavMesh();
             string navPath = $"{ScenesDir}/M01_RadarOutpost_NavMesh.asset";
             AssetDatabase.DeleteAsset(navPath);
@@ -260,6 +359,21 @@ namespace Veilstrike.EditorTools
             MeshyArt.DressExtraction(extract, padCenter, new Vector3(-1f, 0f, -1f).normalized,
                                      Sfx("Helicopter_Loop"));
 
+            // ---- top-down map for the minimap (helicopter hidden: it only appears when called)
+            var heli = GameObject.Find("ExtractionHelicopter");
+            if (heli) heli.SetActive(false);
+            MapBaker.Bake("M01_RadarOutpost", new Vector2(-70, -70), new Vector2(140, 140), "Radar Outpost");
+            if (heli) heli.SetActive(true);
+
+            // ---- HQ radio: what to do and where the supplies are
+            var radio = new GameObject("RadioMessages").AddComponent<Veilstrike.World.RadioMessages>();
+            radio.lines = new[]
+            {
+                new Veilstrike.World.RadioMessages.Line { delay = 2f, seconds = 6f, text = "HQ: The outpost is 50 metres north. Get in quietly and find the intel." },
+                new Veilstrike.World.RadioMessages.Line { delay = 7f, seconds = 7f, text = "HQ: Our scout left a medkit and pistol rounds behind the big rock, west of the road." },
+                new Veilstrike.World.RadioMessages.Line { delay = 8f, seconds = 7f, text = "HQ: Weapon cache spotted by the tents in the north-east corner. Tap the minimap to see it." },
+            };
+
             // ---- player
             var player = BuildPlayer(db, mGun);
             player.transform.position = new Vector3(0, 0, -45);
@@ -269,6 +383,9 @@ namespace Veilstrike.EditorTools
             Guard("Guard_Yard", new Vector3(-16, 0, 15), mEnemy,
                 new Vector3(-16, 0, 15), new Vector3(12, 0, 15), new Vector3(12, 0, 40), new Vector3(-16, 0, 40));
             Guard("Guard_Radar", new Vector3(14, 0, 22), mEnemy, new Vector3(14, 0, 22), new Vector3(14, 0, 40));
+            Guard("Guard_Tents", new Vector3(12, 0, 44), mEnemy, new Vector3(12, 0, 44), new Vector3(25, 0, 44), new Vector3(25, 0, 55), new Vector3(10, 0, 55));
+            Guard("Guard_RearGate", new Vector3(27, 0, 38), mEnemy, new Vector3(27, 0, 34), new Vector3(27, 0, 42));
+            Guard("Guard_North", new Vector3(-25, 0, 54), mEnemy, new Vector3(-25, 0, 54), new Vector3(0, 0, 54), new Vector3(-8, 0, 46));
 
             // ---- touch controls + HUD
             BuildHud(player);
@@ -332,6 +449,7 @@ namespace Veilstrike.EditorTools
                 EditorUtility.SetDirty(w);
             }
             SetRef(weapons, "switchSound", Sfx("Weapon_Switch"));
+            SetRef(player.AddComponent<PlayerInteractor>(), "pickupSound", Sfx("Weapon_Switch"));
             SetRef(weapons, "dryFireSound", Sfx("Dry_Fire"));
             var steps = player.AddComponent<AudioSource>();
             steps.playOnAwake = false;
@@ -365,6 +483,8 @@ namespace Veilstrike.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
             return player;
         }
+
+        static WeaponDefinition guardRifle;
 
         static void Guard(string name, Vector3 pos, Material mat, params Vector3[] waypoints)
         {
@@ -413,6 +533,8 @@ namespace Veilstrike.EditorTools
             audio.rolloffMode = AudioRolloffMode.Linear;
             var muzzle = MeshyArt.FindMuzzle(g);
             if (muzzle) SetRef(ai, "muzzle", muzzle);
+            var held = g.GetComponent<HeldRifle>();
+            if (held && guardRifle) held.dropWeapon = guardRifle;   // dead guard's rifle can be picked up
         }
 
         /// <summary>Particle materials for ShotFX in Resources/FX (so the shader is included in builds).

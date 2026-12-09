@@ -21,6 +21,11 @@ namespace Veilstrike.Combat
 
         public Transform Rifle => rifle;
 
+        [Header("Drop on death")]
+        [Tooltip("Weapon the agent gets when picking up this guard's rifle (null = just a prop).")]
+        public WeaponDefinition dropWeapon;
+        public int dropMagMin = 8, dropMagMax = 30, dropReserveMin = 15, dropReserveMax = 45;
+
         public void Setup(Animator a, Transform r) { animator = a; rifle = r; }
 
         void Awake()
@@ -59,7 +64,11 @@ namespace Veilstrike.Combat
             var rb = rifle.gameObject.AddComponent<Rigidbody>();
             rb.mass = 3.5f;
             rb.AddForce(animator ? animator.transform.forward * 1.5f : Vector3.zero, ForceMode.VelocityChange);
-            Destroy(rifle.gameObject, 30f);
+            if (dropWeapon)
+                Pickup.SpawnWeapon(dropWeapon, Random.Range(dropMagMin, dropMagMax + 1),
+                                   Random.Range(dropReserveMin, dropReserveMax + 1), rifle.position, rifle.gameObject);
+            else
+                Destroy(rifle.gameObject, 30f);
         }
     }
 }

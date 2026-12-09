@@ -384,7 +384,8 @@ namespace Veilstrike.EditorTools
             model.name = box.name + "_Model";
             model.transform.SetParent(box.transform.parent, false);
             model.transform.position = box.transform.position;
-            model.transform.rotation = box.transform.rotation;
+            // keep the importer's axis-conversion rotation (Blender Z-up models carry a -90 X on the root)
+            model.transform.rotation = box.transform.rotation * src.transform.rotation;
             FitInside(model, box.transform.lossyScale);
             var b = WorldBounds(model);
             float bottom = box.transform.position.y - box.transform.lossyScale.y * 0.5f;
@@ -444,7 +445,7 @@ namespace Veilstrike.EditorTools
             {
                 var m = (GameObject)PrefabUtility.InstantiatePrefab(src);
                 m.transform.SetParent(group, false);
-                m.transform.rotation = alongX ? Quaternion.identity : Quaternion.Euler(0, 90f, 0);
+                m.transform.rotation = (alongX ? Quaternion.identity : Quaternion.Euler(0, 90f, 0)) * src.transform.rotation; // keep axis conversion: walls stand up
                 m.transform.localScale = new Vector3(seg / modLen, size.y / modH, thick / modT);
                 var b = WorldBounds(m);
                 Vector3 target = box.transform.position + dir * (-length / 2 + seg * (i + 0.5f));
