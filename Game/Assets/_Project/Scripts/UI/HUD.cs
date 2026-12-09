@@ -75,6 +75,8 @@ namespace Veilstrike.UI
             DamageFeedback.Create(transform, playerHealth);
             if (playerHealth) InventoryScreen.Create(playerHealth.GetComponent<Player.PlayerInventory>());
             if (healthBar && healthBar.fillRect) healthFill = healthBar.fillRect.GetComponent<Image>();
+            BuildWeaponIcon();
+            RefreshAmmo();
         }
 
         void OnDestroy()
@@ -113,11 +115,33 @@ namespace Veilstrike.UI
                 messageText.gameObject.SetActive(false);
         }
 
+        Image weaponIcon;
+
+        /// <summary>Picture of the gun in hand, left of the ammo counter (widens the ammo panel).</summary>
+        void BuildWeaponIcon()
+        {
+            if (!ammoText) return;
+            var panel = ammoText.transform.parent as RectTransform;
+            if (!panel || panel == transform) return;
+            panel.sizeDelta += new Vector2(240, 0);
+            panel.anchoredPosition -= new Vector2(120, 0);
+            foreach (var t in panel.GetComponentsInChildren<TMP_Text>(true))   // keep the numbers on the right side
+                t.rectTransform.anchoredPosition += new Vector2(120, 0);
+            var rt = UIKit.Rect("WeaponIcon", panel, new Vector2(0, 0.5f), new Vector2(135, 0), new Vector2(230, 90));
+            weaponIcon = UIKit.Image(rt, new Color(1, 1, 1, 0.92f), null);
+            weaponIcon.preserveAspect = true;
+        }
+
         void RefreshAmmo()
         {
             if (!ammoText || !weapons || weapons.Current == null) return;
             ammoText.text = weapons.IsReloading ? "<size=70%>RELOADING</size>" : $"{weapons.Mag}<size=55%><color=#9AA6B0> / {weapons.Reserve}</color></size>";
             if (weaponText) weaponText.text = weapons.Current.displayName.ToUpper();
+            if (weaponIcon)
+            {
+                weaponIcon.sprite = UIKit.Sprite("Weapon_" + weapons.Current.weaponId);
+                weaponIcon.enabled = weaponIcon.sprite;
+            }
         }
 
         void RefreshObjectives()

@@ -47,6 +47,8 @@ namespace Veilstrike.Combat
         {
             if (!aimCamera) aimCamera = Camera.main;
             defaultFov = aimCamera.fieldOfView;
+            var chosen = Loadout.Resolve();   // picked in the Arsenal; the scene's list is the fallback
+            if (chosen != null) loadout = chosen;
             foreach (var d in loadout) if (d) AddWeapon(d);
             Select(0);
         }

@@ -483,19 +483,72 @@ namespace Veilstrike.EditorTools
         /// Makes first-person view-model prefabs for the pistol and rifle and assigns them to the weapon data.
         /// Returns true if at least one gun model exists.
         /// </summary>
+        /// <summary>
+        /// All weapons: (id, model file in Weapons/, view-model length in metres). Missing weapon assets are created
+        /// with sensible stats (shotgun, carbine), every weapon gets its own first-person model from
+        /// Tools/Blender/build_weapons.py, and Resources/WeaponCatalog lists them for the Arsenal.
+        /// </summary>
+        static readonly (string id, string file, float length)[] WeaponModels =
+        {
+            ("wpn_pistol_sd", "Pistol", 0.3f), ("wpn_smg", "SMG", 0.6f), ("wpn_shotgun", "Shotgun", 0.95f),
+            ("wpn_rifle", "Rifle", 0.86f), ("wpn_carbine", "Carbine", 0.8f), ("wpn_sniper", "Sniper", 1.05f),
+        };
+
         public static bool BuildWeaponViewModels(WeaponDefinition pistol, WeaponDefinition rifle, Material fallback)
         {
             bool any = false;
-            any |= MakeViewModel("Pistol", pistol, 0.24f, PistolYaw);
-            any |= MakeViewModel("Rifle", rifle, 0.8f, RifleYaw);
-            // SMG and sniper reuse the rifle model until they get their own
-            foreach (var id in new[] { "wpn_smg", "wpn_sniper" })
+            var all = new List<WeaponDefinition>();
+            foreach (var (id, file, length) in WeaponModels)
             {
-                var d = AssetDatabase.LoadAssetAtPath<WeaponDefinition>($"Assets/_Project/Data/Weapons/Weapon_{id}.asset");
-                if (d && rifle && rifle.viewModelPrefab) { d.viewModelPrefab = rifle.viewModelPrefab; EditorUtility.SetDirty(d); }
+                var def = EnsureWeapon(id);
+                if (!def) continue;
+                any |= MakeViewModel(file, def, length, id == "wpn_pistol_sd" ? PistolYaw : RifleYaw);
+                all.Add(def);
             }
+            // anything without its own model borrows the rifle's
+            foreach (var d in all)
+                if (!d.viewModelPrefab && rifle && rifle.viewModelPrefab) { d.viewModelPrefab = rifle.viewModelPrefab; EditorUtility.SetDirty(d); }
+
+            const string catPath = "Assets/_Project/Resources/WeaponCatalog.asset";
+            var cat = AssetDatabase.LoadAssetAtPath<WeaponCatalog>(catPath);
+            if (!cat)
+            {
+                Directory.CreateDirectory("Assets/_Project/Resources");
+                cat = ScriptableObject.CreateInstance<WeaponCatalog>();
+                AssetDatabase.CreateAsset(cat, catPath);
+            }
+            cat.weapons = all;
+            cat.sidearms = new List<string> { "wpn_pistol_sd" };
+            EditorUtility.SetDirty(cat);
             AssetDatabase.SaveAssets();
             return any;
+        }
+
+        /// <summary>Loads Data/Weapons/Weapon_[id].asset, creating the newer weapons if they don't exist yet.</summary>
+        public static WeaponDefinition EnsureWeapon(string id)
+        {
+            string path = $"Assets/_Project/Data/Weapons/Weapon_{id}.asset";
+            var def = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(path);
+            if (def) return def;
+            def = ScriptableObject.CreateInstance<WeaponDefinition>();
+            def.weaponId = id;
+            switch (id)
+            {
+                case "wpn_shotgun":
+                    def.displayName = "Pump Shotgun"; def.damage = 14; def.pelletsPerShot = 8; def.fireRateRpm = 70; def.automatic = false;
+                    def.range = 35; def.hipSpread = 5f; def.aimSpread = 3.5f; def.magazineSize = 6; def.startingReserve = 24;
+                    def.reloadSeconds = 3.2f; def.noiseRadius = 45; def.aimFov = 50;
+                    break;
+                case "wpn_carbine":
+                    def.displayName = "Tactical Carbine"; def.damage = 26; def.fireRateRpm = 750; def.automatic = true;
+                    def.range = 180; def.hipSpread = 2.6f; def.aimSpread = 0.3f; def.magazineSize = 30; def.startingReserve = 120;
+                    def.reloadSeconds = 2.2f; def.noiseRadius = 40; def.aimFov = 38;
+                    break;
+                default:
+                    return null;   // the original four ship with the project
+            }
+            AssetDatabase.CreateAsset(def, path);
+            return def;
         }
 
         static bool MakeViewModel(string file, WeaponDefinition def, float length, float yaw)

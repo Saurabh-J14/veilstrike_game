@@ -584,12 +584,50 @@ def guard_shout(i):
     return reverb(sat(x / (np.max(np.abs(x)) + 1e-9), 1.8), 1.0, 3500, 0.35)
 
 
+def shotgun_shot():
+    """12 gauge: biggest, widest blast of the set (short barrel, heavy charge), low boom, then the pump racked."""
+    total = 1.0
+    x = gun(blast_T=0.0035, body_hz=(60, 3000), body_tau=0.035, boom_hz=42, boom_gain=2.0, crack=0.0, drive=2.4,
+            total=total, boom_tau=0.05)
+    pump = mix(place(clank(1.3, 0.45), 0.42, total), place(rustle(0.1, 800, 4000, 0.15), 0.44, total),
+               place(fft_filter(ring([1100, 1900, 3000], 0.07, 0.01, 0.3), hi=6000), 0.5, total),   # empty hull out
+               place(clank(1.4, 0.6), 0.6, total))
+    x = mix(x, pump)
+    return environment(x, tail=2.4)
+
+
+def carbine_shot():
+    """5.56: sharper and higher than the 7.62 rifle - strong supersonic crack, lighter boom, buffer 'sproing'."""
+    total = 0.55
+    act = mix(place(clank(0.95, 0.25), 0.025, total),
+              place(ring([2900, 4700], 0.12, 0.03, 0.05), 0.03, total))   # buffer spring ring
+    x = gun(blast_T=0.0018, body_hz=(150, 5000), body_tau=0.022, boom_hz=58, boom_gain=1.0, crack=1.3, drive=2.0,
+            action=act, total=total, boom_tau=0.03)
+    x = mix(x, casings(1, 0.3, total, 1.05))
+    return environment(x, tail=2.2)
+
+
+def reload_shotgun():                    # 3.2 s - shells pushed into the tube, then pump
+    total = 3.2
+    parts = []
+    for i in range(5):
+        at = 0.25 + i * 0.42
+        parts.append(place(rustle(0.12, 600, 4000, 0.1), at - 0.1, total))
+        parts.append(place(fft_filter(ring([1500, 2600], 0.05, 0.008, 0.6), hi=6000), at, total))
+        parts.append(place(clank(1.1, 0.25), at + 0.06, total))
+    parts += [place(clank(1.3, 0.6), 2.65, total), place(clank(1.4, 0.8), 2.85, total)]
+    return reverb(mix(*parts), 0.3, 5000, 0.15)
+
+
 def main_v3(out):
     os.makedirs(out, exist_ok=True)
     print("[Veilstrike] sounds v3 ->", out)
     save(out, "Rifle_Shot", ak_shot())
     save(out, "SMG_Shot", smg_shot())
     save(out, "Sniper_Shot", sniper_shot())
+    save(out, "Shotgun_Shot", shotgun_shot())
+    save(out, "Carbine_Shot", carbine_shot())
+    save(out, "Reload_Shotgun", reload_shotgun())
     save(out, "Pistol_Suppressed", suppressed_pistol_v3())
     save(out, "Guard_Shot", guard_shot())
     save(out, "Bullet_Whiz", bullet_whiz())

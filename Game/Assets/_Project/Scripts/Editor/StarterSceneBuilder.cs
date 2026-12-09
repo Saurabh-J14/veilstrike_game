@@ -187,9 +187,9 @@ namespace Veilstrike.EditorTools
             var wRifle = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_rifle.asset");
             var wSmg = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_smg.asset");
             var wSniper = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_sniper.asset");
-            MeshyArt.BuildWeaponViewModels(wPistol, wRifle, mGun);
-            foreach (var w in new[] { wSmg, wSniper })
-                if (w && wRifle && !w.viewModelPrefab) { w.viewModelPrefab = wRifle.viewModelPrefab; EditorUtility.SetDirty(w); }
+            MeshyArt.BuildWeaponViewModels(wPistol, wRifle, mGun);   // also creates the shotgun / carbine and the catalog
+            var wShotgun = MeshyArt.EnsureWeapon("wpn_shotgun");
+            var wCarbine = MeshyArt.EnsureWeapon("wpn_carbine");
             guardRifle = wRifle;
 
             var mDirt = Mat("M_Dirt", new Color(0.36f, 0.31f, 0.23f));
@@ -306,6 +306,11 @@ namespace Veilstrike.EditorTools
             // sniper rifle behind the second barracks
             CampBuilder.Place("AmmoCrate", env, new Vector3(-23, 0, 49), 80);
             CampBuilder.Pickup(supplies, PickupKind.Weapon, new Vector3(-23, 0.5f, 49), wSniper, wSniper ? wSniper.startingReserve : 15, height: 0.25f);
+            // shotgun at barracks 2, carbine on the radar building's loading dock
+            CampBuilder.Place("AmmoCrate", env, new Vector3(-12.5f, 0, 42.2f), 0);
+            CampBuilder.Pickup(supplies, PickupKind.Weapon, new Vector3(-12.5f, 0.5f, 42.2f), wShotgun, wShotgun ? wShotgun.startingReserve : 24, height: 0.25f);
+            CampBuilder.Place("AmmoCrate", env, new Vector3(3.2f, 0, 31.8f), 90);
+            CampBuilder.Pickup(supplies, PickupKind.Weapon, new Vector3(3.2f, 0.5f, 31.8f), wCarbine, wCarbine ? wCarbine.startingReserve : 90, height: 0.25f);
             // rifle ammo by the truck, medkits by the barracks and the radar building
             CampBuilder.Pickup(supplies, PickupKind.Ammo, new Vector3(1.8f, 0, 38.2f), wRifle, 60, modelFile: "AmmoBox", height: 0.15f);
             CampBuilder.Item(supplies, ItemType.Medkit, 1, new Vector3(-7.5f, 0, 26));
@@ -464,7 +469,8 @@ namespace Veilstrike.EditorTools
             // every weapon has its own shot and reload (AK-type rifle, 9 mm SMG, bolt-action marksman, suppressed pistol)
             foreach (var w in new[] { pistol, rifle,
                      AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_smg.asset"),
-                     AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_sniper.asset") })
+                     AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Weapon_wpn_sniper.asset"),
+                     MeshyArt.EnsureWeapon("wpn_shotgun"), MeshyArt.EnsureWeapon("wpn_carbine") })
             {
                 if (!w) continue;
                 (string shot, string reload) = w.weaponId switch
@@ -472,6 +478,8 @@ namespace Veilstrike.EditorTools
                     "wpn_pistol_sd" => ("Pistol_Suppressed", "Reload_Pistol"),
                     "wpn_smg" => ("SMG_Shot", "Reload_SMG"),
                     "wpn_sniper" => ("Sniper_Shot", "Reload_Sniper"),
+                    "wpn_shotgun" => ("Shotgun_Shot", "Reload_Shotgun"),
+                    "wpn_carbine" => ("Carbine_Shot", "Reload_Rifle"),
                     _ => (w.suppressed ? "Pistol_Suppressed" : "Rifle_Shot", "Reload_Rifle"),
                 };
                 w.fireSound = Sfx(shot) ? Sfx(shot) : Sfx("Rifle_Shot");

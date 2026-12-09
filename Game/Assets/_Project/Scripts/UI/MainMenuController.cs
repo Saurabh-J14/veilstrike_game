@@ -13,7 +13,7 @@ namespace Veilstrike.UI
     /// <summary>
     /// The whole main menu, built in code with UIKit:
     ///   Agents   - choose / create an agent (local accounts)
-    ///   Home     - agent card, CAMPAIGN, CO-OP, LOADOUT, SETTINGS
+    ///   Home     - agent card, CAMPAIGN, CO-OP, ARSENAL (weapon loadout), SETTINGS
     ///   Missions - mission cards + briefing + DEPLOY
     /// </summary>
     public class MainMenuController : MonoBehaviour
@@ -193,7 +193,7 @@ namespace Veilstrike.UI
                 UIKit.Stretch(sub.rectTransform, 0, 0, 0, 12);
             }
             UIKit.Layout(Locked(UIKit.Button(col, "CO-OP", null, UIKit.Style.Secondary, "Icon_Lock", 36), "COMING SOON"), 100);
-            UIKit.Layout(Locked(UIKit.Button(col, "LOADOUT", null, UIKit.Style.Secondary, "Icon_Lock", 36), "COMING SOON"), 100);
+            UIKit.Layout(UIKit.Button(col, "ARSENAL", () => ArsenalScreen.Build(NewScreen("Arsenal"), ShowHome), UIKit.Style.Secondary, "Icon_Weapon", 36), 100);
             UIKit.Layout(UIKit.Button(col, "SETTINGS", () => SettingsScreen.Open(), UIKit.Style.Secondary, "Icon_Settings", 36), 100);
 
             var bottom = UIKit.Rect("Bottom", s, new Vector2(0, 0), new Vector2(260, 60), new Vector2(380, 70));
