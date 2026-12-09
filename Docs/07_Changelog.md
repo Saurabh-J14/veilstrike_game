@@ -163,3 +163,29 @@ Run: `"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe" -b --factory
   - HQ radio hints (new `World/RadioMessages.cs`) say where the supplies are.
   - The NavMesh now uses colliders.
 - New icons in `Tools/Art/make_ui_art.py`: weapon, medkit, ammo, map, arrow, objective, helipad, dot.
+
+## Combat feel: gear, blood, sounds (branch `Saurabh`)
+- **Touch buttons fixed** (`UI/TouchControls.cs`): every button was being created as a joystick. FIRE, AIM, RELOAD and the rest now show their icons and work.
+- **Guards aim at you** (`AI/EnemyAI.cs`, new `AI/GuardAimIK.cs`):
+  - The body turns straight at you, and the spine bends so the rifle points at your chest.
+  - Guards raise the rifle first, then fire 2-4 round bursts.
+- **Guard alert badge** (`AI/GuardAlertIcon.cs`):
+  - An eye with a filling ring while the guard grows suspicious; a pulsing red "!" when he spots you.
+  - Stays readable at any distance.
+- **Trees** (`Tools/Blender/build_camp.py`): 2 natural pine variants with ragged drooping branches, a broadleaf tree and bushes. The forest mixes them.
+- **Blood and damage feedback** (`Combat/ShotFX.cs`, new `UI/DamageFeedback.cs`, `UI/HUD.cs`):
+  - Blood mist, droplets and ground splats when a bullet hits; a pool spreads under dead guards.
+  - Red flash on hit, with arrows showing where shots came from.
+  - A heartbeat vignette when health is low; the health bar goes green, then amber, then red.
+- **Bag and gear** (new `Player/PlayerInventory.cs`, `Combat/Items.cs`, `UI/InventoryScreen.cs`; `Combat/Pickup.cs`, `Player/PlayerInteractor.cs`):
+  - The bag holds medkits (+75 HP, 4 s) and bandages (+20 HP, 2 s), with 4 / 8 / 12 / 16 slots for no bag / Lv1 / Lv2 / Lv3.
+  - Helmet and vest Lv1/2/3 stop 30/40/55% of a hit until their durability runs out.
+  - The bag button (Tab / I on PC) opens the bag screen: tap an item, then USE or DROP. Gear can be dropped too.
+  - Gear chips next to the health bar show what you wear; level colours are grey / blue / purple.
+  - Models come from new `Tools/Blender/build_gear.py`, written to `Resources/Pickups/`.
+  - Mission 1 has a bag, helmets and vests at all 3 levels, with better gear deeper in the base. Guards can drop first aid.
+- **Sounds** (`Tools/Audio/make_sfx.py` v3, new `Combat/CombatAudio.cs`, new `Player/PlayerPain.cs`):
+  - Built from gunshot acoustics: supersonic crack, muzzle blast, the weapon's mechanism, falling brass and camp echoes.
+  - Every gun has its own shot and reload. Guard shots arrive "crack, then thump".
+  - Near misses, metal and dirt impacts, hits on people, and bodies falling.
+  - Synthesised pain grunts, death cries and guard shouts; heartbeat and heavy breathing at low health.
