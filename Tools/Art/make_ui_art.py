@@ -235,6 +235,35 @@ def icon(n, name):
         d = polygon(x, y, pts)
     elif name == "Play":
         d = polygon(x, y, [(-0.35, 0.55), (0.6, 0), (-0.35, -0.55)])
+    elif name == "Weapon":    # rifle side view
+        d = union(box(x, y, 0.05, 0.12, 0.62, 0.09, 0.02),                       # body
+                  box(x, y, 0.78, 0.15, 0.2, 0.035),                              # barrel
+                  polygon(x, y, [(-0.55, 0.18), (-0.88, 0.1), (-0.88, -0.12), (-0.55, 0.02)]),  # stock
+                  polygon(x, y, [(-0.15, 0.04), (-0.02, 0.04), (-0.1, -0.32), (-0.24, -0.32)]),  # grip
+                  polygon(x, y, [(0.12, 0.04), (0.32, 0.04), (0.38, -0.38), (0.2, -0.4)]),      # magazine
+                  box(x, y, 0.05, 0.27, 0.18, 0.03))                              # sight
+    elif name == "Medkit":
+        d = subtract(box(x, y, 0, -0.05, 0.78, 0.6, 0.12),
+                     union(box(x, y, 0, -0.05, 0.12, 0.38), box(x, y, 0, -0.05, 0.38, 0.12)))
+        d = union(d, subtract(box(x, y, 0, 0.62, 0.3, 0.12, 0.05), box(x, y, 0, 0.58, 0.18, 0.06)))
+    elif name == "Ammo":      # three bullets
+        parts = []
+        for cx in (-0.42, 0, 0.42):
+            parts += [box(x, y, cx, -0.3, 0.13, 0.35, 0.03),
+                      polygon(x, y, [(cx - 0.13, 0.06), (cx + 0.13, 0.06), (cx + 0.07, 0.35), (cx, 0.48), (cx - 0.07, 0.35)])]
+        d = union(*parts)
+    elif name == "Map":       # folded map
+        d = polygon(x, y, [(-0.8, 0.55), (-0.28, 0.72), (0.28, 0.55), (0.8, 0.72), (0.8, -0.55), (0.28, -0.72), (-0.28, -0.55), (-0.8, -0.72)])
+        d = subtract(d, union(segment(x, y, -0.28, 0.6, -0.28, -0.45, 0.07), segment(x, y, 0.28, 0.45, 0.28, -0.6, 0.07)))
+    elif name == "Arrow":     # player marker pointing up
+        d = polygon(x, y, [(0, 0.85), (0.6, -0.7), (0, -0.38), (-0.6, -0.7)])
+    elif name == "Objective": # diamond with centre
+        diamond = polygon(x, y, [(0, 0.8), (0.8, 0), (0, -0.8), (-0.8, 0)])
+        d = union(np.abs(diamond + 0.06) - 0.07, circle(x, y, 0, 0, 0.2))
+    elif name == "Helipad":   # H in a ring
+        d = union(ring(x, y, 0, 0, 0.78, 0.12), box(x, y, -0.27, 0, 0.07, 0.42), box(x, y, 0.27, 0, 0.07, 0.42), box(x, y, 0, 0, 0.27, 0.06))
+    elif name == "Dot":
+        d = circle(x, y, 0, 0, 0.55)
     else:
         raise ValueError(name)
     return layer(WHITE, alpha(d, n))
@@ -263,7 +292,8 @@ def main(root):
 
     save_png(os.path.join(R, "Logo_Emblem.png"), draw_emblem(1024, scale=0.85))
     save_png(os.path.join(R, "Logo_Studio.png"), draw_studio(1024))
-    for name in ["Fire", "Aim", "Reload", "Switch", "Crouch", "Jump", "View", "Pause", "Settings", "Back", "Lock", "Star", "Play"]:
+    for name in ["Fire", "Aim", "Reload", "Switch", "Crouch", "Jump", "View", "Pause", "Settings", "Back", "Lock", "Star", "Play",
+                 "Weapon", "Medkit", "Ammo", "Map", "Arrow", "Objective", "Helipad", "Dot"]:
         save_png(os.path.join(R, f"Icon_{name}.png"), icon(256, name))
 
     # UI shapes (white, tinted in Unity)

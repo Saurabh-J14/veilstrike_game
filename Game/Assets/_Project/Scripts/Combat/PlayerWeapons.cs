@@ -269,5 +269,60 @@ namespace Veilstrike.Combat
             foreach (var s in slots) if (s.def.weaponId == weaponId) s.reserve += amount;
             AmmoChanged?.Invoke();
         }
+
+        // ---------------------------------------------------------------- pickups
+        /// <summary>Most weapons the agent can carry (sidearm + two primaries).</summary>
+        public const int MaxWeapons = 3;
+
+        public int WeaponCount => slots.Count;
+        public bool HasWeapon(string weaponId) => slots.Exists(x => x.def.weaponId == weaponId);
+        public bool IsFull => slots.Count >= MaxWeapons;
+
+        /// <summary>Most spare rounds carried for a weapon.</summary>
+        public static int MaxReserve(WeaponDefinition d) => Mathf.Max(d.startingReserve, d.magazineSize * 4) * 2;
+
+        /// <summary>Adds rounds for a weapon you already carry. Returns how many were actually taken.</summary>
+        public int TakeAmmo(string weaponId, int amount)
+        {
+            var slot = slots.Find(x => x.def.weaponId == weaponId);
+            if (slot == null) return 0;
+            int take = Mathf.Clamp(MaxReserve(slot.def) - slot.reserve, 0, amount);
+            slot.reserve += take;
+            if (take > 0) AmmoChanged?.Invoke();
+            return take;
+        }
+
+        /// <summary>Adds a new weapon with the given ammo and switches to it.</summary>
+        public void Give(WeaponDefinition d, int mag, int reserve)
+        {
+            AddWeapon(d);
+            var slot = slots[slots.Count - 1];
+            slot.mag = Mathf.Clamp(mag, 0, d.magazineSize);
+            slot.reserve = Mathf.Clamp(reserve, 0, MaxReserve(d));
+            Select(slots.Count - 1);
+        }
+
+        /// <summary>
+        /// Removes the weapon that a swap gives up: the one in your hands, unless that is your only
+        /// sidearm slot (index 0), in which case the last primary. Returns its def and ammo so it can be dropped.
+        /// </summary>
+        public WeaponDefinition RemoveForSwap(out int mag, out int reserve)
+        {
+            int i = current == 0 && slots.Count > 1 ? slots.Count - 1 : current;
+            var slot = slots[i];
+            mag = slot.mag;
+            reserve = slot.reserve;
+            if (slot.model) Destroy(slot.model);
+            slots.RemoveAt(i);
+            current = Mathf.Clamp(current, 0, slots.Count - 1);
+            if (current == i || current >= slots.Count) current = 0;
+            return slot.def;
+        }
+
+        /// <summary>Mag / reserve for the HUD weapon list.</summary>
+        public void GetSlot(int i, out WeaponDefinition def, out int mag, out int reserve, out bool selected)
+        {
+            def = slots[i].def; mag = slots[i].mag; reserve = slots[i].reserve; selected = i == current;
+        }
     }
 }
