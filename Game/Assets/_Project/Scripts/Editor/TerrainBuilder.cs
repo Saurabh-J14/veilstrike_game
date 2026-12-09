@@ -23,12 +23,19 @@ namespace Veilstrike.EditorTools
             public Vector2 flatCenter;
             public int seed;
             public Rect[] dirt;          // world XZ rectangles painted as dirt
+            public string name;          // terrain data file name, e.g. the scene name
         }
 
         public static Terrain Build(Transform parent, Settings s)
         {
             Directory.CreateDirectory(Dir);
-            var data = new TerrainData { heightmapResolution = 513, alphamapResolution = 512 };
+            // save the TerrainData as an asset FIRST - otherwise Unity drops the painted layers on reload
+            string dataPath = $"{Dir}/{(string.IsNullOrEmpty(s.name) ? "Mission" : s.name)}_Terrain.asset";
+            AssetDatabase.DeleteAsset(dataPath);
+            var data = new TerrainData();
+            AssetDatabase.CreateAsset(data, dataPath);
+            data.heightmapResolution = 513;
+            data.alphamapResolution = 512;
             data.size = new Vector3(s.size, s.height, s.size);
             var origin = new Vector3(-s.size / 2 + s.flatCenter.x, 0, -s.size / 2 + s.flatCenter.y);
 
@@ -85,9 +92,8 @@ namespace Veilstrike.EditorTools
                 }
             data.SetAlphamaps(0, 0, a);
 
-            string dataPath = $"{Dir}/{UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}_Terrain.asset";
-            AssetDatabase.DeleteAsset(dataPath);
-            AssetDatabase.CreateAsset(data, dataPath);
+            EditorUtility.SetDirty(data);
+            AssetDatabase.SaveAssets();
 
             var go = Terrain.CreateTerrainGameObject(data);
             go.name = "Terrain";

@@ -178,7 +178,7 @@ namespace Veilstrike.EditorTools
             // terrain: flat valley where the mission is played, hills from its edge, rocky mountains beyond
             TerrainBuilder.Build(env, new TerrainBuilder.Settings
             {
-                size = 760f, height = 150f, flatHalf = 74f, flatCenter = Vector2.zero, seed = 11,
+                size = 760f, height = 150f, flatHalf = 74f, flatCenter = Vector2.zero, seed = 11, name = "M01_RadarOutpost",
                 dirt = new[] { new Rect(-30, 5, 60, 53), new Rect(-3.5f, -55, 7, 60), new Rect(29, 35, 12, 6) },
             });
 
