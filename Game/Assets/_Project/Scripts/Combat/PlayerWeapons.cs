@@ -38,9 +38,14 @@ namespace Veilstrike.Combat
         public int Mag => slots.Count > 0 ? slots[current].mag : 0;
         public int Reserve => slots.Count > 0 ? slots[current].reserve : 0;
         public bool IsReloading => reloading;
-        public bool IsAiming => GameInput.AimHeld;
+        public bool IsAiming => GameInput.AimHeld && !Holstered;
+        /// <summary>Gun put away (H / HOLSTER): no shooting, hands free, quieter-looking. Fire or a weapon key draws it.</summary>
+        public bool Holstered { get; private set; }
+        public int CurrentIndex => current;
 
         public event Action AmmoChanged;
+        /// <summary>Weapon picked, drawn or holstered (the third-person body swaps the gun in its hands).</summary>
+        public event Action WeaponChanged;
         public event Action<IDamageable> HitTarget; // for hit markers
 
         void Start()
@@ -67,14 +72,38 @@ namespace Veilstrike.Combat
         void Select(int i)
         {
             if (slots.Count == 0) return;
-            if (slots[current].model) slots[current].model.SetActive(false);
+            if (current < slots.Count && slots[current].model) slots[current].model.SetActive(false);
             current = (i + slots.Count) % slots.Count;
+            Holstered = false;
             if (slots[current].model) slots[current].model.SetActive(true);
             reloading = false;
             StopAllCoroutines();
             if (audioSource && switchSound && Time.timeSinceLevelLoad > 0.5f) audioSource.PlayOneShot(switchSound);
             switchStart = Time.time;
             AmmoChanged?.Invoke();
+            WeaponChanged?.Invoke();
+        }
+
+        /// <summary>Pick a carried weapon by its slot (also draws it if holstered).</summary>
+        public void SelectSlot(int i)
+        {
+            if (i < 0 || i >= slots.Count) return;
+            if (i == current && !Holstered) return;
+            Select(i);
+        }
+
+        /// <summary>Put the gun away or draw it again.</summary>
+        public void SetHolstered(bool holster)
+        {
+            if (slots.Count == 0 || holster == Holstered) return;
+            if (!holster) { Select(current); return; }
+            Holstered = true;
+            reloading = false;
+            StopAllCoroutines();
+            if (slots[current].model) slots[current].model.SetActive(false);
+            if (audioSource && switchSound) audioSource.PlayOneShot(switchSound, 0.7f);
+            AmmoChanged?.Invoke();
+            WeaponChanged?.Invoke();
         }
 
         void Update()
@@ -85,7 +114,17 @@ namespace Veilstrike.Combat
             float targetFov = IsAiming ? def.aimFov : defaultFov;
             aimCamera.fieldOfView = Mathf.Lerp(aimCamera.fieldOfView, targetFov, Time.deltaTime * aimFovLerp);
 
-            if (GameInput.ConsumeSwitchWeapon()) Select(current + 1);
+            if (GameInput.ConsumeHolster()) SetHolstered(!Holstered);
+            int slot = GameInput.ConsumeSlot();
+            if (slot >= 0) SelectSlot(slot);
+            if (GameInput.ConsumeSwitchWeapon()) Select(Holstered ? current : current + 1);
+            if (Holstered)
+            {
+                GameInput.ConsumeReload();
+                if (!GameInput.FireHeld) triggerReleased = true;
+                else if (triggerReleased) { triggerReleased = false; SetHolstered(false); }   // fire draws the gun
+                return;
+            }
             if (GameInput.ConsumeReload()) TryReload();
 
             if (!GameInput.FireHeld) triggerReleased = true;
@@ -319,7 +358,7 @@ namespace Veilstrike.Combat
             var slot = slots[slots.Count - 1];
             slot.mag = Mathf.Clamp(mag, 0, d.magazineSize);
             slot.reserve = Mathf.Clamp(reserve, 0, MaxReserve(d));
-            Select(slots.Count - 1);
+            Select(slots.Count - 1);   // picking a gun up also draws it
         }
 
         /// <summary>
@@ -336,6 +375,7 @@ namespace Veilstrike.Combat
             slots.RemoveAt(i);
             current = Mathf.Clamp(current, 0, slots.Count - 1);
             if (current == i || current >= slots.Count) current = 0;
+            WeaponChanged?.Invoke();
             return slot.def;
         }
 

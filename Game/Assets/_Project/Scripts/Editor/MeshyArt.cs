@@ -159,6 +159,61 @@ namespace Veilstrike.EditorTools
             return true;
         }
 
+        const string AgentControllerPath = "Assets/_Project/Art/Animations/Agent.controller";
+
+        /// <summary>
+        /// The player's own body controller (Characters/Agent.fbx clips). Three locomotion blend trees picked by the int
+        /// "Hold" (0 holstered, 1 rifle, 2 pistol), blended by "Speed" at the PLAYER's speeds (walk 3.5, sprint 6 m/s)
+        /// with the clips sped up to match - borrowing the guard controller (walk 1.6) made the agent run-lean at walking
+        /// pace. Null if the model has no hold clips (old Agent.fbx).
+        /// </summary>
+        static AnimatorController AgentController(GameObject src)
+        {
+            var clips = AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(src)).OfType<AnimationClip>()
+                .Where(c => !c.name.StartsWith("__preview__")).ToList();
+            AnimationClip Get(string n) => clips.FirstOrDefault(c => Short(c.name).Equals(n, System.StringComparison.OrdinalIgnoreCase));
+            if (!Get("Walk_Relaxed") || !Get("Walk_Pistol") || !Get("Walk")) return null;
+
+            Directory.CreateDirectory(Path.GetDirectoryName(AgentControllerPath));
+            AssetDatabase.DeleteAsset(AgentControllerPath);
+            var ctrl = AnimatorController.CreateAnimatorControllerAtPath(AgentControllerPath);
+            ctrl.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            var hold = new AnimatorControllerParameter { name = "Hold", type = AnimatorControllerParameterType.Int, defaultInt = 1 };
+            ctrl.AddParameter(hold);
+            var sm = ctrl.layers[0].stateMachine;
+            var states = new AnimatorState[3];
+            foreach (var (index, suffix, name) in new[] { (0, "_Relaxed", "Holstered"), (1, "", "Rifle"), (2, "_Pistol", "Pistol") })
+            {
+                var tree = new BlendTree { name = name, blendParameter = "Speed", blendType = BlendTreeType.Simple1D, useAutomaticThresholds = false };
+                AssetDatabase.AddObjectToAsset(tree, ctrl);
+                tree.hideFlags = HideFlags.HideInHierarchy;
+                var kids = new System.Collections.Generic.List<ChildMotion>();
+                void Add(string clip, float threshold, float timeScale)
+                {
+                    var c = Get(clip + suffix) ?? Get(clip);
+                    if (c) kids.Add(new ChildMotion { motion = c, threshold = threshold, timeScale = timeScale });
+                }
+                Add("Idle", 0f, 1f);
+                Add("Walk", 3.5f, 1.45f);   // clip strides for 1.6 m/s: sped up for the player's walk
+                Add("Run", 6f, 1.3f);
+                tree.children = kids.ToArray();
+                var st = sm.AddState(name);
+                st.motion = tree;
+                states[index] = st;
+            }
+            sm.defaultState = states[1];
+            for (int i = 0; i < 3; i++)
+            {
+                var t = sm.AddAnyStateTransition(states[i]);
+                t.AddCondition(AnimatorConditionMode.Equals, i, "Hold");
+                t.hasExitTime = false;
+                t.duration = 0.2f;
+                t.canTransitionToSelf = false;
+            }
+            AssetDatabase.SaveAssets();
+            return ctrl;
+        }
+
         static AnimatorController PrisonerController(GameObject src)
         {
             if (cachedPrisonerController) return cachedPrisonerController;
@@ -241,9 +296,19 @@ namespace Veilstrike.EditorTools
             var animator = model.GetComponent<Animator>();
             if (!animator) animator = model.AddComponent<Animator>();
             animator.applyRootMotion = false;
-            var ctrl = GuardController();
-            if (ctrl) animator.runtimeAnimatorController = ctrl;
-            AttachRifle(body, model, animator);
+            var agentCtrl = AgentController(src);
+            if (agentCtrl)
+            {
+                // unarmed model with rifle / pistol / holstered clips: the carried gun is put in its hands at runtime
+                animator.runtimeAnimatorController = agentCtrl;
+                body.AddComponent<Player.PlayerBodyWeapon>();
+            }
+            else
+            {
+                var ctrl = GuardController();
+                if (ctrl) animator.runtimeAnimatorController = ctrl;
+                AttachRifle(body, model, animator);
+            }
             body.AddComponent<Player.PlayerBodyAnimator>();
             muzzle = FindMuzzle(body);
             return body;

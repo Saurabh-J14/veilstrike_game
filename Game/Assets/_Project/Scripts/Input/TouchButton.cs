@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace Veilstrike.Controls
 {
-    public enum TouchAction { Fire, Aim, Crouch, Reload, Interact, SwitchWeapon, ToggleView, Jump }
+    public enum TouchAction { Fire, Aim, Crouch, Reload, Interact, SwitchWeapon, ToggleView, Jump, Holster }
 
     /// <summary>On-screen button. Fire also lets you look while holding (drag on the button).</summary>
     public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler
@@ -40,6 +40,7 @@ namespace Veilstrike.Controls
                 case TouchAction.Interact: GameInput.PressInteract(); break;
                 case TouchAction.SwitchWeapon: GameInput.PressSwitchWeapon(); break;
                 case TouchAction.ToggleView: GameInput.PressToggleView(); break;
+                case TouchAction.Holster: GameInput.PressHolster(); break;
                 case TouchAction.Jump: GameInput.PressJump(); break;
             }
         }

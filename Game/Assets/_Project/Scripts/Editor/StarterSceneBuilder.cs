@@ -59,6 +59,7 @@ namespace Veilstrike.EditorTools
             foreach (var dir in new[] { ScenesDir, MatDir, UiPrefabDir }) Directory.CreateDirectory(dir);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+            GunSkins.EnsureApplied();
             // Load AFTER the refresh: a refresh can re-import the asset and invalidate an earlier reference.
             var db = AssetDatabase.LoadAssetAtPath<MissionDatabase>(DbPath);
             if (!db)

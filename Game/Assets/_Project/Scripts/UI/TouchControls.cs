@@ -38,6 +38,7 @@ namespace Veilstrike.UI
             new ControlDef { id = "jump",   label = "JUMP",   icon = "Icon_Jump",   action = TouchAction.Jump,         anchor = new Vector2(0.94f, 0.47f), size = 115 },
             new ControlDef { id = "switch", label = "SWITCH", icon = "Icon_Switch", action = TouchAction.SwitchWeapon, anchor = new Vector2(0.655f, 0.16f), size = 105 },
             new ControlDef { id = "view",   label = "VIEW",   icon = "Icon_View",   action = TouchAction.ToggleView,   anchor = new Vector2(0.94f, 0.66f), size = 95 },
+            new ControlDef { id = "holster", label = "HOLSTER", icon = "Icon_Holster", action = TouchAction.Holster,   anchor = new Vector2(0.84f, 0.66f), size = 95 },
         };
 
         public static readonly Color ButtonBg = new Color(0.04f, 0.06f, 0.08f, 0.55f);

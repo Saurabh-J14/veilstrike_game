@@ -341,3 +341,27 @@ New scene **M05_BlackSite**. The build menu is now **Veilstrike → Build Starte
 - New sound: `Siren_Loop`.
 - Searchlights can now be wired to a control panel (`Searchlight.controlPanel`).
 - New scripts: `OpenOnDeath` (a death opens a gate) and `AlarmOnObjective` (an objective sets off the base alarm).
+
+## Weapons: carried-gun bar, holster, realistic gun surfaces, upright third-person body (branch `Saurabh`)
+- **Weapon bar** (top right, under the ammo counter): one card per carried gun, showing its picture, name and
+  magazine / spare rounds.
+  - The gun in hand is highlighted, and an empty magazine shows red.
+  - Tap a card, or press **1 / 2 / 3**, to switch.
+- **Holster / draw:** **H** on PC, or the new **HOLSTER** touch button (icon `Icon_Holster`).
+  - Holstered, you can't fire or aim and the crosshair hides. The ammo counter reads HOLSTERED and the cards dim.
+  - Fire, a weapon key or tapping a card draws the gun again. Picking up a gun also draws it.
+- **Third-person body:**
+  - `Agent.fbx` is now built **unarmed**. It holds the gun you actually carry: rifles in a two-hand rifle grip,
+    pistols in a two-hand pistol grip, empty hands when holstered (new Pistol / Relaxed clips).
+  - The muzzle flash comes from that gun.
+  - **Tilted walk fixed.** The agent used the guard's animator, whose walk speed is 1.6 m/s. At the player's
+    3.5 m/s it blended mostly into the 16°-forward-lean *run* clip.
+  - The agent now has its own controller (`Agent.controller`) tuned to the player's walk (3.5) and sprint (6) speeds,
+    with the clips sped up to match. The agent also leans half as much as a guard.
+- **Gun surfaces** (`make_gun_textures.py` → `Art/Textures/Guns`, applied by `Editor/GunSkins.cs` on import):
+  - Steel parts are brushed and milled with worn bright edges.
+  - Polymer is stippled satin, wood has oiled walnut grain, and grips get a rubber knurl.
+  - Each surface has albedo, normal and metallic/gloss maps.
+  - The gun models now carry metre-scale UVs, so the textures tile evenly along the barrel.
+  - Applies to the first-person view, third-person hands and pickups alike.
+- Input: `GameInput.PressHolster`, `RequestSlot`. `PlayerWeapons.Holstered`, `SetHolstered`, `SelectSlot`, `WeaponChanged`.

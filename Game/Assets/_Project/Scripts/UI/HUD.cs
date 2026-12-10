@@ -48,7 +48,7 @@ namespace Veilstrike.UI
             foreach (Transform child in instance.transform)
             {
                 if (child.name.StartsWith("Btn_") || child.name == "Joystick" || child.name == "TouchLookArea"
-                    || child.name == "Crosshair" || child.name == "Ammo" || child.name == "AmmoPanel" || child.name == "Minimap")
+                    || child.name == "Crosshair" || child.name == "Ammo" || child.name == "AmmoPanel" || child.name == "Minimap" || child.name == "WeaponBar")
                     child.gameObject.SetActive(visible);
             }
             if (TouchControlsHUD.Instance) TouchControlsHUD.Instance.SetVisible(visible);
@@ -77,6 +77,7 @@ namespace Veilstrike.UI
             if (playerHealth) InventoryScreen.Create(playerHealth.GetComponent<Player.PlayerInventory>());
             if (healthBar && healthBar.fillRect) healthFill = healthBar.fillRect.GetComponent<Image>();
             BuildWeaponIcon();
+            WeaponBar.Create(transform, weapons);
             RefreshAmmo();
         }
 
@@ -140,7 +141,7 @@ namespace Veilstrike.UI
         void RefreshAmmo()
         {
             if (!ammoText || !weapons || weapons.Current == null) return;
-            ammoText.text = weapons.IsReloading ? "<size=70%>RELOADING</size>" : $"{weapons.Mag}<size=55%><color=#9AA6B0> / {weapons.Reserve}</color></size>";
+            ammoText.text = weapons.Holstered ? "<size=60%>HOLSTERED</size>" : weapons.IsReloading ? "<size=70%>RELOADING</size>" : $"{weapons.Mag}<size=55%><color=#9AA6B0> / {weapons.Reserve}</color></size>";
             if (weaponText) weaponText.text = weapons.Current.displayName.ToUpper();
             if (weaponIcon)
             {

@@ -26,10 +26,12 @@ namespace Veilstrike.Player
 
         public bool ThirdPerson { get; private set; }
         Renderer[] bodyRenderers;
+        PlayerBodyWeapon bodyWeapon;
 
         void Start()
         {
             if (body) bodyRenderers = body.GetComponentsInChildren<Renderer>(true);
+            if (body) bodyWeapon = body.GetComponent<PlayerBodyWeapon>();
             Apply(startInThirdPerson);
             if (cameraTransform) cameraTransform.localPosition = ThirdPerson ? shoulderOffset : Vector3.zero;
         }
@@ -48,6 +50,8 @@ namespace Veilstrike.Player
         void LateUpdate()
         {
             if (GameInput.ConsumeToggleView()) Apply(!ThirdPerson);
+            // third person: flash from the gun the body is actually holding
+            if (weapons && ThirdPerson && bodyWeapon) weapons.OverrideMuzzle = bodyWeapon.Muzzle ? bodyWeapon.Muzzle : bodyMuzzle;
             if (!cameraPivot || !cameraTransform) return;
 
             Vector3 target = Vector3.zero;

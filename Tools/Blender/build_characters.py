@@ -243,14 +243,32 @@ def key_all(arm, frame):
         pb.keyframe_insert("location", frame=frame)
 
 
+HOLD = "rifle"     # arm set baked into idle / walk / run: "rifle", "pistol" or "relaxed" (empty hands)
+LEAN = 1.0         # forward lean scale (the player's own body leans less than a patrolling guard)
+
+
+def relaxed_arms():
+    return CIVILIAN or HOLD == "relaxed"
+
+
 # Low-ready rifle hold, shared by idle / walk / run (arm rotations only).
 def hold(lean=0.0, sway=0.0):
-    if CIVILIAN:   # empty hands: arms down by the sides, swinging with the stride (sway = forward swing)
+    lean *= LEAN
+    if relaxed_arms():   # empty hands: arms down by the sides, swinging with the stride (sway = forward swing)
         return {
             "RightUpperArm": [("Y", -76), ("X", -sway)],
             "RightLowerArm": [("Z", 14 + max(0.0, sway) * 0.6)],
             "LeftUpperArm": [("Y", 76), ("X", sway)],
             "LeftLowerArm": [("Z", -14 - max(0.0, -sway) * 0.6)],
+            "Spine": [("X", lean * 0.5)],
+            "Chest": [("X", lean * 0.5)],
+        }
+    if HOLD == "pistol":   # two-handed low ready: arms reach forward and down, hands meet in front of the belly
+        return {
+            "RightUpperArm": [("Y", -64), ("X", -50 - sway * 0.5), ("Z", 34)],
+            "RightLowerArm": [("Z", 38)],
+            "LeftUpperArm": [("Y", 60), ("X", -48 + sway * 0.5), ("Z", -36)],
+            "LeftLowerArm": [("Z", -44)],
             "Spine": [("X", lean * 0.5)],
             "Chest": [("X", lean * 0.5)],
         }
@@ -315,7 +333,7 @@ def idle_pose(t):
 
 def walk_pose(t):
     bob = abs(math.cos(t * math.tau)) * 0.035
-    p = merge(hold(lean=6, sway=(math.sin(t * math.tau) * 22 if CIVILIAN else math.sin(t * math.tau * 2) * 2)), legs(t, 24, 40, 6),
+    p = merge(hold(lean=6, sway=(math.sin(t * math.tau) * 22 if relaxed_arms() else math.sin(t * math.tau * 2) * 2)), legs(t, 24, 40, 6),
               {"Hips": [("Z", math.sin(t * math.tau) * 5)], "Chest": [("Z", -math.sin(t * math.tau) * 6)]})
     p["_hips_offset"] = (0, 0, bob - 0.03)
     return p
@@ -323,7 +341,7 @@ def walk_pose(t):
 
 def run_pose(t):
     bob = abs(math.cos(t * math.tau)) * 0.07
-    p = merge(hold(lean=16, sway=(math.sin(t * math.tau) * 40 if CIVILIAN else math.sin(t * math.tau * 2) * 5)), legs(t, 42, 85, 22),
+    p = merge(hold(lean=16, sway=(math.sin(t * math.tau) * 40 if relaxed_arms() else math.sin(t * math.tau * 2) * 5)), legs(t, 42, 85, 22),
               {"Hips": [("Z", math.sin(t * math.tau) * 8)], "Chest": [("Z", -math.sin(t * math.tau) * 10)]})
     p["_hips_offset"] = (0, 0, bob - 0.07)
     return p
@@ -358,9 +376,12 @@ def captive_pose(t):
 
 
 # ------------------------------------------------------------------ assemble one character
-def build_character(file_name, colours, civilian=False):
-    global CIVILIAN
+def build_character(file_name, colours, civilian=False, armed=True, hold_sets=False, lean=1.0):
+    """armed=False: no rifle baked in (the game puts the carried gun in the hands). hold_sets: also bake
+    Idle/Walk/Run_Pistol and Idle/Walk/Run_Relaxed (holstered) next to the rifle-hold clips."""
+    global CIVILIAN, HOLD, LEAN
     CIVILIAN = civilian
+    HOLD, LEAN = "rifle", lean
     reset_scene()
     bpy.context.scene.render.fps = FPS
     c = {k: mat(f"{file_name}_{k}", *v) for k, v in colours.items()}
@@ -372,7 +393,7 @@ def build_character(file_name, colours, civilian=False):
 
     # place the rifle in the hold pose, then pin it to the right hand
     set_pose(arm, hold(lean=2))
-    if civilian:
+    if civilian or not armed:
         rifle = None
     else:
         bpy.context.view_layer.update()
@@ -400,8 +421,14 @@ def build_character(file_name, colours, civilian=False):
             make_action(arm, "Run", 20, run_pose), make_action(arm, "Death", 24, death_pose, loop=False)]
     if civilian:
         acts.append(make_action(arm, "Captive", 80, captive_pose))
+    if hold_sets:
+        for mode, suffix in (("pistol", "_Pistol"), ("relaxed", "_Relaxed")):
+            HOLD = mode
+            acts += [make_action(arm, "Idle" + suffix, 60, idle_pose), make_action(arm, "Walk" + suffix, 30, walk_pose),
+                     make_action(arm, "Run" + suffix, 20, run_pose)]
+        HOLD = "rifle"
 
-    if PREVIEW and not PREVIEW.startswith("--only-") and file_name in ("Guard", "Prisoner", "Commander"):
+    if PREVIEW and not PREVIEW.startswith("--only-") and file_name in ("Guard", "Prisoner", "Commander", "Agent"):
         render_preview(arm, acts, os.path.join(PREVIEW, f"{file_name}_poses.png"))
 
     # rest pose for export (Unity builds the avatar from it - it must be a T-pose)
@@ -439,6 +466,9 @@ def render_preview(arm, acts, out_png):
     frames = [("Idle", 1), ("Walk", 8), ("Run", 6), ("Death", 25)]
     if "Captive" in bpy.data.actions:
         frames.append(("Captive", 20))
+    for extra in ("Idle_Pistol", "Walk_Pistol", "Walk_Relaxed"):
+        if extra in bpy.data.actions:
+            frames.append((extra, 8))
     views = [("front", (0, -5, 0.95), (90, 0, 0)), ("side", (5, 0, 0.95), (90, 0, 90)),
              ("threeq", (3.5, -3.5, 1.6), (78, 0, 45))]
     tiles = []
@@ -485,7 +515,8 @@ if __name__ == "__main__":
     only = [a for a in sys.argv if a.startswith("--only-")]
     if not only:
         build_character("Guard", GUARD)
-        build_character("Agent", AGENT)
+    if not only or "--only-agent" in only:
+        build_character("Agent", AGENT, armed=False, hold_sets=True, lean=0.45)
     if not only or "--only-prisoner" in only:
         build_character("Prisoner", PRISONER, civilian=True)
     if not only or "--only-commander" in only:

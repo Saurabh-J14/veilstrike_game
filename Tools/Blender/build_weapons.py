@@ -106,8 +106,23 @@ def trigger_guard(p, y_front, y_back, z_top, depth, material, w=0.012):
                               ((y_front + y_back) / 2 + 0.012, z_top - depth * 0.65), ((y_front + y_back) / 2 + 0.008, z_top)], 0.006, material))
 
 
+def world_uvs(o):
+    """Box-projected UVs in metres, so the surface textures (Editor/GunSkins.cs) tile at the same size on every part.
+    Side and top faces put u along the barrel (-Y): steel brushing and wood grain run the length of the gun."""
+    me = o.data
+    uv = me.uv_layers.active or me.uv_layers.new(name="UVMap")
+    mw = o.matrix_world
+    for poly in me.polygons:
+        n = poly.normal
+        ax = max(range(3), key=lambda i: abs(n[i]))
+        for li in poly.loop_indices:
+            co = mw @ me.vertices[me.loops[li].vertex_index].co
+            uv.data[li].uv = (co.y, co.z) if ax == 0 else (co.x, co.z) if ax == 1 else (co.y, co.x)
+
+
 def finish(parts, name, muzzle_y, muzzle_z):
     gun = join(parts, name)
+    world_uvs(gun)
     e = bpy.data.objects.new("Muzzle", None)
     e.empty_display_size = 0.02
     bpy.context.collection.objects.link(e)
