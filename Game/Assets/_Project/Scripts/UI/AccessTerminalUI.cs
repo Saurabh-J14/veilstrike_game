@@ -86,15 +86,27 @@ namespace Veilstrike.UI
         // ------------------------------------------------------------------ layout
         void Build(RectTransform root)
         {
-            // prompt
-            var pr = UIKit.Button(root, "", () => { if (offered) Open(offered); }, UIKit.Style.Primary, "Icon_Settings", 30);
-            var prt = (RectTransform)pr.transform;
-            prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0);
-            prt.anchoredPosition = new Vector2(0, 400);
-            prt.sizeDelta = new Vector2(600, 100);
-            promptLabel = UIKit.Label(pr.transform, "OPERATE PANEL", 30, new Color(0.08f, 0.06f, 0.03f), TextAlignmentOptions.Center, FontStyles.Bold);
-            UIKit.Stretch(promptLabel.rectTransform, 80, 20, 0, 0);
+            // prompt: transparent strip (still tappable) with a key badge and outlined text, nothing behind the words
+            var pr = UIKit.Rect("OperatePrompt", root, new Vector2(0.5f, 0), new Vector2(0, 400), new Vector2(640, 90));
+            var hit = UIKit.Image(pr, new Color(0, 0, 0, 0), null, true);
+            var pb = pr.gameObject.AddComponent<Button>();
+            pb.targetGraphic = hit;
+            pb.onClick.AddListener(() => { if (offered) Open(offered); });
+            var badge = UIKit.Rect("Key", pr, new Vector2(0, 0.5f), new Vector2(40, 0), new Vector2(64, 64));
+            UIKit.Image(badge, new Color(0, 0, 0, 0), "Icon_Settings");
+            var keyBox = UIKit.Rect("KeyBox", pr, new Vector2(0, 0.5f), new Vector2(40, 0), new Vector2(64, 64));
+            UIKit.Image(keyBox, new Color(UIKit.Accent.r, UIKit.Accent.g, UIKit.Accent.b, 0.9f), null);
+            badge.gameObject.SetActive(false);
+            var key = UIKit.Label(keyBox, Application.isMobilePlatform ? "TAP" : "E", Application.isMobilePlatform ? 22 : 34,
+                                  new Color(0.08f, 0.06f, 0.03f), TextAlignmentOptions.Center, FontStyles.Bold);
+            UIKit.Stretch(key.rectTransform);
+            promptLabel = UIKit.Label(pr, "OPERATE", 32, new Vector2(0, 0.5f), new Vector2(360, 0), new Vector2(560, 70),
+                                      UIKit.Text, TextAlignmentOptions.Left, FontStyles.Bold);
             promptLabel.characterSpacing = 4;
+            promptLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            promptLabel.overflowMode = TextOverflowModes.Overflow;
+            promptLabel.outlineWidth = 0.22f;
+            promptLabel.outlineColor = new Color32(0, 0, 0, 220);
             prompt = pr.gameObject;
             prompt.SetActive(false);
 
@@ -324,8 +336,10 @@ namespace Veilstrike.UI
             AddLog("> ACCESS GRANTED. MAGLOCK RELEASED.");
             var p = panel;
             yield return new WaitForSeconds(1.1f);
-            CloseScreen();
+            Debug.Log($"[AccessPanel] {p.panelName}: access granted");
             p.Grant();
+            running = null;   // don't let CloseScreen stop this coroutine mid-way
+            CloseScreen();
         }
 
         // ------------------------------------------------------------------ helpers

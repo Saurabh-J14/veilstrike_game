@@ -127,7 +127,8 @@ namespace Veilstrike.EditorTools
             // ---- north bank: the checkpoint
             CampBuilder.Place("JerseyBarrier", env, new Vector3(-1.8f, 0, 35.5f), 90, 1, CampBuilder.Col.Box, "Bridge");
             CampBuilder.Place("JerseyBarrier", env, new Vector3(1.8f, 0, 38.5f), 90, 1, CampBuilder.Col.Box, "Bridge");
-            CampBuilder.Place("GateBarrier", env, new Vector3(1.6f, 0, 42f), 0, 1, CampBuilder.Col.None);
+            if (!BoomBarrier(env, new Vector3(1.2f, 0, 42f), 0))
+                CampBuilder.Place("GateBarrier", env, new Vector3(1.6f, 0, 42f), 0, 1, CampBuilder.Col.Box);
             CampBuilder.PlaceFacing("GuardBooth", env, new Vector3(-5.6f, 0, 42f), Vector3.right, 1, CampBuilder.Col.Box, "Bridge");
             CampBuilder.Place("SandbagWall", env, new Vector3(9, 0, 37), 0);
             CampBuilder.Place("SandbagWall", env, new Vector3(-10, 0, 37), 0);
@@ -230,7 +231,7 @@ namespace Veilstrike.EditorTools
 
             // ---- objectives (ids match Mission_m02)
             Trigger("Obj1_CrossBridge", "obj_1", ObjectiveType.ReachLocation, new Vector3(0, 2, 33.5f), new Vector3(8, 4, 3), null);
-            var yardGate = SlidingGate("YardGate", new Vector3(6.3f, 0, 50f), -90);
+            var yardGate = SlidingGate("YardGate", new Vector3(6.25f, 0, 50f), -90, slide: -8.1f, width: 8.3f);
             AccessPanelAt("YardGatePanel", new Vector3(4.9f, 0, 45.2f), Vector3.left, yardGate, "CONVOY YARD GATE",
                           code: "4719", intelId: "intel_checkpoint_code", objectiveId: "obj_2", bypassSeconds: 14f);
             var hack = Trigger("Obj3_HackTerminal", "obj_3", ObjectiveType.HackTerminal, new Vector3(13, 1.2f, 47.2f), new Vector3(3f, 2.4f, 2.6f), null);

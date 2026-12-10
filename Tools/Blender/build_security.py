@@ -8,6 +8,8 @@ Exports <models_root>/Security/:
     GateMotorPost   gate post with the motor housing and an amber beacon
     GateTrack       16 m ground rail the gate rolls on
     AccessPanel     post-mounted access panel: screen, keypad, card reader (+ "Front" empty: the side you use)
+    BoomBarrier     road boom barrier: motor cabinet with beacon, round striped boom with a stop sign, forked
+                    rest post (+ empties BoomStart / BoomEnd / Cabinet so Unity can fit colliders)
 """
 import os
 import sys
@@ -110,7 +112,53 @@ def build_panel():
     finish(p, "AccessPanel", front=(0, -1.0, 1.4))
 
 
+def build_boom():
+    reset_scene()
+    c = palette()
+    cx, hz = -3.3, 1.02          # cabinet x, boom height
+    p = [box("Plinth", (0.8, 0.62, 0.12), (cx, 0, 0.06), c["concrete"], bevel=0.02),
+         box("Cabinet", (0.46, 0.4, 0.98), (cx, 0, 0.61), c["yellow"], bevel=0.03),
+         box("Lid", (0.52, 0.46, 0.05), (cx, 0, 1.125), c["housing"], bevel=0.01),
+         box("DoorSeam", (0.008, 0.36, 0.8), (cx - 0.232, 0, 0.6), c["black"]),
+         box("Lock", (0.02, 0.05, 0.05), (cx - 0.235, 0.12, 0.72), c["galv"]),
+         box("Label", (0.004, 0.2, 0.12), (cx - 0.233, -0.06, 0.9), c["sign"]),
+         cyl("BeaconBase", 0.06, 0.04, (cx, 0, 1.17), c["black"], verts=12),
+         cyl("Beacon", 0.05, 0.11, (cx, 0, 1.245), c["amber"], verts=12),
+         cyl("Hub", 0.1, 0.5, (cx + 0.3, 0, hz), c["housing"], axis="Y", verts=16),
+         box("HubPlate", (0.08, 0.5, 0.26), (cx + 0.25, 0, hz), c["steel"])]
+    for i in range(4):
+        p.append(box("Vent", (0.004, 0.24, 0.02), (cx - 0.233, 0, 0.35 + i * 0.05), c["black"]))
+    # round boom, red/white reflective stripes, tapering slightly
+    x0, x1, n = cx + 0.35, 3.15, 12
+    seg = (x1 - x0) / n
+    for i in range(n):
+        r = 0.058 - 0.012 * i / n
+        p.append(cyl(f"Boom{i}", r, seg, (x0 + seg * (i + 0.5), 0, hz), c["sign_red"] if i % 2 == 0 else c["sign"],
+                     axis="X", verts=14))
+    p.append(cyl("EndCap", 0.05, 0.06, (x1 + 0.03, 0, hz), c["black"], axis="X", verts=14))
+    # stop sign clamped on the boom
+    sx = x0 + (x1 - x0) * 0.45
+    p.append(cyl("StopSign", 0.2, 0.015, (sx, -0.02, hz), c["sign_red"], axis="Y", verts=24))
+    p.append(cyl("StopRim", 0.215, 0.01, (sx, -0.012, hz), c["sign"], axis="Y", verts=24))
+    p.append(box("StopBar", (0.26, 0.004, 0.06), (sx, -0.03, hz), c["sign"]))
+    # forked rest post at the far end
+    rx = 3.05
+    p += [box("RestPlate", (0.3, 0.3, 0.02), (rx, 0, 0.01), c["galv"]),
+          cyl("RestPost", 0.045, 0.9, (rx, 0, 0.46), c["galv"], verts=12),
+          cyl("RestBand", 0.047, 0.15, (rx, 0, 0.7), c["yellow"], verts=12),
+          cyl("RestBand2", 0.047, 0.15, (rx, 0, 0.4), c["yellow"], verts=12),
+          box("ForkBase", (0.1, 0.22, 0.03), (rx, 0, 0.925), c["galv"])]
+    for y in (-0.09, 0.09):
+        p.append(box("Fork", (0.06, 0.025, 0.16), (rx, y, 1.0), c["galv"]))
+    o = join(p, "BoomBarrier")
+    origin_to_bottom_center(o)
+    for name, loc in (("BoomStart", (x0, 0, hz)), ("BoomEnd", (x1 + 0.06, 0, hz)), ("Cabinet", (cx, 0, 0.6))):
+        empty(name, (loc[0] - o.location.x, loc[1] - o.location.y, loc[2] - o.location.z), o)
+    export(OUT, "Security/BoomBarrier.fbx")
+
+
 if __name__ == "__main__":
+    build_boom()
     build_gate()
     build_motor_post()
     build_track()

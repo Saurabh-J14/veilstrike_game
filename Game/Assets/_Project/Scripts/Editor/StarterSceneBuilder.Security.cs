@@ -14,7 +14,8 @@ namespace Veilstrike.EditorTools
         /// Kept OUT of the Environment so the NavMesh is baked through the opening; a carving obstacle on the leaf
         /// blocks guards until it opens.
         /// </summary>
-        static LockedGate SlidingGate(string name, Vector3 pos, float yaw, float slide = -7.6f)
+        /// <param name="width">Leaf length; make it wider than the opening so it overlaps the wall ends (no gap).</param>
+        static LockedGate SlidingGate(string name, Vector3 pos, float yaw, float slide = -8.3f, float width = 8.5f)
         {
             var root = new GameObject(name).transform;
             root.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
@@ -29,6 +30,8 @@ namespace Veilstrike.EditorTools
                 leaf.transform.localPosition = new Vector3(0, 1.3f, 0);
                 leaf.transform.localScale = new Vector3(8, 2.6f, 0.2f);
             }
+            var ls = leaf.transform.localScale;
+            leaf.transform.localScale = new Vector3(ls.x * width / 8f, ls.y, ls.z);   // model is 8 m long
             foreach (var t in leaf.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = false;   // it moves
             var bc = leaf.GetComponent<BoxCollider>();
             var obstacle = leaf.AddComponent<NavMeshObstacle>();
@@ -42,7 +45,7 @@ namespace Veilstrike.EditorTools
 
             // ground rail under the whole run, motor post at the far end of the travel
             CampBuilder.Place("GateTrack", root, root.TransformPoint(new Vector3(slide / 2f, 0, 0)), yaw, 1, CampBuilder.Col.None, "Security");
-            CampBuilder.Place("GateMotorPost", root, root.TransformPoint(new Vector3(-Mathf.Sign(slide) * 4.45f, 0, 0.35f)), yaw, 1,
+            CampBuilder.Place("GateMotorPost", root, root.TransformPoint(new Vector3(-Mathf.Sign(slide) * (width / 2f + 0.4f), 0, 0.35f)), yaw, 1,
                                          CampBuilder.Col.Box, "Security");
             var beacon = new GameObject("Beacon").AddComponent<Light>();
             beacon.type = LightType.Point;
@@ -50,9 +53,45 @@ namespace Veilstrike.EditorTools
             beacon.range = 7f;
             beacon.intensity = 2.5f;
             beacon.transform.SetParent(root, false);
-            beacon.transform.localPosition = new Vector3(-Mathf.Sign(slide) * 4.45f, 2.9f, 0.35f);
+            beacon.transform.localPosition = new Vector3(-Mathf.Sign(slide) * (width / 2f + 0.4f), 2.9f, 0.35f);
             gate.beacon = beacon;
             return gate;
+        }
+
+        /// <summary>
+        /// Road boom barrier. Solid: a collider along the boom (ground to just above it - nobody walks or ducks
+        /// through) and one around the motor cabinet. People get past by going round it, like a real checkpoint.
+        /// </summary>
+        static GameObject BoomBarrier(Transform parent, Vector3 pos, float yaw)
+        {
+            var go = CampBuilder.Place("BoomBarrier", parent, pos, yaw, 1, CampBuilder.Col.None, "Security");
+            if (!go) return null;
+            Transform start = null, end = null, cabinet = null;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "BoomStart") start = t;
+                else if (t.name == "BoomEnd") end = t;
+                else if (t.name == "Cabinet") cabinet = t;
+            }
+            if (start && end)
+            {
+                Vector3 a = start.position, b = end.position;
+                Vector3 run = b - a; run.y = 0;
+                var col = new GameObject("BoomCollider");
+                col.transform.SetParent(go.transform, true);
+                col.transform.SetPositionAndRotation(new Vector3((a.x + b.x) / 2f, pos.y + 0.6f, (a.z + b.z) / 2f), Quaternion.LookRotation(run.normalized));
+                col.AddComponent<BoxCollider>().size = new Vector3(0.25f, 1.2f, run.magnitude);
+                col.isStatic = true;
+            }
+            if (cabinet)
+            {
+                var col = new GameObject("CabinetCollider");
+                col.transform.SetParent(go.transform, false);
+                col.transform.position = new Vector3(cabinet.position.x, pos.y + 0.65f, cabinet.position.z);
+                col.AddComponent<BoxCollider>().size = new Vector3(0.8f, 1.3f, 0.8f);
+                col.isStatic = true;
+            }
+            return go;
         }
 
         /// <summary>A post-mounted access panel facing <paramref name="face"/> (the side the agent stands on).</summary>

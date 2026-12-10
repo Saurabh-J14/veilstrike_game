@@ -30,7 +30,9 @@ namespace Veilstrike.World
 
         public void Open()
         {
-            if (IsOpen || moving || !leaf) return;
+            if (IsOpen || moving) return;
+            if (!leaf) { Debug.LogWarning($"[LockedGate] {name} has no leaf to move", this); return; }
+            Debug.Log($"[LockedGate] {name} opening");
             StartCoroutine(Run());
         }
 

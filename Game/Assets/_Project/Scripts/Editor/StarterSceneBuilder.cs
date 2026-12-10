@@ -222,9 +222,12 @@ namespace Veilstrike.EditorTools
                 MeshyArt.DressWall(Box("Wall_E_N", env, new Vector3(30, 1.5f, 50), new Vector3(1, 3, 16), mConcrete));
             }
             // gates
-            var gate = CampBuilder.Place("GateBarrier", env, new Vector3(1.6f, 0, 3.2f), 0, 1, CampBuilder.Col.None);
-            if (gate) Box("GateBooth_Col", env, new Vector3(-3.0f, 1.15f, 3.2f), new Vector3(1.6f, 2.3f, 1.6f), mConcrete).GetComponent<MeshRenderer>().enabled = false;
-            CampBuilder.Place("GateBarrier", env, new Vector3(31.2f, 0, 36.6f), 90, 1, CampBuilder.Col.None);
+            // main gate: concrete pillars on the wall ends, boom barrier on the road outside, guard booth beside it
+            MeshyArt.DressWall(Box("GatePillar_W", env, new Vector3(-4.35f, 1.7f, 5f), new Vector3(0.8f, 3.4f, 1.3f), mConcrete));
+            MeshyArt.DressWall(Box("GatePillar_E", env, new Vector3(4.35f, 1.7f, 5f), new Vector3(0.8f, 3.4f, 1.3f), mConcrete));
+            if (!BoomBarrier(env, new Vector3(1.2f, 0, 2.6f), 0))
+                CampBuilder.Place("GateBarrier", env, new Vector3(1.6f, 0, 3.2f), 0, 1, CampBuilder.Col.Box);
+            CampBuilder.PlaceFacing("GuardBooth", env, new Vector3(7.6f, 0, 2.2f), Vector3.left, 1, CampBuilder.Col.Box, "Bridge");
             // sandbag nests in front of the main gate and inside the yard
             CampBuilder.Place("SandbagWall", env, new Vector3(-8.5f, 0, -3), 0);
             CampBuilder.Place("SandbagWall", env, new Vector3(-10.5f, 0, -1.8f), 70);
@@ -342,11 +345,11 @@ namespace Veilstrike.EditorTools
             // ---- objectives (ids match Mission_m01)
             Trigger("Obj1_ReachOutpost", "obj_1", ObjectiveType.ReachLocation, new Vector3(0, 2, 0.5f), new Vector3(16, 4, 6), null);
             // main gate: electronic lock, overridden from the panel beside the booth (no code yet - hack it)
-            var mainGate = SlidingGate("MainGate", new Vector3(0, 0, 5.75f), 0);
+            var mainGate = SlidingGate("MainGate", new Vector3(0, 0, 5.75f), 0, slide: -8.6f, width: 8.6f);
             AccessPanelAt("MainGatePanel", new Vector3(-5.4f, 0, 2.4f), Vector3.back, mainGate, "MAIN GATE",
                           code: "8350", objectiveId: "obj_2", bypassSeconds: 10f);
             // rear gate toward the helipad: opens from the inside panel only
-            var rearGate = SlidingGate("RearGate", new Vector3(29.6f, 0, 38f), 90);
+            var rearGate = SlidingGate("RearGate", new Vector3(29.75f, 0, 38f), 90);
             AccessPanelAt("RearGatePanel", new Vector3(27.4f, 0, 32.6f), Vector3.left, rearGate, "REAR GATE");
             var intel = Trigger("Obj3_SignalLogs", "obj_3", ObjectiveType.CollectIntel, new Vector3(4, 1.5f, 24), new Vector3(4f, 3f, 4f), null);
             var intelVisual = GameObject.CreatePrimitive(PrimitiveType.Cube);

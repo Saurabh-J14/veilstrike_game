@@ -253,3 +253,14 @@ Run: `"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe" -b --factory
 - Mission briefings in the menu show the location and time, and the intel on file from earlier missions.
 - New sounds: radio squelch, keypad beep, access granted / denied, gate motor, data chatter.
 - Editor: opening a mission scene and pressing Play now runs it even if the story hasn't unlocked it yet.
+
+### Fixes after first play of the locked gates
+- Gate: the panel now opens the gate *before* its screen closes. Before, closing the screen could stop the step that
+  opens the gate, so it stayed shut. Gate and panel now log `[AccessPanel] ... access granted` / `[LockedGate] ... opening`.
+- OPERATE prompt redesigned: transparent background, a key badge (E / TAP) and outlined text. The old prompt drew
+  its text over the button icon, so the two overlapped.
+- New **BoomBarrier** model (`build_security.py`): motor cabinet with amber beacon, round red/white boom with a stop
+  sign, and a forked rest post. It has solid colliders, so the agent can no longer walk through it; you go round it like a
+  real checkpoint. It replaces the old boxy barrier in both missions. Mission 1's main gate gets a separate guard booth.
+- Gates close their openings: leaves are wider than the opening and overlap the wall or fence ends. Mission 1's main gate has
+  concrete pillars on both wall ends.
