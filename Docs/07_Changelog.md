@@ -264,3 +264,13 @@ Run: `"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe" -b --factory
   real checkpoint. It replaces the old boxy barrier in both missions. Mission 1's main gate gets a separate guard booth.
 - Gates close their openings: leaves are wider than the opening and overlap the wall or fence ends. Mission 1's main gate has
   concrete pillars on both wall ends.
+
+### Android build fixes
+- **Touch controls were missing on phones.** `TouchControlsHUD` lived in `TouchControls.cs`. Unity can only save a
+  component in a scene when the file is named after the class, so builds showed it as a "missing script" on
+  `HUDCanvas`. It now has its own file, `UI/TouchControlsHUD.cs`; rebuild the scenes to pick it up.
+- **APK build failed** with `m_LockCount == 0` / "Failed to write file ... unity_builtin_extra". The cause was URP
+  package shaders in "Always Included Shaders". The builder now keeps only `UI/Default` and `Sprites/Default`
+  there. URP shaders still ship through the materials that use them.
+- The APK builder clears `Library/PlayerDataCache` before building and retries once clean.
+- Access panel keyboard input uses the new Input System (Android builds switch input to new-only).

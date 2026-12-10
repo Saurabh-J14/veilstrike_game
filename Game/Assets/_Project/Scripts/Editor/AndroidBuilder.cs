@@ -116,8 +116,19 @@ namespace Veilstrike.EditorTools
             if (!gs) return;
             var so = new SerializedObject(gs);
             var list = so.FindProperty("m_AlwaysIncludedShaders");
-            foreach (var name in new[] { "UI/Default", "Sprites/Default", "Hidden/Internal-Colored",
-                                         "Universal Render Pipeline/Particles/Unlit", "Universal Render Pipeline/Unlit" })
+            // Only Unity's own UI / sprite shaders. URP package shaders must NOT be in this list: the build then
+            // fails writing unity_builtin_extra ("m_LockCount == 0"). They are included anyway through the
+            // materials that use them (Resources/FX, scene materials).
+            string[] keep = { "UI/Default", "Sprites/Default" };
+            for (int i = list.arraySize - 1; i >= 0; i--)
+            {
+                var sh = list.GetArrayElementAtIndex(i).objectReferenceValue as Shader;
+                if (sh && System.Array.IndexOf(keep, sh.name) >= 0) continue;
+                Debug.Log($"[Veilstrike] Removed '{(sh ? sh.name : "missing shader")}' from Always Included Shaders");
+                list.GetArrayElementAtIndex(i).objectReferenceValue = null;   // a set reference is only cleared by Delete
+                list.DeleteArrayElementAtIndex(i);
+            }
+            foreach (var name in keep)
             {
                 var sh = Shader.Find(name);
                 if (!sh) continue;
