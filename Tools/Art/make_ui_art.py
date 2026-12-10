@@ -1,7 +1,7 @@
 """
 Veilstrike - logo, app icon, button icons and UI shapes, drawn in code (signed-distance shapes).
 
-    python make_ui_art.py <unity_assets_project_dir>      e.g. D:/CovertStrike/Game/Assets/_Project
+    python make_ui_art.py <unity_assets_project_dir>      e.g. D:/VeilStrike/Game/Assets/_Project
 
 Writes:
   Art/Branding/AppIcon.png              1024  full icon (Play Store / legacy launcher)

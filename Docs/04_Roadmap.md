@@ -17,6 +17,6 @@ Realistic for 1 developer working part-time with AI tools. Ship small, then grow
 
 ## Immediate next tasks
 1. Install the tools in 01_Setup_Guide.md.
-2. Open `D:\CovertStrike\Game` and fix any package or compile messages (the scripts have not been compiled in Unity yet).
+2. Open `D:\VeilStrike\Game` and fix any package or compile messages (the scripts have not been compiled in Unity yet).
 3. Build the Boot and MainMenu scenes, then a grey-box M01 with 3 guards.
 4. Run on your phone. Tune the joystick radius, look sensitivity and button sizes.

@@ -21,7 +21,7 @@ Alternative IDE: JetBrains Rider (paid, the best Unity tooling). VS Code also wo
 
 ## 2. Open the project
 
-1. Unity Hub > **Projects > Add > Add project from disk** > select `D:\CovertStrike\Game`.
+1. Unity Hub > **Projects > Add > Add project from disk** > select `D:\VeilStrike\Game`.
 2. If the Hub reports a different editor version, choose the Unity 6 LTS you installed. Unity creates the missing project files on first open, which takes 5–15 minutes.
 3. Package Manager resolves the packages in `Packages/manifest.json`. If it flags a version, click **Update**: newer Unity 6 versions bundle newer package versions.
 4. **Edit > Project Settings > Player > Other Settings > Active Input Handling = "Both"** (restart when asked). This lets the touch UI and the Editor keyboard script both work.
@@ -90,7 +90,7 @@ Then run **Veilstrike > Create Chapter 1 Sample Content** from the top menu. It 
 ## 7. Version control (once)
 
 ```powershell
-cd D:\CovertStrike
+cd D:\VeilStrike
 git init
 git lfs install
 git add .
