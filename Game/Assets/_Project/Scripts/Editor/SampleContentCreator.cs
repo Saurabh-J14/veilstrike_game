@@ -24,49 +24,33 @@ namespace Veilstrike.EditorTools
             Weapon("wpn_rifle", "Assault Rifle", 28, 600, true, 30, 120, false, 2.4f, 3f, 0.5f, 40);
             Weapon("wpn_sniper", "Marksman Rifle", 95, 50, false, 5, 20, false, 3f, 6f, 0.05f, 15);
 
-            var data = new (string id, string title, string brief, string scene, string[] obj)[]
-            {
-                ("m01", "First Contact", "Infiltrate the radar outpost on the ridge. Find the intel on the stolen warhead.",
-                    "M01_RadarOutpost", new[] { "Reach the outpost", "Collect the intel", "Extract at the helipad" }),
-                ("m02", "Silent Bridge", "The convoy crosses the river at dawn. Hack the checkpoint terminal without alerting the guards.",
-                    "M02_Bridge", new[] { "Reach the checkpoint", "Hack the terminal", "Extract by boat" }),
-                ("m03", "The Informant", "Our informant is held in a mountain base. Get him out alive.",
-                    "M03_MountainBase", new[] { "Locate the informant", "Eliminate the warden", "Extract with the informant" }),
-                ("m04", "Rail Yard", "The warhead is being moved by train. Plant trackers on 3 wagons.",
-                    "M04_RailYard", new[] { "Enter the rail yard", "Plant trackers", "Extract" }),
-                ("m05", "Black Site", "Chapter finale: storm the black site and recover the warhead.",
-                    "M05_BlackSite", new[] { "Breach the perimeter", "Eliminate the commander", "Recover the warhead", "Extract" }),
-            };
-
+            // Chapter 1 - OPERATION BLACK VEIL. Each mission's intel (codes, locations) is what the next one needs.
+            var story = Story();
             var db = Load<MissionDatabase>($"{Root}/MissionDatabase.asset");
             db.missions.Clear();
             MissionDefinition prev = null;
             int i = 1;
-            foreach (var d in data)
+            foreach (var d in story)
             {
                 var m = Load<MissionDefinition>($"{Root}/Missions/Mission_{d.id}.asset");
-                m.missionId = d.id; m.chapter = 1; m.order = i; m.title = d.title; m.briefing = d.brief; m.sceneName = d.scene;
+                m.missionId = d.id; m.chapter = 1; m.order = i; m.title = d.title; m.briefing = d.briefing; m.sceneName = d.scene;
+                m.operation = "OPERATION BLACK VEIL";
+                m.location = d.location; m.localTime = d.time; m.openingRadio = d.opening; m.debrief = d.debrief;
+                m.intelGained = d.intel;
                 m.prerequisites = prev ? new List<MissionDefinition> { prev } : new List<MissionDefinition>();
                 m.rewardXp = 150 + i * 50; m.rewardCredits = 100 + i * 50;
                 m.objectives = new List<ObjectiveDefinition>();
                 for (int o = 0; o < d.obj.Length; o++)
                 {
-                    bool last = o == d.obj.Length - 1;
-                    var type = last ? ObjectiveType.Extract
-                             : d.obj[o].StartsWith("Eliminate") ? ObjectiveType.EliminateTarget
-                             : d.obj[o].StartsWith("Hack") ? ObjectiveType.HackTerminal
-                             : d.obj[o].StartsWith("Collect") || d.obj[o].StartsWith("Plant") || d.obj[o].StartsWith("Recover") ? ObjectiveType.CollectIntel
-                             : ObjectiveType.ReachLocation;
+                    var (text, type, count, radio) = d.obj[o];
                     m.objectives.Add(new ObjectiveDefinition
                     {
-                        objectiveId = $"obj_{o + 1}", description = d.obj[o], type = type,
-                        requiredCount = d.obj[o].StartsWith("Plant") ? 3 : 1
+                        objectiveId = $"obj_{o + 1}", description = text, type = type, requiredCount = count, radioOnComplete = radio
                     });
                 }
                 m.objectives.Add(new ObjectiveDefinition { objectiveId = "bonus_stealth", description = "Stay undetected", type = ObjectiveType.StayUndetected, optional = true });
-                if (i == 2) m.unlockWeaponIds = new List<string> { "wpn_smg" };
-                if (i == 4) m.unlockWeaponIds = new List<string> { "wpn_sniper" };
-                if (i == 3) m.coopEnabled = true;
+                m.unlockWeaponIds = i == 2 ? new List<string> { "wpn_smg" } : i == 4 ? new List<string> { "wpn_sniper" } : new List<string>();
+                m.coopEnabled = i == 3;
                 m.maxPlayers = m.coopEnabled ? 2 : 1;
                 EditorUtility.SetDirty(m);
                 db.missions.Add(m);
@@ -77,6 +61,137 @@ namespace Veilstrike.EditorTools
             Selection.activeObject = db;
             Debug.Log("[Veilstrike] Created 5 missions (each unlocks the next) + 4 weapons. Assign MissionDatabase to GameBootstrap.");
         }
+
+        struct StoryMission
+        {
+            public string id, title, scene, location, time, briefing, opening, debrief;
+            public (string text, ObjectiveType type, int count, string radio)[] obj;
+            public List<IntelEntry> intel;
+        }
+
+        static IntelEntry Intel(string id, string title, string body, string code = "") =>
+            new IntelEntry { intelId = id, title = title, body = body, code = code };
+
+        /// <summary>
+        /// The chapter's plot. A prototype warhead was stolen from a military depot by a private army, the Grey Hand.
+        /// Radar logs -> convoy checkpoint code -> bridge terminal -> captured informant -> rail transport -> black site.
+        /// </summary>
+        static StoryMission[] Story() => new[]
+        {
+            new StoryMission
+            {
+                id = "m01", title = "First Contact", scene = "M01_RadarOutpost",
+                location = "Radar outpost, Varkon Ridge", time = "23:10",
+                briefing = "Three days ago a prototype warhead was stolen from a military depot. The thieves - a private army " +
+                           "called the Grey Hand - talk over a radar relay on Varkon Ridge. Get inside the outpost, override the " +
+                           "electronic lock on the main gate and download their signal logs from the command table. " +
+                           "Extract by helicopter.",
+                opening = "Overwatch to Veil One. You're on the ground. The outpost is fifty metres north. " +
+                          "The main gate runs on an electronic lock - the access panel is on the booth by the gate.",
+                debrief = "The logs are gold. The warhead leaves with a convoy that crosses the Kessel River bridge at dawn, " +
+                          "and the checkpoint's gate code was sitting in their messages.",
+                obj = new[]
+                {
+                    ("Reach the outpost", ObjectiveType.ReachLocation, 1,
+                        "Overwatch: Good. Use the access panel on the booth to override the gate."),
+                    ("Override the main gate lock", ObjectiveType.OperateSystem, 1,
+                        "Overwatch: Gate's open. The logs are on the command table beside the radar building."),
+                    ("Download the signal logs", ObjectiveType.CollectIntel, 1,
+                        "Overwatch: Download complete. They're moving the warhead by convoy. Get to the helipad - the rear gate opens from the inside panel."),
+                    ("Extract at the helipad", ObjectiveType.Extract, 1, ""),
+                },
+                intel = new List<IntelEntry>
+                {
+                    Intel("intel_convoy", "Convoy schedule", "The Grey Hand convoy crosses the Kessel River bridge at dawn and stops at the north checkpoint."),
+                    Intel("intel_checkpoint_code", "Checkpoint gate code", "Access code for the convoy yard gate at the Kessel River checkpoint.", "4719"),
+                },
+            },
+            new StoryMission
+            {
+                id = "m02", title = "Silent Bridge", scene = "M02_Bridge",
+                location = "Kessel River crossing", time = "05:40",
+                briefing = "The convoy waits in a fenced yard at the north checkpoint before it crosses. Its terminal holds the " +
+                           "route - and the name of whoever is being held for selling the warhead's codes. Cross the bridge unseen, " +
+                           "open the yard gate with the code from the radar logs and copy the terminal. A boat waits at the jetty.",
+                opening = "Overwatch to Veil One. Sun's coming up - you don't have long. The bridge is the only way across. " +
+                          "The yard gate takes the code from the radar logs: four, seven, one, nine.",
+                debrief = "The terminal had more than a route. They're holding our informant, Kestrel, in the Hollow Peak " +
+                          "mountain base - and the cell block code was in the prisoner transfer orders.",
+                obj = new[]
+                {
+                    ("Cross the bridge", ObjectiveType.ReachLocation, 1,
+                        "Overwatch: You're across. The yard gate is east of the road - its panel is by the gate."),
+                    ("Open the convoy yard gate", ObjectiveType.OperateSystem, 1,
+                        "Overwatch: You're in. The terminal is under the camouflage canopy."),
+                    ("Copy the convoy terminal", ObjectiveType.HackTerminal, 1,
+                        "Overwatch: We have it all. Kestrel is alive... Get to the boat, jetty to the west along the bank."),
+                    ("Extract by boat", ObjectiveType.Extract, 1, ""),
+                },
+                intel = new List<IntelEntry>
+                {
+                    Intel("intel_kestrel", "Prisoner: Kestrel", "Our informant, codename Kestrel, is held in cell block B of the Hollow Peak mountain base."),
+                    Intel("intel_cell_code", "Cell block B code", "Door code for cell block B, from the prisoner transfer orders.", "2086"),
+                },
+            },
+            new StoryMission
+            {
+                id = "m03", title = "The Informant", scene = "M03_MountainBase",
+                location = "Hollow Peak mountain base", time = "02:15",
+                briefing = "Kestrel knows where the warhead is going. Get into Hollow Peak, open cell block B with the code from " +
+                           "the convoy terminal, free Kestrel and bring him to the extraction point alive.",
+                opening = "Overwatch to Veil One. Snow on the ground, guards in the towers. Cell block B is in the north wing. " +
+                          "Door code two, zero, eight, six.",
+                debrief = "Kestrel talked on the flight home: the warhead goes by train from the Brannock rail yard to a black site.",
+                obj = new[]
+                {
+                    ("Infiltrate the base", ObjectiveType.ReachLocation, 1, "Overwatch: You're inside. North wing, cell block B."),
+                    ("Open cell block B", ObjectiveType.OperateSystem, 1, "Overwatch: Door's open. Find Kestrel."),
+                    ("Free Kestrel", ObjectiveType.Rescue, 1, "Overwatch: Kestrel is with you. Keep him alive."),
+                    ("Escort Kestrel to extraction", ObjectiveType.Extract, 1, ""),
+                },
+                intel = new List<IntelEntry>
+                {
+                    Intel("intel_train", "Rail transport", "The warhead leaves the Brannock rail yard by train. Tracking the wagons will lead to the black site."),
+                },
+            },
+            new StoryMission
+            {
+                id = "m04", title = "Rail Yard", scene = "M04_RailYard",
+                location = "Brannock rail yard", time = "19:30",
+                briefing = "We don't know which wagon carries the warhead. Kill the yard's camera system from the signal box, " +
+                           "plant trackers on the three guarded wagons and get out before the train leaves.",
+                opening = "Overwatch to Veil One. Train leaves in twenty minutes. Cameras first - the signal box controls them.",
+                debrief = "One tracker stopped in Sorrow Valley, at a site that isn't on any map. That's where the warhead is.",
+                obj = new[]
+                {
+                    ("Enter the rail yard", ObjectiveType.ReachLocation, 1, "Overwatch: You're in. Signal box is on the west side."),
+                    ("Disable the yard cameras", ObjectiveType.OperateSystem, 1, "Overwatch: Cameras are down. Plant the trackers."),
+                    ("Plant trackers on the wagons", ObjectiveType.CollectIntel, 3, "Overwatch: All three are live. Get out."),
+                    ("Extract", ObjectiveType.Extract, 1, ""),
+                },
+                intel = new List<IntelEntry>
+                {
+                    Intel("intel_blacksite", "Black site", "The warhead train stopped at a hidden site in Sorrow Valley. Perimeter run by the Grey Hand commander."),
+                },
+            },
+            new StoryMission
+            {
+                id = "m05", title = "Black Site", scene = "M05_BlackSite",
+                location = "Black site, Sorrow Valley", time = "04:00",
+                briefing = "Chapter finale. Breach the black site's perimeter control, take out the Grey Hand commander and " +
+                           "recover the warhead before it disappears for good.",
+                opening = "Overwatch to Veil One. This is it. Everything we learned led here. Perimeter control first.",
+                debrief = "The warhead is secure and the Grey Hand has lost its commander. Operation Black Veil is complete.",
+                obj = new[]
+                {
+                    ("Breach the perimeter control", ObjectiveType.OperateSystem, 1, "Overwatch: Perimeter is down. Find the commander."),
+                    ("Eliminate the commander", ObjectiveType.EliminateTarget, 1, "Overwatch: Commander down. The warhead is in the vault."),
+                    ("Recover the warhead", ObjectiveType.CollectIntel, 1, "Overwatch: You have it. Get out of there."),
+                    ("Extract", ObjectiveType.Extract, 1, ""),
+                },
+                intel = new List<IntelEntry>(),
+            },
+        };
 
         static void Weapon(string id, string name, float dmg, float rpm, bool auto, int mag, int reserve,
                            bool suppressed, float reload, float hip, float aim, float fov)

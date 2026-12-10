@@ -56,6 +56,22 @@ namespace Veilstrike.Missions
             return prereqsDone && p.level >= m.requiredPlayerLevel ? MissionStatus.Unlocked : MissionStatus.Locked;
         }
 
+        /// <summary>Intel from every completed mission (codes, locations) - what the agent knows now.</summary>
+        public IEnumerable<(MissionDefinition from, IntelEntry intel)> KnownIntel()
+        {
+            foreach (var m in db.Ordered)
+                if (GetStatus(m) == MissionStatus.Completed && m.intelGained != null)
+                    foreach (var i in m.intelGained) yield return (m, i);
+        }
+
+        /// <summary>The intel entry with this id if the agent has it (null otherwise).</summary>
+        public (MissionDefinition from, IntelEntry intel) FindIntel(string intelId) =>
+            KnownIntel().FirstOrDefault(x => x.intel.intelId == intelId);
+
+        /// <summary>The mission after this one in the story (null for the last).</summary>
+        public MissionDefinition NextAfter(MissionDefinition m) =>
+            m == null ? null : db.Ordered.FirstOrDefault(x => x.prerequisites.Contains(m));
+
         public int GetBestStars(MissionDefinition m) =>
             session.Profile?.missionResults.FirstOrDefault(r => r.missionId == m.missionId)?.bestStars ?? 0;
 
@@ -66,12 +82,12 @@ namespace Veilstrike.Missions
         /// <summary>Starts a mission and loads its scene (used by the mission select menu).</summary>
         public bool StartMission(MissionDefinition m) => Begin(m, loadScene: true);
 
-        /// <summary>Starts a mission in the scene that is already open (Editor quick-test).</summary>
-        public bool BeginInCurrentScene(MissionDefinition m) => Begin(m, loadScene: false);
+        /// <summary>Starts a mission in the scene that is already open (Editor quick-test). force = ignore the lock.</summary>
+        public bool BeginInCurrentScene(MissionDefinition m, bool force = false) => Begin(m, loadScene: false, force);
 
-        bool Begin(MissionDefinition m, bool loadScene)
+        bool Begin(MissionDefinition m, bool loadScene, bool force = false)
         {
-            if (m == null || GetStatus(m) == MissionStatus.Locked) return false;
+            if (m == null || (!force && GetStatus(m) == MissionStatus.Locked)) return false;
             Active = m;
             LastPlayed = m;
             AlarmRaised = false;

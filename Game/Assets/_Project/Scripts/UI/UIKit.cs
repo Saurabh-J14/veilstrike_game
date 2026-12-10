@@ -152,7 +152,7 @@ namespace Veilstrike.UI
 
         public static LayoutElement Layout(Component c, float height = -1, float width = -1, float flexW = -1)
         {
-            var le = c.gameObject.GetComponent<LayoutElement>() ?? c.gameObject.AddComponent<LayoutElement>();
+            if (!c.gameObject.TryGetComponent(out LayoutElement le)) le = c.gameObject.AddComponent<LayoutElement>();
             if (height >= 0) le.preferredHeight = le.minHeight = height;
             if (width >= 0) le.preferredWidth = le.minWidth = width;
             if (flexW >= 0) le.flexibleWidth = flexW;
@@ -423,8 +423,8 @@ namespace Veilstrike.UI
         Action done;
         public static UIFader Get(GameObject go)
         {
-            var f = go.GetComponent<UIFader>() ?? go.AddComponent<UIFader>();
-            f.group = go.GetComponent<CanvasGroup>() ?? go.AddComponent<CanvasGroup>();
+            if (!go.TryGetComponent(out UIFader f)) f = go.AddComponent<UIFader>();
+            if (!go.TryGetComponent(out f.group)) f.group = go.AddComponent<CanvasGroup>();
             return f;
         }
         public void Fade(float to, float seconds, Action onDone = null)

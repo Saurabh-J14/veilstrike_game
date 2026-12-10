@@ -83,8 +83,9 @@ namespace Veilstrike.Core
                 auth.SignInAsync(id).GetAwaiter().GetResult();
             }
             var m = missionDatabase ? missionDatabase.Find(devAutoStartMissionId) : null;
-            if (m != null && missions.Active == null && !missions.BeginInCurrentScene(m))
-                Debug.LogWarning($"[Dev] Mission '{devAutoStartMissionId}' is locked for DevAgent.");
+            // Editor test: play the open mission scene even if the story hasn't unlocked it yet
+            if (m != null && missions.Active == null && !missions.BeginInCurrentScene(m, force: true))
+                Debug.LogWarning($"[Dev] Mission '{devAutoStartMissionId}' could not start.");
         }
 
         void OnApplicationPause(bool paused) { if (paused) SaveNow(); }

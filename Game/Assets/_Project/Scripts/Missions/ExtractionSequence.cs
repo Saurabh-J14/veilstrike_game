@@ -47,7 +47,7 @@ namespace Veilstrike.Missions
 
         IEnumerator Run(Action onAboard)
         {
-            HUD.ShowMessage("Command: Extraction inbound. Hold the landing zone.", 5f);
+            Broadcast.Say("Overwatch: Extraction inbound. Hold the landing zone.");
             yield return new WaitForSeconds(1.5f);
 
             // ---- 1. fly in along a curve that ends 14 m above the pad, facing the landing direction
@@ -91,7 +91,7 @@ namespace Veilstrike.Missions
             }
             helicopter.SetPositionAndRotation(landPos, landRot);
             if (rotors) rotors.power = 0.75f;
-            HUD.ShowMessage("Pilot: We're down. Get in!", 6f);
+            Broadcast.Say("Pilot: We're down. Get in!");
 
             // ---- 3. wait for the agent at the door
             var player = GameObject.FindGameObjectWithTag("Player");

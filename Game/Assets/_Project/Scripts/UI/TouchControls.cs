@@ -86,65 +86,6 @@ namespace Veilstrike.UI
     }
 
     /// <summary>
-    /// In-mission touch controls (and the pause button). Rebuilds itself when settings change, so the layout
-    /// editor / opacity / size sliders take effect immediately. Hidden on PC unless forced.
-    /// </summary>
-    public class TouchControlsHUD : MonoBehaviour
-    {
-        [SerializeField] bool showInEditor = true;
-        RectTransform root;
-
-        public static TouchControlsHUD Instance { get; private set; }
-
-        void Awake() => Instance = this;
-        void OnEnable() => GameSettings.Changed += Rebuild;
-        void OnDisable() => GameSettings.Changed -= Rebuild;
-        void Start() => Rebuild();
-
-        public void Rebuild()
-        {
-            if (root) Destroy(root.gameObject);
-            root = UIKit.Stretch(UIKit.Rect("TouchControls", transform));
-            root.SetAsFirstSibling(); // behind HUD text / panels
-            bool touch = Application.isMobilePlatform || (Application.isEditor && showInEditor);
-
-            if (touch)
-            {
-                // look: drag anywhere that isn't a button
-                var look = UIKit.Stretch(UIKit.Rect("TouchLookArea", root));
-                look.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
-                look.gameObject.AddComponent<TouchLookArea>();
-
-                foreach (var d in TouchControls.Defaults)
-                {
-                    TouchControls.Resolve(d, out var a, out var size, out var op);
-                    TouchControls.Create(root, d, a, size, op, editMode: false);
-                }
-            }
-
-            // pause button, top right (always shown, also on PC)
-            var pause = UIKit.IconButton(root, "Icon_Pause", PauseMenu.Open, 84);
-            var prt = (RectTransform)pause.transform;
-            prt.anchorMin = prt.anchorMax = new Vector2(1, 1);
-            prt.anchoredPosition = new Vector2(-70, -70);
-        }
-
-        void Update()
-        {
-            if (GameInput.ConsumePause())
-            {
-                if (InventoryScreen.IsOpen) InventoryScreen.Instance.Close();   // Esc / back closes the bag first
-                else PauseMenu.Toggle();
-            }
-        }
-
-        public void SetVisible(bool visible)
-        {
-            if (root) root.gameObject.SetActive(visible);
-        }
-    }
-
-    /// <summary>
     /// Full-screen editor: drag controls to move them, tap one to change its size / opacity. Works from the
     /// main menu (Settings > Controls) and in a mission (Pause > Customize controls).
     /// </summary>

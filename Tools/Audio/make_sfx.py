@@ -619,6 +619,106 @@ def reload_shotgun():                    # 3.2 s - shells pushed into the tube, 
     return reverb(mix(*parts), 0.3, 5000, 0.15)
 
 
+def river_loop(seconds=10.0, seed=7):
+    """Flowing river: low rumble + mid 'babble' (noise in moving bands) + small droplet ticks. Seamless loop."""
+    rng = np.random.default_rng(seed)
+    n, xf = int(seconds * SR), int(1.0 * SR)
+    total = n + xf
+    t = np.arange(total) / SR
+    rumble = fft_filter(rng.standard_normal(total), lo=40, hi=300) * 0.9
+    babble = np.zeros(total)
+    for k, (lo, hi) in enumerate(((300, 900), (700, 1800), (1500, 3500))):
+        band = fft_filter(rng.standard_normal(total), lo=lo, hi=hi)
+        wob = 0.55 + 0.45 * np.sin(2 * np.pi * (0.13 + 0.07 * k) * t + k) * np.sin(2 * np.pi * (0.71 + 0.3 * k) * t)
+        babble += band * wob * (0.8 - 0.2 * k)
+    drops = np.zeros(total)
+    for _ in range(int(seconds * 9)):
+        at = rng.integers(0, total - 2000)
+        f = rng.uniform(900, 2600)
+        L = 1600
+        tt = np.arange(L) / SR
+        drops[at:at + L] += np.sin(2 * np.pi * f * tt * (1 + 3 * tt)) * np.exp(-tt * 60) * rng.uniform(0.05, 0.2)
+    x = rumble + babble * 0.6 + drops
+    # crossfade the extra second onto the start so the end flows into the beginning
+    fade = np.linspace(0, 1, xf)
+    out = x[:n].copy()
+    out[:xf] = x[:xf] * fade + x[n:n + xf] * (1 - fade)
+    return out
+
+
+def save_loop(out, name, x, peak=0.7):
+    x = x / (np.max(np.abs(x)) + 1e-9) * peak
+    data = (np.clip(x, -1, 1) * 32767).astype(np.int16)
+    with wave.open(os.path.join(out, name + ".wav"), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(data.tobytes())
+    print(f"  {name}.wav  {len(x) / SR:.2f}s (loop)")
+
+
+def _tone(freq, dur, kind="sine", decay=0.0):
+    t = np.arange(int(dur * SR)) / SR
+    x = np.sin(2 * np.pi * freq * t) if kind == "sine" else np.sign(np.sin(2 * np.pi * freq * t)) * 0.6
+    env = np.minimum(1, t / 0.004) * np.minimum(1, (dur - t) / 0.01)
+    if decay: env *= np.exp(-t * decay)
+    return x * env
+
+
+def radio_squelch():
+    """Push-to-talk: click, a burst of band-limited static, short tail."""
+    rng = np.random.default_rng(3)
+    n = int(0.32 * SR)
+    t = np.arange(n) / SR
+    noise = fft_filter(rng.standard_normal(n), lo=600, hi=3200) * np.exp(-t * 9) * 0.8
+    click = np.zeros(n); click[:120] = np.hanning(240)[:120] * 1.0
+    beep = np.zeros(n); tb = _tone(1000, 0.06) * 0.25; beep[:len(tb)] = tb
+    return noise + click + beep
+
+
+def keypad_beep():
+    return _tone(1450, 0.09) * 0.8 + _tone(2900, 0.09) * 0.15
+
+
+def access_granted():
+    return np.concatenate([_tone(880, 0.12), np.zeros(int(0.03 * SR)), _tone(1320, 0.22, decay=6)])
+
+
+def access_denied():
+    b = _tone(180, 0.22, "square")
+    return np.concatenate([b, np.zeros(int(0.06 * SR)), b])
+
+
+def gate_motor():
+    """Electric gate: relay clunk, 3 s motor hum with chain rattle, stop clunk."""
+    rng = np.random.default_rng(5)
+    total = 3.4
+    n = int(total * SR)
+    t = np.arange(n) / SR
+    hum = (np.sin(2 * np.pi * 100 * t) * 0.5 + np.sin(2 * np.pi * 200 * t) * 0.25 + np.sin(2 * np.pi * 300 * t) * 0.1)
+    run = np.clip((t - 0.15) / 0.2, 0, 1) * np.clip((3.1 - t) / 0.2, 0, 1)
+    rattle = fft_filter(rng.standard_normal(n), lo=1500, hi=6000) * (0.5 + 0.5 * np.sin(2 * np.pi * 14 * t) ** 2) * 0.25
+    x = (hum + rattle) * run
+    x = mix(x, place(clank(0.9, 0.6), 0.02, total), place(clank(1.1, 0.7), 3.12, total))
+    return reverb(x, 0.4, 4000, 0.15)
+
+
+def data_chatter(seconds=3.0):
+    """Computer working: fast random beeps and drive ticks, loops."""
+    rng = np.random.default_rng(9)
+    n = int(seconds * SR)
+    x = np.zeros(n)
+    at = 0
+    while at < n - 3000:
+        f = rng.choice([1200, 1600, 2000, 2400, 3000])
+        L = int(rng.uniform(0.02, 0.06) * SR)
+        tn = _tone(f, L / SR) * 0.35
+        x[at:at + len(tn)] += tn
+        at += L + int(rng.uniform(0.01, 0.05) * SR)
+    ticks = fft_filter(rng.standard_normal(n), lo=3000, hi=8000) * (rng.random(n) < 0.002) * 3
+    return x + ticks
+
+
 def main_v3(out):
     os.makedirs(out, exist_ok=True)
     print("[Veilstrike] sounds v3 ->", out)
@@ -628,6 +728,13 @@ def main_v3(out):
     save(out, "Shotgun_Shot", shotgun_shot())
     save(out, "Carbine_Shot", carbine_shot())
     save(out, "Reload_Shotgun", reload_shotgun())
+    save_loop(out, "River_Loop", river_loop())
+    save(out, "Radio_Squelch", radio_squelch())
+    save(out, "Keypad_Beep", keypad_beep())
+    save(out, "Access_Granted", access_granted())
+    save(out, "Access_Denied", access_denied())
+    save(out, "Gate_Motor", gate_motor())
+    save_loop(out, "Data_Chatter", data_chatter(), peak=0.5)
     save(out, "Pistol_Suppressed", suppressed_pistol_v3())
     save(out, "Guard_Shot", guard_shot())
     save(out, "Bullet_Whiz", bullet_whiz())

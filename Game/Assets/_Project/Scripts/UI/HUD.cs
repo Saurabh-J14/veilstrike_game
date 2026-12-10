@@ -73,6 +73,7 @@ namespace Veilstrike.UI
             FpsCounter.Create(transform);
             Minimap.Create(transform);
             DamageFeedback.Create(transform, playerHealth);
+            Broadcast.Create(transform);
             if (playerHealth) InventoryScreen.Create(playerHealth.GetComponent<Player.PlayerInventory>());
             if (healthBar && healthBar.fillRect) healthFill = healthBar.fillRect.GetComponent<Image>();
             BuildWeaponIcon();
@@ -93,7 +94,11 @@ namespace Veilstrike.UI
         void OnObjectiveProgressed(ObjectiveDefinition o, int n) => RefreshObjectives();
         void OnObjectiveCompleted(ObjectiveDefinition o) => RefreshObjectives();
         void OnAlarm() { if (alarmBanner) alarmBanner.SetActive(true); RefreshObjectives(); }
-        void OnMissionCompleted(MissionDefinition m, int stars) => ShowResult("MISSION COMPLETE", m.title, stars, UIKit.Success);
+        void OnMissionCompleted(MissionDefinition m, int stars)
+        {
+            ShowResult("MISSION COMPLETE", m.title, stars, UIKit.Success);
+            ShowDebrief(m);
+        }
         void OnMissionFailed(MissionDefinition m, string reason) => ShowResult("MISSION FAILED", reason, -1, UIKit.Danger);
         void OnPlayerDied(Health h) => missions.Fail("You were killed.");
 
@@ -182,10 +187,94 @@ namespace Veilstrike.UI
             Cursor.visible = true;
         }
 
-        public void BackToMenuButton() => missions.Abort();
+        // ------------------------------------------------------------------ debrief + next mission countdown
+        const float NextMissionCountdown = 10f;
+        Coroutine countdown;
+
+        /// <summary>
+        /// After a win the result card grows into a debrief: what HQ makes of it, the intel you brought back,
+        /// and the next mission - which deploys by itself when the countdown runs out (CONTINUE to go now).
+        /// </summary>
+        void ShowDebrief(MissionDefinition m)
+        {
+            var card = resultPanel ? resultPanel.transform.Find("Card") as RectTransform : null;
+            if (!card) return;
+            card.sizeDelta = new Vector2(1180, 960);
+            for (int k = 0; k < 3; k++)
+            {
+                var st = card.Find("Star" + k) as RectTransform;
+                if (st) st.anchoredPosition = new Vector2((k - 1) * 140, 250 + (k == 1 ? 20 : 0));
+            }
+            TMP_Text Text(string name, string text, float size, float y, float h, Color c, FontStyles style = FontStyles.Normal)
+            {
+                var t = UIKit.Label(card, text, size, new Vector2(0.5f, 0.5f), new Vector2(0, y), new Vector2(1060, h), c, TextAlignmentOptions.Center, style);
+                t.name = name;
+                t.textWrappingMode = TextWrappingModes.Normal;
+                return t;
+            }
+            Text("Debrief", m.debrief ?? "", 26, 110, 110, UIKit.TextDim);
+            if (m.intelGained != null && m.intelGained.Count > 0)
+            {
+                Text("IntelHeader", "INTEL ACQUIRED", 22, 30, 34, UIKit.Accent, FontStyles.Bold).characterSpacing = 6;
+                var sb = new StringBuilder();
+                foreach (var i in m.intelGained)
+                    sb.AppendLine(string.IsNullOrEmpty(i.code) ? i.title : $"{i.title}   <color=#E8A33D>CODE {i.code}</color>");
+                Text("Intel", sb.ToString().TrimEnd(), 25, -35, 90, UIKit.Text, FontStyles.Bold);
+            }
+
+            var next = missions.NextAfter(m);
+            bool playable = next != null && missions.GetStatus(next) != MissionStatus.Locked
+                            && !string.IsNullOrEmpty(next.sceneName) && Application.CanStreamedLevelBeLoaded(next.sceneName);
+            string nextText = next == null ? "CHAPTER COMPLETE"
+                : $"NEXT MISSION:  {next.title.ToUpperInvariant()}" + (string.IsNullOrEmpty(next.location) ? "" : $"   <color=#9AA6B0>|  {next.location}</color>");
+            Text("Next", nextText, 28, -130, 44, UIKit.Text, FontStyles.Bold).characterSpacing = 3;
+            var timer = Text("Countdown", next != null && !playable ? "This level is still being built - coming in a future update." : "", 24, -178, 36, UIKit.TextDim);
+
+            // buttons: RETRY | MAIN MENU | CONTINUE
+            var retry = card.Find("BtnRETRY") as RectTransform;
+            var menu = card.Find("BtnMAIN MENU") as RectTransform;
+            if (retry) retry.anchoredPosition = new Vector2(playable ? -390 : -210, 90);
+            if (menu) menu.anchoredPosition = new Vector2(playable ? 0 : 210, 90);
+            if (!playable) return;
+            var go = UIKit.Button(card, "CONTINUE", () => DeployNext(next), UIKit.Style.Primary, "Icon_Play", 32);
+            var grt = (RectTransform)go.transform;
+            grt.anchorMin = grt.anchorMax = new Vector2(0.5f, 0);
+            grt.anchoredPosition = new Vector2(390, 90);
+            grt.sizeDelta = new Vector2(360, 100);
+            var bar = UIKit.Rect("CountdownBar", card, new Vector2(0.5f, 0.5f), new Vector2(0, -215), new Vector2(700, 10));
+            var fill = UIKit.ProgressBar(bar, UIKit.Accent);
+            countdown = StartCoroutine(Countdown(next, timer, fill));
+        }
+
+        System.Collections.IEnumerator Countdown(MissionDefinition next, TMP_Text label, Image fill)
+        {
+            for (float left = NextMissionCountdown; left > 0; left -= Time.unscaledDeltaTime)
+            {
+                label.text = $"Deploying in <color=#E8A33D><b>{Mathf.CeilToInt(left)}</b></color>";
+                fill.fillAmount = left / NextMissionCountdown;
+                yield return null;
+            }
+            DeployNext(next);
+        }
+
+        void DeployNext(MissionDefinition next)
+        {
+            if (countdown != null) StopCoroutine(countdown);
+            countdown = null;
+            if (!missions.StartMission(next)) missions.Abort();
+        }
+
+        public void BackToMenuButton()
+        {
+            if (countdown != null) StopCoroutine(countdown);
+            countdown = null;
+            missions.Abort();
+        }
 
         public void RetryButton()
         {
+            if (countdown != null) StopCoroutine(countdown);
+            countdown = null;
             if (missions.LastPlayed == null || !missions.StartMission(missions.LastPlayed)) missions.Abort();
         }
     }

@@ -30,14 +30,14 @@ namespace Veilstrike.EditorTools
     ///   M01_RadarOutpost - grey-box mission: player, touch controls, HUD, 3 guards, objectives
     /// Safe to run again: it rebuilds the scenes from scratch.
     /// </summary>
-    public static class StarterSceneBuilder
+    public static partial class StarterSceneBuilder
     {
         const string ScenesDir = "Assets/_Project/Scenes";
         const string MatDir = "Assets/_Project/Art/Materials";
         const string UiPrefabDir = "Assets/_Project/Prefabs/UI";
         const string DbPath = "Assets/_Project/Data/MissionDatabase.asset";
 
-        [MenuItem("Veilstrike/Build Starter Scenes (Boot, MainMenu, Mission 1)")]
+        [MenuItem("Veilstrike/Build Starter Scenes (Boot, MainMenu, Missions 1-2)")]
         public static void BuildAll()
         {
             if (EditorApplication.isPlaying)
@@ -70,19 +70,22 @@ namespace Veilstrike.EditorTools
             string boot = BuildBoot(db);
             string menu = BuildMainMenu(db);
             string m01 = BuildMission01(db);
+            string m02 = BuildMission02(db);
 
             EditorBuildSettings.scenes = new[]
             {
                 new EditorBuildSettingsScene(boot, true),
                 new EditorBuildSettingsScene(menu, true),
                 new EditorBuildSettingsScene(m01, true),
+                new EditorBuildSettingsScene(m02, true),
             };
             AssetDatabase.SaveAssets();
             EditorSceneManager.OpenScene(m01);
+            UnityEditorInternal.InternalEditorUtility.RepaintAllViews();   // Game view would keep showing the old frame
 
             EditorUtility.DisplayDialog("Veilstrike",
-                "Scenes created: Boot, MainMenu, M01_RadarOutpost.\n\n" +
-                "M01_RadarOutpost is open - press Play to test it directly.\n" +
+                "Scenes created: Boot, MainMenu, M01_RadarOutpost, M02_Bridge.\n\n" +
+                "M01_RadarOutpost is open - press Play to test it directly. To test Silent Bridge, open Scenes/M02_Bridge and press Play.\n" +
                 "Controls in Editor: WASD move, mouse look, Left click fire, Right click aim, " +
                 "Shift sprint, Space jump, C crouch, R reload, Q switch weapon, V first/third person, Esc pause menu.\n\n" +
                 "To test the full flow, open Scenes/Boot and press Play.\n\n" +
@@ -178,7 +181,7 @@ namespace Veilstrike.EditorTools
             // terrain: flat valley where the mission is played, hills from its edge, rocky mountains beyond
             TerrainBuilder.Build(env, new TerrainBuilder.Settings
             {
-                size = 760f, height = 150f, flatHalf = 74f, flatCenter = Vector2.zero, seed = 11,
+                size = 760f, height = 150f, flatHalf = 74f, flatCenter = Vector2.zero, seed = 11, name = "M01_RadarOutpost",
                 dirt = new[] { new Rect(-30, 5, 60, 53), new Rect(-3.5f, -55, 7, 60), new Rect(29, 35, 12, 6) },
             });
 
@@ -220,9 +223,12 @@ namespace Veilstrike.EditorTools
                 MeshyArt.DressWall(Box("Wall_E_N", env, new Vector3(30, 1.5f, 50), new Vector3(1, 3, 16), mConcrete));
             }
             // gates
-            var gate = CampBuilder.Place("GateBarrier", env, new Vector3(1.6f, 0, 3.2f), 0, 1, CampBuilder.Col.None);
-            if (gate) Box("GateBooth_Col", env, new Vector3(-3.0f, 1.15f, 3.2f), new Vector3(1.6f, 2.3f, 1.6f), mConcrete).GetComponent<MeshRenderer>().enabled = false;
-            CampBuilder.Place("GateBarrier", env, new Vector3(31.2f, 0, 36.6f), 90, 1, CampBuilder.Col.None);
+            // main gate: concrete pillars on the wall ends, boom barrier on the road outside, guard booth beside it
+            MeshyArt.DressWall(Box("GatePillar_W", env, new Vector3(-4.35f, 1.7f, 5f), new Vector3(0.8f, 3.4f, 1.3f), mConcrete));
+            MeshyArt.DressWall(Box("GatePillar_E", env, new Vector3(4.35f, 1.7f, 5f), new Vector3(0.8f, 3.4f, 1.3f), mConcrete));
+            if (!BoomBarrier(env, new Vector3(1.2f, 0, 2.6f), 0))
+                CampBuilder.Place("GateBarrier", env, new Vector3(1.6f, 0, 3.2f), 0, 1, CampBuilder.Col.Box);
+            CampBuilder.PlaceFacing("GuardBooth", env, new Vector3(7.6f, 0, 2.2f), Vector3.left, 1, CampBuilder.Col.Box, "Bridge");
             // sandbag nests in front of the main gate and inside the yard
             CampBuilder.Place("SandbagWall", env, new Vector3(-8.5f, 0, -3), 0);
             CampBuilder.Place("SandbagWall", env, new Vector3(-10.5f, 0, -1.8f), 70);
@@ -338,8 +344,15 @@ namespace Veilstrike.EditorTools
             AssetDatabase.CreateAsset(surface.navMeshData, navPath);
 
             // ---- objectives (ids match Mission_m01)
-            Trigger("Obj1_ReachOutpost", "obj_1", ObjectiveType.ReachLocation, new Vector3(0, 2, 5), new Vector3(8, 4, 4), null);
-            var intel = Trigger("Obj2_Intel", "obj_2", ObjectiveType.CollectIntel, new Vector3(4, 1.5f, 24), new Vector3(4f, 3f, 4f), null);
+            Trigger("Obj1_ReachOutpost", "obj_1", ObjectiveType.ReachLocation, new Vector3(0, 2, 0.5f), new Vector3(16, 4, 6), null);
+            // main gate: electronic lock, overridden from the panel beside the booth (no code yet - hack it)
+            var mainGate = SlidingGate("MainGate", new Vector3(0, 0, 5.75f), 0, slide: -8.6f, width: 8.6f);
+            AccessPanelAt("MainGatePanel", new Vector3(-5.4f, 0, 2.4f), Vector3.back, mainGate, "MAIN GATE",
+                          code: "8350", objectiveId: "obj_2", bypassSeconds: 10f);
+            // rear gate toward the helipad: opens from the inside panel only
+            var rearGate = SlidingGate("RearGate", new Vector3(29.75f, 0, 38f), 90);
+            AccessPanelAt("RearGatePanel", new Vector3(27.4f, 0, 32.6f), Vector3.left, rearGate, "REAR GATE");
+            var intel = Trigger("Obj3_SignalLogs", "obj_3", ObjectiveType.CollectIntel, new Vector3(4, 1.5f, 24), new Vector3(4f, 3f, 4f), null);
             var intelVisual = GameObject.CreatePrimitive(PrimitiveType.Cube);
             intelVisual.name = "IntelFolder";
             Object.DestroyImmediate(intelVisual.GetComponent<Collider>());
@@ -356,7 +369,7 @@ namespace Veilstrike.EditorTools
                 intelModel.transform.localPosition += new Vector3(0, -0.2f, 0);
                 intel.GetComponent<ObjectiveTrigger>().spinVisual = intelModel.transform;
             }
-            var extract = Trigger("Obj3_ExtractHelipad", "obj_3", ObjectiveType.Extract, new Vector3(40, 1.5f, 40), new Vector3(7, 3, 7), null);
+            var extract = Trigger("Obj4_ExtractHelipad", "obj_4", ObjectiveType.Extract, new Vector3(40, 1.5f, 40), new Vector3(7, 3, 7), null);
             var pad = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             pad.name = "HelipadMarker";
             Object.DestroyImmediate(pad.GetComponent<Collider>());
@@ -396,8 +409,7 @@ namespace Veilstrike.EditorTools
             var radio = new GameObject("RadioMessages").AddComponent<Veilstrike.World.RadioMessages>();
             radio.lines = new[]
             {
-                new Veilstrike.World.RadioMessages.Line { delay = 2f, seconds = 6f, text = "HQ: The outpost is 50 metres north. Get in quietly and find the intel." },
-                new Veilstrike.World.RadioMessages.Line { delay = 7f, seconds = 7f, text = "HQ: Our scout left a bag, medical supplies and pistol rounds behind the big rock, west of the road." },
+                new Veilstrike.World.RadioMessages.Line { delay = 4f, seconds = 7f, text = "HQ: Our scout left a bag, medical supplies and pistol rounds behind the big rock, west of the road." },
                 new Veilstrike.World.RadioMessages.Line { delay = 8f, seconds = 7f, text = "HQ: Helmets and vests are stored around the camp. Better armour is deeper inside. Tap the bag icon to check your kit." },
                 new Veilstrike.World.RadioMessages.Line { delay = 8f, seconds = 7f, text = "HQ: Weapon cache spotted by the tents in the north-east corner. Tap the minimap to see it." },
             };
@@ -495,6 +507,9 @@ namespace Veilstrike.EditorTools
             ca.death = new[] { Sfx("Death_1"), Sfx("Death_2") }.Where(c => c).ToArray();
             ca.guardAlert = new[] { Sfx("Guard_Alert_1"), Sfx("Guard_Alert_2") }.Where(c => c).ToArray();
             ca.heartbeat = Sfx("Heartbeat"); ca.heavyBreathing = Sfx("Breathing_Heavy");
+            ca.radioSquelch = Sfx("Radio_Squelch"); ca.keypadBeep = Sfx("Keypad_Beep");
+            ca.accessGranted = Sfx("Access_Granted"); ca.accessDenied = Sfx("Access_Denied");
+            ca.gateMotor = Sfx("Gate_Motor"); ca.dataChatter = Sfx("Data_Chatter");
             player.AddComponent<PlayerPain>();
             SetRef(weapons, "switchSound", Sfx("Weapon_Switch"));
             player.AddComponent<PlayerInventory>();

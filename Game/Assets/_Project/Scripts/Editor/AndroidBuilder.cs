@@ -48,13 +48,24 @@ namespace Veilstrike.EditorTools
 
             Directory.CreateDirectory(OutDir);
             string path = Path.GetFullPath(Path.Combine(OutDir, ApkName));
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            // A stale or locked player-data cache (often antivirus scanning it mid-build) fails the build with
+            // "Failed to write file: Library/PlayerDataCache/...". It is only a cache: clear it, and retry once clean.
+            ClearPlayerDataCache();
+            var options = new BuildPlayerOptions
             {
                 scenes = scenes,
                 locationPathName = path,
                 target = BuildTarget.Android,
                 options = BuildOptions.None,
-            });
+            };
+            var report = BuildPipeline.BuildPlayer(options);
+            if (report.summary.result == BuildResult.Failed)
+            {
+                Debug.LogWarning("[Veilstrike] Android build failed - clearing the build cache and trying once more.");
+                ClearPlayerDataCache();
+                options.options = BuildOptions.CleanBuildCache;
+                report = BuildPipeline.BuildPlayer(options);
+            }
 
             var s = report.summary;
             if (s.result == BuildResult.Succeeded)
@@ -105,8 +116,19 @@ namespace Veilstrike.EditorTools
             if (!gs) return;
             var so = new SerializedObject(gs);
             var list = so.FindProperty("m_AlwaysIncludedShaders");
-            foreach (var name in new[] { "UI/Default", "Sprites/Default", "Hidden/Internal-Colored",
-                                         "Universal Render Pipeline/Particles/Unlit", "Universal Render Pipeline/Unlit" })
+            // Only Unity's own UI / sprite shaders. URP package shaders must NOT be in this list: the build then
+            // fails writing unity_builtin_extra ("m_LockCount == 0"). They are included anyway through the
+            // materials that use them (Resources/FX, scene materials).
+            string[] keep = { "UI/Default", "Sprites/Default" };
+            for (int i = list.arraySize - 1; i >= 0; i--)
+            {
+                var sh = list.GetArrayElementAtIndex(i).objectReferenceValue as Shader;
+                if (sh && System.Array.IndexOf(keep, sh.name) >= 0) continue;
+                Debug.Log($"[Veilstrike] Removed '{(sh ? sh.name : "missing shader")}' from Always Included Shaders");
+                list.GetArrayElementAtIndex(i).objectReferenceValue = null;   // a set reference is only cleared by Delete
+                list.DeleteArrayElementAtIndex(i);
+            }
+            foreach (var name in keep)
             {
                 var sh = Shader.Find(name);
                 if (!sh) continue;
@@ -177,6 +199,13 @@ namespace Veilstrike.EditorTools
             PlayerSettings.SplashScreen.show = false;
             PlayerSettings.SplashScreen.showUnityLogo = false;
             PlayerSettings.SplashScreen.backgroundColor = Color.black;
+        }
+
+        static void ClearPlayerDataCache()
+        {
+            const string dir = "Library/PlayerDataCache";
+            try { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+            catch (System.Exception e) { Debug.LogWarning($"[Veilstrike] Could not clear {dir}: {e.Message}"); }
         }
     }
 }

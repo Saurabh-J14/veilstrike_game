@@ -206,3 +206,71 @@ Run: `"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe" -b --factory
   sliding door, wheels, 5-blade rotor (`Tools/Blender/build_helicopter.py`).
 - Mission 1: the shotgun is at barracks 2 and the carbine at the radar building.
 - To see it: in Unity run **Veilstrike → Build Starter Scenes**, then Play.
+
+## Mission 2: Silent Bridge (branch `Saurabh`)
+- New scene **M02_Bridge** (built by **Veilstrike → Build Starter Scenes (Boot, MainMenu, Missions 1-2)**), set at dawn:
+  low orange sun and morning haze.
+- **River valley:** the terrain builder can now carve a river with muddy banks through the map. There is water, a
+  looping river sound (`River_Loop`), and invisible walls along the banks so the bridge is the only crossing.
+- **New models** (`Tools/Blender/build_bridge.py` → `Art/Models/Meshy/Bridge`): 44 m steel truss bridge, river pier,
+  patrol boat, checkpoint terminal, command-post canopy, guard booth, concrete road barriers, shipping container, wooden jetty.
+- **Layout:**
+  - South bank: road approach, containers and rocks for cover, a sandbag post at the bridge.
+  - The bridge, with a guard patrolling the deck.
+  - North bank: checkpoint chicane, boom gate, booth, watchtower, convoy trucks, and the terminal under the canopy.
+  - West along the north bank: the jetty with the escape boat.
+- **Objectives:** reach the checkpoint, hack the terminal (6 s; progress is shown on screen and kept if you step
+  away), extract by boat. Bonus: stay undetected. 7 guards.
+- **Supplies:** scout cache behind the rock west of the road, SMG by the road, scoped rifle on the west rise,
+  level-2 helmet / vest and a carbine inside the checkpoint, a level-2 bag at the jetty.
+
+## Real operations: story chain, locked gates, HQ radio, next-mission countdown (branch `Saurabh`)
+- **Story chain - Chapter 1 "Operation Black Veil"** (`SampleContentCreator.Story()`). A prototype warhead was
+  stolen by a private army, the Grey Hand. Each mission brings back intel that the next one needs:
+  1. **First Contact** (radar outpost): override the gate lock and download the signal logs. Brings back the
+     convoy schedule and the checkpoint code 4719.
+  2. **Silent Bridge**: cross the bridge, open the convoy yard gate with that code, and copy the terminal. Brings back
+     where Kestrel is held and the cell code 2086.
+  3. **The Informant** (rescue Kestrel), 4. **Rail Yard** (disable cameras, plant trackers), 5. **Black Site**.
+     These three have their story and objectives written; their levels come next.
+- Missions now have a location, a local time, HQ's opening words, a debrief and the intel they produce
+  (`MissionDefinition`). New objective types: **Operate system** and **Rescue**.
+- **Locked gates:** 8 m motorised sliding gates (`build_security.py`) that block the agent and guards until opened from an
+  **access panel**:
+  - The panel screen shows a boot log, the code display and a keypad. Intel you carry shows the code.
+  - 3 wrong codes lock the keypad and raise the alarm.
+  - **HACK BYPASS** brute-forces the code. It is slow, with live progress, and guards keep patrolling while you work.
+  - Panels inside a compound have a simple **RELEASE LOCK** button.
+  - Mission 1: main gate (hack it) and a rear gate that opens from the inside.
+  - Mission 2: a fenced convoy yard around the terminal; its gate uses code 4719.
+- **HQ broadcast:**
+  - Every mission opens with a letterbox card (operation, mission, place and time, typed like a teleprinter),
+    then HQ ("Overwatch") talks.
+  - The radio box shows the callsign, a live waveform and typed text, with squelch clicks.
+  - HQ comments as you complete objectives and when the alarm goes off.
+- **Mission complete:** the result card becomes a debrief: what HQ makes of it, the intel acquired, and the next
+  mission with a **10-second countdown** that deploys it automatically (CONTINUE to go now).
+- Mission briefings in the menu show the location and time, and the intel on file from earlier missions.
+- New sounds: radio squelch, keypad beep, access granted / denied, gate motor, data chatter.
+- Editor: opening a mission scene and pressing Play now runs it even if the story hasn't unlocked it yet.
+
+### Fixes after first play of the locked gates
+- Gate: the panel now opens the gate *before* its screen closes. Before, closing the screen could stop the step that
+  opens the gate, so it stayed shut. Gate and panel now log `[AccessPanel] ... access granted` / `[LockedGate] ... opening`.
+- OPERATE prompt redesigned: transparent background, a key badge (E / TAP) and outlined text. The old prompt drew
+  its text over the button icon, so the two overlapped.
+- New **BoomBarrier** model (`build_security.py`): motor cabinet with amber beacon, round red/white boom with a stop
+  sign, and a forked rest post. It has solid colliders, so the agent can no longer walk through it; you go round it like a
+  real checkpoint. It replaces the old boxy barrier in both missions. Mission 1's main gate gets a separate guard booth.
+- Gates close their openings: leaves are wider than the opening and overlap the wall or fence ends. Mission 1's main gate has
+  concrete pillars on both wall ends.
+
+### Android build fixes
+- **Touch controls were missing on phones.** `TouchControlsHUD` lived in `TouchControls.cs`. Unity can only save a
+  component in a scene when the file is named after the class, so builds showed it as a "missing script" on
+  `HUDCanvas`. It now has its own file, `UI/TouchControlsHUD.cs`; rebuild the scenes to pick it up.
+- **APK build failed** with `m_LockCount == 0` / "Failed to write file ... unity_builtin_extra". The cause was URP
+  package shaders in "Always Included Shaders". The builder now keeps only `UI/Default` and `Sprites/Default`
+  there. URP shaders still ship through the materials that use them.
+- The APK builder clears `Library/PlayerDataCache` before building and retries once clean.
+- Access panel keyboard input uses the new Input System (Android builds switch input to new-only).
