@@ -299,3 +299,25 @@ New scene **M03_MountainBase**. The build menu is now **Veilstrike → Build Sta
   lights.
 - New props (`build_prison.py`): barred cell fronts and doors, bunks, searchlight heads, steel security door.
 - The OPERATE prompt now also works for other actions (`AccessTerminalUI.OfferAction`).
+
+## Mission 4 - Rail Yard (branch `Saurabh`)
+New scene **M04_RailYard**. The build menu is now **Veilstrike → Build Starter Scenes (Boot, MainMenu, Missions 1-4)**.
+- **Brannock rail yard at 19:30:** last light, a low orange sun and violet haze. Sodium lamps across the yard.
+- **The yard:**
+  - A fenced 120 x 56 m yard with four tracks. Parked wagons on three sidings give cover.
+  - The open road gate in the south has a boom barrier, a booth and two guards.
+  - In the east, the tracks leave through a wide gap in the fence toward a tunnel.
+  - Also inside: goods sheds, a yard office, containers, a water tower, and 11 guards (three of them on the target wagons).
+- **Yard cameras:** seven pole cameras pan with a faint red cone. If one holds on you for about a second it sounds
+  the alarm and tracks you.
+- **Signal box** (west side): its camera panel shuts every camera down. You have no code, so hack it (14 s).
+- **The train:** a locomotive and five wagons on the departure track. Plant trackers on **WAGON 07, 12 and 19** (yellow
+  number plates): **[E] PLANT TRACKER**, then stay close for 2.5 s. A red light blinks on each planted wagon.
+- **Countdown:** the train leaves in 20 minutes. A countdown sits at the top of the screen and Overwatch warns at
+  10, 5, 2 and 1 minutes.
+  - If it leaves first, the mission fails.
+  - With all three trackers planted, it sounds its horn and pulls out into the tunnel about 40 s later.
+- Extraction is a helicopter in the field south-east of the yard, past the tracks.
+- New props (`build_rail.py`): track, locomotive, box/tank/flat wagons, buffer stop, signal box, signal post,
+  camera pole and head.
+- New sound: `Train_Horn` (`make_sfx.py --only Train_Horn`).

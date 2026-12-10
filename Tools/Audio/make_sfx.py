@@ -764,5 +764,27 @@ def main_v3(out):
     print(f"  Helicopter_Loop.wav  {len(x) / SR:.2f}s")
 
 
+def train_horn(dur=2.6):
+    """Two-tone diesel air horn (a minor third), reedy harmonics, a little pitch sag, yard reverb."""
+    t = np.arange(n(dur)) / SR
+    x = np.zeros_like(t)
+    for f0, g in ((311.0, 1.0), (370.0, 0.85), (466.0, 0.4)):
+        f = f0 * (1 - 0.012 * np.minimum(1, t / 0.15)) * (1 + 0.002 * np.sin(2 * np.pi * 5.5 * t))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        for k in range(1, 8):
+            x += g * np.sin(ph * k) / k ** 1.3
+    env = np.minimum(1, t / 0.08) * np.minimum(1, (dur - t) / 0.35)
+    x = sat(x * env * 0.5, 1.6)
+    x = fft_filter(x, lo=180, hi=5000)
+    return reverb(x, 2.4, 3000, 0.35)
+
+
 if __name__ == "__main__":
-    main_v3(sys.argv[1] if len(sys.argv) > 1 else "out")
+    if "--only" in sys.argv:
+        out = sys.argv[1]
+        names = sys.argv[sys.argv.index("--only") + 1:]
+        if "Train_Horn" in names:
+            save(out, "Train_Horn", train_horn(), peak=0.9)
+    else:
+        main_v3(sys.argv[1] if len(sys.argv) > 1 else "out")
+        save(sys.argv[1] if len(sys.argv) > 1 else "out", "Train_Horn", train_horn(), peak=0.9)
