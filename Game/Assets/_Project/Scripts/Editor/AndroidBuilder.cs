@@ -48,13 +48,24 @@ namespace Veilstrike.EditorTools
 
             Directory.CreateDirectory(OutDir);
             string path = Path.GetFullPath(Path.Combine(OutDir, ApkName));
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            // A stale or locked player-data cache (often antivirus scanning it mid-build) fails the build with
+            // "Failed to write file: Library/PlayerDataCache/...". It is only a cache: clear it, and retry once clean.
+            ClearPlayerDataCache();
+            var options = new BuildPlayerOptions
             {
                 scenes = scenes,
                 locationPathName = path,
                 target = BuildTarget.Android,
                 options = BuildOptions.None,
-            });
+            };
+            var report = BuildPipeline.BuildPlayer(options);
+            if (report.summary.result == BuildResult.Failed)
+            {
+                Debug.LogWarning("[Veilstrike] Android build failed - clearing the build cache and trying once more.");
+                ClearPlayerDataCache();
+                options.options = BuildOptions.CleanBuildCache;
+                report = BuildPipeline.BuildPlayer(options);
+            }
 
             var s = report.summary;
             if (s.result == BuildResult.Succeeded)
@@ -177,6 +188,13 @@ namespace Veilstrike.EditorTools
             PlayerSettings.SplashScreen.show = false;
             PlayerSettings.SplashScreen.showUnityLogo = false;
             PlayerSettings.SplashScreen.backgroundColor = Color.black;
+        }
+
+        static void ClearPlayerDataCache()
+        {
+            const string dir = "Library/PlayerDataCache";
+            try { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+            catch (System.Exception e) { Debug.LogWarning($"[Veilstrike] Could not clear {dir}: {e.Message}"); }
         }
     }
 }
