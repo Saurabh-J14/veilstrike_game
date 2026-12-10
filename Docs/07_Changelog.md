@@ -371,3 +371,23 @@ New scene **M05_BlackSite**. The build menu is now **Veilstrike → Build Starte
   back leaning in) exist for each grip: rifle, pistol and holstered.
 - `Agent.controller` adds a `Crouch` bool, fed by `PlayerBodyAnimator` from `PlayerController.IsCrouching`.
   Crouch-walk is tuned to the 1.8 m/s crouch speed.
+
+## Chapter 2 begins: Mission 6 "Dead Harbour" (branch `Saurabh`)
+- **Chapter 2 - OPERATION GLASS TIDE.** The warhead from Chapter 1 was an empty shell. Its guidance core went out by
+  sea through Port Kelvane, shipped by the Grey Hand's paymaster, the Broker.
+  - Planned chain: m06 Dead Harbour → m07 Cold Storage → m08 The Pilot → m09 Glass Tower → m10 Last Light (finale).
+  - Mission 5 now gives intel `intel_crane_code` (4471) and its debrief sets up Chapter 2.
+  - The story chain runs straight on: m06 unlocks after m05. The mission list shows it as Ch2.1.
+  - `SampleContentCreator` now supports several chapters (`StoryMission.chapter`, per-chapter order and operation name).
+    The menu is now **Veilstrike → Create Mission Content (Chapters 1-2)**.
+- **Mission 6 - Dead Harbour** (`M06_Harbour`, `StarterSceneBuilder.Mission06.cs`), Port Kelvane at 01:30, sea mist:
+  - Port gate on the road, or a cut section of the west fence (an SMG is stashed outside it).
+  - obj_1: the shipping manifest on the harbour-office desk, just inside the gate.
+  - obj_2: tag three containers (GTX-114, GTX-207, GTX-351, red beacons and yellow number plates) in a yard of
+    six container blocks stacked 1-3 high, in six colours.
+  - obj_3: crane control booth on the quay (code 4471, or hack it). This freezes the cranes and switches off the
+    four crane floodlights that sweep the yard.
+  - obj_4: extract by boat from the west jetty.
+  - 15 guards, 3 yard cameras, two warehouses, the MV Saltreach moored along the quay, sea sound.
+- New models (`Tools/Blender/build_harbour.py` → `Meshy/Harbour/`): QuayCrane (ship-to-shore gantry crane),
+  CargoShip (84 m feeder ship loaded with containers), Warehouse, Bollard.

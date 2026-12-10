@@ -37,7 +37,7 @@ namespace Veilstrike.EditorTools
         const string UiPrefabDir = "Assets/_Project/Prefabs/UI";
         const string DbPath = "Assets/_Project/Data/MissionDatabase.asset";
 
-        [MenuItem("Veilstrike/Build Starter Scenes (Boot, MainMenu, Missions 1-5)")]
+        [MenuItem("Veilstrike/Build Starter Scenes (Boot, MainMenu, Missions 1-6)")]
         public static void BuildAll()
         {
             if (EditorApplication.isPlaying)
@@ -64,7 +64,7 @@ namespace Veilstrike.EditorTools
             var db = AssetDatabase.LoadAssetAtPath<MissionDatabase>(DbPath);
             if (!db)
             {
-                EditorUtility.DisplayDialog("Veilstrike", $"Could not load {DbPath}. Run Veilstrike > Create Chapter 1 Sample Content first.", "OK");
+                EditorUtility.DisplayDialog("Veilstrike", $"Could not load {DbPath}. Run Veilstrike > Create Mission Content first.", "OK");
                 return;
             }
 
@@ -75,6 +75,7 @@ namespace Veilstrike.EditorTools
             string m03 = BuildMission03(db);
             string m04 = BuildMission04(db);
             string m05 = BuildMission05(db);
+            string m06 = BuildMission06(db);
 
             EditorBuildSettings.scenes = new[]
             {
@@ -85,15 +86,16 @@ namespace Veilstrike.EditorTools
                 new EditorBuildSettingsScene(m03, true),
                 new EditorBuildSettingsScene(m04, true),
                 new EditorBuildSettingsScene(m05, true),
+                new EditorBuildSettingsScene(m06, true),
             };
             AssetDatabase.SaveAssets();
             EditorSceneManager.OpenScene(m01);
             UnityEditorInternal.InternalEditorUtility.RepaintAllViews();   // Game view would keep showing the old frame
 
             EditorUtility.DisplayDialog("Veilstrike",
-                "Scenes created: Boot, MainMenu, M01_RadarOutpost, M02_Bridge, M03_MountainBase, M04_RailYard, M05_BlackSite.\n\n" +
+                "Scenes created: Boot, MainMenu, M01_RadarOutpost, M02_Bridge, M03_MountainBase, M04_RailYard, M05_BlackSite, M06_Harbour.\n\n" +
                 "M01_RadarOutpost is open - press Play to test it directly. To test another mission, open Scenes/M02_Bridge or " +
-                "Scenes/M03_MountainBase / M04_RailYard / M05_BlackSite and press Play.\n" +
+                "Scenes/M03_MountainBase / M04_RailYard / M05_BlackSite / M06_Harbour and press Play.\n" +
                 "Controls in Editor: WASD move, mouse look, Left click fire, Right click aim, " +
                 "Shift sprint, Space jump, C crouch, R reload, Q switch weapon, V first/third person, Esc pause menu.\n\n" +
                 "To test the full flow, open Scenes/Boot and press Play.\n\n" +

@@ -8,12 +8,12 @@ using Veilstrike.Missions;
 
 namespace Veilstrike.EditorTools
 {
-    /// <summary>Menu: Veilstrike > Create Chapter 1 Sample Content. Creates mission chain + weapons.</summary>
+    /// <summary>Menu: Veilstrike > Create Mission Content. Creates the story mission chain (chapters 1-2) + weapons.</summary>
     public static class SampleContentCreator
     {
         const string Root = "Assets/_Project/Data";
 
-        [MenuItem("Veilstrike/Create Chapter 1 Sample Content")]
+        [MenuItem("Veilstrike/Create Mission Content (Chapters 1-2)")]
         public static void Create()
         {
             Directory.CreateDirectory($"{Root}/Missions");
@@ -24,17 +24,20 @@ namespace Veilstrike.EditorTools
             Weapon("wpn_rifle", "Assault Rifle", 28, 600, true, 30, 120, false, 2.4f, 3f, 0.5f, 40);
             Weapon("wpn_sniper", "Marksman Rifle", 95, 50, false, 5, 20, false, 3f, 6f, 0.05f, 15);
 
-            // Chapter 1 - OPERATION BLACK VEIL. Each mission's intel (codes, locations) is what the next one needs.
+            // Chapter 1 - OPERATION BLACK VEIL, chapter 2 - OPERATION GLASS TIDE. Each mission's intel (codes, locations)
+            // is what the next one needs; the chain runs straight on from chapter 1 into chapter 2.
             var story = Story();
             var db = Load<MissionDatabase>($"{Root}/MissionDatabase.asset");
             db.missions.Clear();
             MissionDefinition prev = null;
-            int i = 1;
+            int i = 1, order = 0, chapter = 0;
             foreach (var d in story)
             {
+                if (d.chapter != chapter) { chapter = d.chapter; order = 0; }
+                order++;
                 var m = Load<MissionDefinition>($"{Root}/Missions/Mission_{d.id}.asset");
-                m.missionId = d.id; m.chapter = 1; m.order = i; m.title = d.title; m.briefing = d.briefing; m.sceneName = d.scene;
-                m.operation = "OPERATION BLACK VEIL";
+                m.missionId = d.id; m.chapter = d.chapter; m.order = order; m.title = d.title; m.briefing = d.briefing; m.sceneName = d.scene;
+                m.operation = d.chapter == 1 ? "OPERATION BLACK VEIL" : "OPERATION GLASS TIDE";
                 m.location = d.location; m.localTime = d.time; m.openingRadio = d.opening; m.debrief = d.debrief;
                 m.intelGained = d.intel;
                 m.prerequisites = prev ? new List<MissionDefinition> { prev } : new List<MissionDefinition>();
@@ -59,12 +62,13 @@ namespace Veilstrike.EditorTools
             EditorUtility.SetDirty(db);
             AssetDatabase.SaveAssets();
             Selection.activeObject = db;
-            Debug.Log("[Veilstrike] Created 5 missions (each unlocks the next) + 4 weapons. Assign MissionDatabase to GameBootstrap.");
+            Debug.Log($"[Veilstrike] Created {story.Length} missions (each unlocks the next) + 4 weapons. Assign MissionDatabase to GameBootstrap.");
         }
 
         struct StoryMission
         {
             public string id, title, scene, location, time, briefing, opening, debrief;
+            public int chapter;
             public (string text, ObjectiveType type, int count, string radio)[] obj;
             public List<IntelEntry> intel;
         }
@@ -76,7 +80,15 @@ namespace Veilstrike.EditorTools
         /// The chapter's plot. A prototype warhead was stolen from a military depot by a private army, the Grey Hand.
         /// Radar logs -> convoy checkpoint code -> bridge terminal -> captured informant -> rail transport -> black site.
         /// </summary>
-        static StoryMission[] Story() => new[]
+        static StoryMission[] Story()
+        {
+            var all = new List<StoryMission>();
+            foreach (var m in ChapterOne()) { var c = m; c.chapter = 1; all.Add(c); }
+            foreach (var m in ChapterTwo()) { var c = m; c.chapter = 2; all.Add(c); }
+            return all.ToArray();
+        }
+
+        static StoryMission[] ChapterOne() => new[]
         {
             new StoryMission
             {
@@ -181,7 +193,8 @@ namespace Veilstrike.EditorTools
                 briefing = "Chapter finale. Breach the black site's perimeter control, take out the Grey Hand commander and " +
                            "recover the warhead before it disappears for good.",
                 opening = "Overwatch to Veil One. This is it. Everything we learned led here. Perimeter control first.",
-                debrief = "The warhead is secure and the Grey Hand has lost its commander. Operation Black Veil is complete.",
+                debrief = "The warhead is secure and the Grey Hand has lost its commander. Operation Black Veil is complete.\n\n" +
+                          "But the casing is light. Its guidance core is gone - and the commander's notebook names a harbour.",
                 obj = new[]
                 {
                     ("Breach the perimeter control", ObjectiveType.OperateSystem, 1, "Overwatch: Perimeter is down. Find the commander."),
@@ -189,7 +202,48 @@ namespace Veilstrike.EditorTools
                     ("Recover the warhead", ObjectiveType.CollectIntel, 1, "Overwatch: You have it. Get out of there."),
                     ("Extract", ObjectiveType.Extract, 1, ""),
                 },
-                intel = new List<IntelEntry>(),
+                intel = new List<IntelEntry>
+                {
+                    Intel("intel_crane_code", "Port Kelvane crane control", "From the commander's notebook: 'Kelvane - cranes - 4471'. " +
+                          "The guidance core left by sea.", "4471"),
+                },
+            },
+        };
+
+        /// <summary>
+        /// Chapter 2 - OPERATION GLASS TIDE. The warhead from chapter 1 was an empty shell: its guidance core was shipped out
+        /// through Port Kelvane by the Grey Hand's paymaster, known only as the Broker, to be sold. Planned chain:
+        /// m06 Dead Harbour (find and tag the core's containers) -> m07 Cold Storage -> m08 The Pilot -> m09 Glass Tower ->
+        /// m10 Last Light (finale). Missions are added here as their scenes are built.
+        /// </summary>
+        static StoryMission[] ChapterTwo() => new[]
+        {
+            new StoryMission
+            {
+                id = "m06", title = "Dead Harbour", scene = "M06_Harbour",
+                location = "Port Kelvane, container terminal", time = "01:30",
+                briefing = "The warhead we recovered was a shell - its guidance core is missing. The commander's notebook points to " +
+                           "Port Kelvane, where the Grey Hand's paymaster, the Broker, is loading a ship tonight: the MV Saltreach. " +
+                           "Steal the shipping manifest from the harbour office, tag the containers holding the core and stop the " +
+                           "loading at crane control before the ship sails. A boat waits at the west jetty.",
+                opening = "Overwatch to Veil One. Welcome to Chapter Two. The harbour office is just inside the gate, on your left. " +
+                          "The manifest will tell us which containers to tag.",
+                debrief = "The Saltreach sailed without its cargo, and our trackers are riding in the Broker's containers. " +
+                          "They're already moving inland. Operation Glass Tide has begun.",
+                obj = new[]
+                {
+                    ("Steal the manifest from the harbour office", ObjectiveType.CollectIntel, 1,
+                     "Overwatch: Three containers for the Saltreach - they're marked with red lights. Tag them."),
+                    ("Tag the three containers", ObjectiveType.CollectIntel, 3, "Overwatch: All three tagged. Now stop that crane."),
+                    ("Stop the loading at crane control", ObjectiveType.OperateSystem, 1,
+                     "Overwatch: Cranes are frozen. The ship's going nowhere tonight. Get to the boat."),
+                    ("Extract by boat from the west jetty", ObjectiveType.Extract, 1, ""),
+                },
+                intel = new List<IntelEntry>
+                {
+                    Intel("intel_core_route", "Guidance core route", "The tagged containers left Port Kelvane by road, heading for the " +
+                          "Halden dam."),
+                },
             },
         };
 
