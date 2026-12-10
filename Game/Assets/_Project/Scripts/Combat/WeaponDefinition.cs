@@ -2,6 +2,9 @@ using UnityEngine;
 
 namespace Veilstrike.Combat
 {
+    /// <summary>Weapon family: decides how the gun is described and which slot rules apply.</summary>
+    public enum WeaponClass { Pistol, SMG, AssaultRifle, Marksman, Sniper, Shotgun, LMG }
+
     [CreateAssetMenu(menuName = "Veilstrike/Weapon", fileName = "Weapon_")]
     public class WeaponDefinition : ScriptableObject
     {
@@ -9,6 +12,11 @@ namespace Veilstrike.Combat
         public string displayName = "New Weapon";
         public Sprite icon;
         public GameObject viewModelPrefab; // Meshy-generated gun model goes here
+
+        [Header("Info")]
+        public WeaponClass weaponClass = WeaponClass.AssaultRifle;
+        public string caliber = "5.56mm";
+        [TextArea] public string description;
 
         [Header("Shooting")]
         public float damage = 25f;
@@ -39,5 +47,12 @@ namespace Veilstrike.Combat
 
         public float SecondsBetweenShots => 60f / Mathf.Max(1f, fireRateRpm);
         public float EffectiveNoise => suppressed ? suppressedNoiseRadius : noiseRadius;
+
+        public string ClassName => weaponClass switch
+        {
+            WeaponClass.SMG => "Submachine gun", WeaponClass.AssaultRifle => "Assault rifle", WeaponClass.Marksman => "Marksman rifle",
+            WeaponClass.Sniper => "Sniper rifle", WeaponClass.Shotgun => "Shotgun", WeaponClass.LMG => "Light machine gun", _ => "Pistol",
+        };
+        public string FireMode => pelletsPerShot > 1 ? "PUMP" : automatic ? "AUTO" : fireRateRpm < 100 ? "BOLT" : "SINGLE";
     }
 }

@@ -588,12 +588,12 @@ namespace Veilstrike.EditorTools
             eyes.localPosition = new Vector3(0, 0.6f, 0.3f);
 
             var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            head.name = "Head (Hitbox x3)";
+            head.name = "Head (Hitbox x2)";
             head.transform.SetParent(g.transform, false);
             head.transform.localPosition = new Vector3(0, 0.78f, 0);
             head.transform.localScale = Vector3.one * 0.38f;
             head.GetComponent<Renderer>().sharedMaterial = mat;
-            head.AddComponent<Hitbox>().damageMultiplier = 3f;
+            head.AddComponent<Hitbox>().damageMultiplier = Hitbox.Head;
             MeshyArt.DressGuard(g, 1.85f, model);
 
             var route = new GameObject(name + "_Route").AddComponent<PatrolRoute>();

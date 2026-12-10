@@ -23,6 +23,7 @@ namespace Veilstrike.EditorTools
             Weapon("wpn_smg", "Compact SMG", 18, 800, true, 30, 120, false, 2.0f, 4f, 1.2f, 50);
             Weapon("wpn_rifle", "Assault Rifle", 28, 600, true, 30, 120, false, 2.4f, 3f, 0.5f, 40);
             Weapon("wpn_sniper", "Marksman Rifle", 95, 50, false, 5, 20, false, 3f, 6f, 0.05f, 15);
+            WeaponStats.ApplyAll();   // the real numbers (class, calibre, damage, fire rate) live in WeaponStats
 
             // Chapter 1 - OPERATION BLACK VEIL, chapter 2 - OPERATION GLASS TIDE. Each mission's intel (codes, locations)
             // is what the next one needs; the chain runs straight on from chapter 1 into chapter 2.

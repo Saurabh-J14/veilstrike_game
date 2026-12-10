@@ -126,6 +126,7 @@ namespace Veilstrike.Combat
                 return;
             }
             if (GameInput.ConsumeReload()) TryReload();
+            if (AutoSwitchIfDry()) return;
 
             if (!GameInput.FireHeld) triggerReleased = true;
             bool wantsFire = GameInput.FireHeld && (def.automatic || triggerReleased);
@@ -143,6 +144,26 @@ namespace Veilstrike.Combat
         }
 
         AudioSource fireSource;
+        float drySince = -1f;
+
+        /// <summary>Gun in hand is completely out (magazine and spares): after a beat, change to a gun that still has ammo.</summary>
+        bool AutoSwitchIfDry()
+        {
+            var s = slots[current];
+            if (s.mag > 0 || s.reserve > 0 || reloading) { drySince = -1f; return false; }
+            if (drySince < 0f) { drySince = Time.time; return false; }
+            if (Time.time - drySince < 0.35f) return false;
+            for (int k = 1; k < slots.Count; k++)
+            {
+                int i = (current + k) % slots.Count;
+                if (slots[i].mag + slots[i].reserve <= 0) continue;
+                drySince = -1f;
+                UI.HUD.ShowMessage($"OUT OF AMMO  -  SWITCHED TO {slots[i].def.displayName.ToUpperInvariant()}", 2.5f);
+                Select(i);
+                return true;
+            }
+            return false;
+        }
 
         void Fire(WeaponDefinition def)
         {
@@ -183,7 +204,8 @@ namespace Veilstrike.Combat
                     var dmg = hit.collider.GetComponent<IDamageable>() ?? hit.collider.GetComponentInParent<IDamageable>();
                     if (dmg != null && !hit.collider.transform.IsChildOf(transform))
                     {
-                        dmg.TakeDamage(def.damage, gameObject, hit.point);
+                        float zone = dmg is Hitbox ? 1f : Hitbox.BodyMultiplier(hit.collider, hit.point);   // legs / arms take less
+                        dmg.TakeDamage(def.damage * zone, gameObject, hit.point);
                         HitTarget?.Invoke(dmg);
                     }
                     if (dmg != null) CombatAudio.PlayAt(CombatAudio.Instance ? CombatAudio.Instance.hitFlesh : null, hit.point, 0.9f, 0.5f);

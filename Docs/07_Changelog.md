@@ -426,3 +426,25 @@ New scene **M05_BlackSite**. The build menu is now **Veilstrike → Build Starte
   - Hold the new **LOOK** button (`Icon_Look360`) and drag on it, or hold **Left Alt** and move the mouse.
   - The camera orbits all the way round the agent in third person (and turns the head in first person) without
     changing where the body is heading. Let go and it swings back.
+
+## Loadout bar, gun details, bag redesign, weapon balance
+
+- **Loadout bar (HUD, bottom centre)** replaces the top-right weapon cards, the old top-left health panel and the old ammo panel.
+  - There is one card per carried gun: a white silhouette, the name, the fire mode, and the magazine and spare round counts.
+  - The health bar sits under the cards. Lost health drains in red, and the bar pulses when you're low.
+  - The gun in hand gets a lit frame. Tap another card to switch to it. Tap the gun in hand to open its details.
+- **Gun details screen** (`UI/WeaponDetailsScreen.cs`):
+  - Shows a picture of the gun, its class, calibre and fire mode, the ammo, and a description.
+  - Stat bars: damage, fire rate, range, accuracy, stability, reload and magazine.
+  - Attachment slots: scope, muzzle, grip, magazine and stock. Each shows the part fitted from the factory, "Empty" or "N/A".
+- **Auto-switch:** when the gun in hand is completely out of ammo, you switch to the next gun that still has rounds, and a message says so.
+- **Bag screen redesign:**
+  - Left side: your carried guns (picture, calibre, ammo, attachment slots; tap one for details), then helmet, vest and bag.
+  - Right side: a backpack list showing items with counts, then spare rounds grouped by calibre. USE and DROP work on the selected item.
+- **Weapon balance** (`Editor/WeaponStats.cs`, one table): new fictional names, classes and calibres. Damage and fire rate are based on real weapon classes.
+  - The 7.62 rifle hits for 48; the 5.56 carbine hits for 41 and is steadier.
+  - The SMG fires at 900 RPM; the shotgun fires 9 pellets.
+  - New `WeaponClass` and `caliber` fields on WeaponDefinition.
+- **Hit locations:** head ×2 (was ×3), chest ×1, arms ×0.9, legs ×0.8.
+- **Guns:** more detail on all six models (rivets, sights, rings, bipod, shell saddle and more) and machined bevelled edges. The guns are now rendered lit for the bag and details screens, plus white silhouettes for the HUD.
+- **`Docs/09_Arsenal.md`:** a new balance sheet and level-by-level unlock plan for the guns, throwables, melee and attachments still to come.

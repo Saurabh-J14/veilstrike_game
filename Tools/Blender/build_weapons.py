@@ -40,6 +40,8 @@ def palette():
         glass=mat("Scope_Glass", (0.05, 0.12, 0.16), 0.05, 0.5),
         red=mat("Red_Dot", (1.0, 0.1, 0.05), 0.3, 0, emit=4.0),
         rubber=mat("Rubber", (0.03, 0.03, 0.03), 0.95),
+        shell=mat("Shell_Red", (0.55, 0.06, 0.04), 0.5),
+        brass=mat("Brass", (0.75, 0.55, 0.2), 0.3, 1.0),
     )
 
 
@@ -120,9 +122,27 @@ def world_uvs(o):
             uv.data[li].uv = (co.y, co.z) if ax == 0 else (co.x, co.z) if ax == 1 else (co.y, co.x)
 
 
+def soften(o):
+    """Machined look: a tiny bevel on every hard edge, with weighted normals so flat faces stay flat."""
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    bpy.ops.object.shade_smooth()
+    bev = o.modifiers.new("Bevel", "BEVEL")
+    bev.width = 0.0011
+    bev.segments = 2
+    bev.limit_method = "ANGLE"
+    bev.angle_limit = math.radians(35)
+    bev.harden_normals = True
+    bev.miter_outer = "MITER_ARC"
+    wn = o.modifiers.new("WeightedNormal", "WEIGHTED_NORMAL")
+    wn.keep_sharp = True
+    wn.weight = 100
+
+
 def finish(parts, name, muzzle_y, muzzle_z):
     gun = join(parts, name)
     world_uvs(gun)
+    soften(gun)
     e = bpy.data.objects.new("Muzzle", None)
     e.empty_display_size = 0.02
     bpy.context.collection.objects.link(e)
@@ -164,6 +184,18 @@ def build_rifle():
                   0.042, c["wood"]))
     p.append(prof("ButtPlate", [(0.55, 0.012), (0.565, 0.012), (0.565, -0.12), (0.55, -0.12)], 0.044, c["blued"]))
     p.append(box("SlingLoop", (0.006, 0.02, 0.025), (0.026, 0.42, -0.07), c["steel"]))
+    # rivets on the stamped receiver, trunnion block, handguard retainer, cleaning rod, mag catch, front sling swivel
+    for s_ in (-1, 1):
+        for y, z in ((-0.115, -0.012), (-0.095, -0.012), (-0.115, 0.022), (0.15, -0.012), (0.165, 0.02), (0.02, -0.022)):
+            p.append(cyl("Rivet", 0.0035, 0.004, (s_ * 0.0235, y, z), c["bright"], axis="X", verts=8))
+    p.append(box("Trunnion", (0.046, 0.03, 0.06), (0, -0.125, 0.008), c["blued"]))
+    p.append(box("HandguardRetainer", (0.054, 0.012, 0.05), (0, -0.362, 0.006), c["blued"]))
+    p.append(tube("CleaningRod", 0.003, -0.15, -0.53, -0.006, c["steel"], verts=8))
+    p.append(box("MagCatch", (0.034, 0.012, 0.016), (0, 0.0, -0.038), c["blued"]))
+    p.append(cyl("FrontSwivel", 0.008, 0.004, (0.0, -0.405, -0.022), c["steel"], axis="X", verts=10))
+    for k in range(3):
+        p.append(box("FingerGroove", (0.052, 0.04, 0.004), (0, -0.2 - k * 0.05, -0.012), c["wood2"]))
+    p.append(box("BrakeSlot", (0.03, 0.012, 0.004), (0, -0.605, 0.031), c["bright"]))
     return finish(p, "Rifle", -0.63, 0.018)
 
 
@@ -201,6 +233,18 @@ def build_carbine():
     p.append(prof("Optic", [(-0.04, 0.062), (0.04, 0.062), (0.035, 0.11), (-0.035, 0.11)], 0.034, c["poly"]))
     p.append(tube("OpticWindow", 0.016, -0.045, 0.045, 0.092, c["glass"], verts=16))
     p.append(box("Dot", (0.003, 0.003, 0.003), (0, -0.04, 0.092), c["red"]))
+    # charging handle, castle nut, mag release, bolt catch, dust cover, flip-up rear sight, flash-hider prongs, mag ribs
+    p.append(box("ChargingHandle", (0.05, 0.02, 0.01), (0, 0.18, 0.045), c["poly"]))
+    p.append(tube("CastleNut", 0.021, 0.17, 0.182, 0.025, c["blued"], verts=12))
+    p.append(cyl("MagRelease", 0.006, 0.006, (0.022, -0.01, -0.025), c["steel"], axis="X", verts=10))
+    p.append(box("BoltCatch", (0.004, 0.02, 0.014), (-0.021, -0.02, -0.02), c["steel"]))
+    p.append(box("DustCover", (0.003, 0.05, 0.018), (0.0215, 0.035, 0.025), c["blued"]))
+    p.append(prof("RearSight", [(0.13, 0.06), (0.16, 0.06), (0.158, 0.085), (0.135, 0.085)], 0.02, c["poly"]))
+    for k in range(4):
+        p.append(box("HiderSlot", (0.026, 0.02, 0.003), (0, -0.52, 0.02 + (k - 1.5) * 0.007), c["poly"]))
+    for k in range(4):
+        p.append(box("MagRib", (0.03, 0.004, 0.004), (0, -0.02 - k * 0.002, -0.1 - k * 0.022), c["poly"]))
+    p.append(box("TakedownPin", (0.042, 0.006, 0.006), (0, 0.15, -0.012), c["steel"]))
     return finish(p, "Carbine", -0.54, 0.02)
 
 
@@ -230,6 +274,14 @@ def build_smg():
     for s in (-1, 1):
         p.append(tube("StockRod", 0.006, 0.19, 0.36, 0.03, c["steel"], x=s * 0.02, verts=8))
     p.append(prof("ButtPad", [(0.35, 0.06), (0.375, 0.06), (0.375, -0.05), (0.35, -0.05)], 0.05, c["poly"]))
+    # magazine ribs, paddle release, sling loops, fire selector, ejection port
+    for k in range(5):
+        p.append(box("MagRib", (0.03, 0.004, 0.004), (0, -0.06 - k * 0.006 - (k * 0.02) ** 2, -0.05 - k * 0.025), c["steel"]))
+    p.append(box("PaddleRelease", (0.02, 0.025, 0.006), (0, -0.005, -0.028), c["steel"]))
+    for y in (-0.2, 0.18):
+        p.append(cyl("SlingLoop", 0.007, 0.004, (0.025, y, 0.03), c["steel"], axis="X", verts=10))
+    p.append(box("Selector", (0.004, 0.016, 0.01), (0.021, 0.11, -0.01), c["steel"]))
+    p.append(box("EjectionPort", (0.003, 0.04, 0.014), (0.0245, -0.03, 0.035), c["poly"]))
     return finish(p, "SMG", -0.345, 0.03)
 
 
@@ -253,6 +305,13 @@ def build_shotgun():
     p.append(prof("Stock", [(0.2, 0.045), (0.58, 0.015), (0.59, -0.125), (0.54, -0.125), (0.24, -0.06), (0.16, -0.09),
                             (0.12, -0.085), (0.13, -0.03)], 0.044, c["poly"]))
     p.append(prof("ButtPad", [(0.59, 0.015), (0.61, 0.015), (0.61, -0.125), (0.59, -0.125)], 0.046, c["rubber"]))
+    # side saddle with four spare shells, safety button, sling stud
+    p.append(box("SideSaddle", (0.006, 0.1, 0.05), (-0.026, 0.08, 0.008), c["poly"]))
+    for k in range(4):
+        p.append(cyl("Shell", 0.0095, 0.05, (-0.034, 0.045 + k * 0.024, 0.012), c["shell"], axis="Z", verts=10))
+        p.append(cyl("ShellBase", 0.0098, 0.012, (-0.034, 0.045 + k * 0.024, -0.016), c["brass"], axis="Z", verts=10))
+    p.append(cyl("Safety", 0.005, 0.05, (0, 0.11, -0.02), c["steel"], axis="X", verts=8))
+    p.append(cyl("SlingStud", 0.005, 0.01, (0, 0.5, -0.11), c["steel"], axis="Z", verts=8))
     return finish(p, "Shotgun", -0.68, 0.036)
 
 
@@ -285,6 +344,20 @@ def build_sniper():
     p.append(tube("Eyepiece", 0.021, 0.12, 0.18, 0.11, c["blued"], verts=16))
     p.append(cyl("TurretTop", 0.012, 0.025, (0, -0.02, 0.135), c["blued"], axis="Z", verts=10))
     p.append(cyl("TurretSide", 0.012, 0.025, (0.026, -0.02, 0.11), c["blued"], axis="X", verts=10))
+    # bolt knob, scope rings, lens caps, folded bipod, sling studs, fluted barrel
+    p.append(cyl("BoltKnob", 0.009, 0.012, (0.058, 0.1, 0.03), c["steel"], axis="X", verts=12))
+    for y in (-0.06, 0.06):
+        p.append(tube("ScopeRing", 0.019, y - 0.008, y + 0.008, 0.11, c["blued"], verts=16))
+    p.append(tube("FrontCap", 0.026, -0.203, -0.212, 0.11, c["rubber"], verts=16))
+    p.append(tube("RearCap", 0.022, 0.18, 0.19, 0.11, c["rubber"], verts=16))
+    for s_ in (-1, 1):
+        p.append(tube("BipodLeg", 0.004, -0.4, -0.22, -0.02, c["blued"], verts=8, x=s_ * 0.012))
+    p.append(box("BipodMount", (0.04, 0.03, 0.014), (0, -0.4, -0.014), c["blued"]))
+    for y in (-0.36, 0.5):
+        p.append(cyl("SlingStud", 0.005, 0.01, (0, y, -0.03 if y < 0 else -0.13), c["steel"], axis="Z", verts=8))
+    for k in range(6):
+        ang = k * math.pi / 3
+        p.append(box("Flute", (0.0025, 0.3, 0.0025), (math.cos(ang) * 0.0085, -0.6, 0.02 + math.sin(ang) * 0.0085), c["steel"]))
     return finish(p, "Sniper", -0.91, 0.02)
 
 
@@ -305,21 +378,50 @@ def build_pistol():
     p.append(tube("ThreadedBarrel", 0.007, -0.1, -0.115, 0.018, c["steel"]))
     p.append(tube("Suppressor", 0.017, -0.115, -0.29, 0.018, c["poly"], verts=16))
     p.append(tube("SuppressorCap", 0.015, -0.29, -0.297, 0.018, c["blued"], verts=16))
+    # magazine base plate, accessory rail, grip stippling, slide cut, take-down lever, suppressor grip rings
+    p.append(prof("MagBase", [(0.04, -0.128), (0.1, -0.118), (0.102, -0.132), (0.042, -0.142)], 0.032, c["blued"]))
+    for k in range(3):
+        p.append(box("RailSlot", (0.022, 0.006, 0.004), (0, -0.05 - k * 0.012, -0.024), c["poly2"]))
+    for k in range(5):
+        p.append(box("Stipple", (0.0315, 0.012, 0.012), (0, 0.05 + k * 0.006, -0.04 - k * 0.016), c["poly2"]))
+    p.append(box("SlideCut", (0.029, 0.04, 0.004), (0, -0.05, 0.034), c["poly"]))
+    p.append(box("TakedownLever", (0.003, 0.012, 0.006), (0.0145, -0.04, -0.006), c["steel"]))
+    for k in range(4):
+        p.append(tube("SuppRing", 0.0175, -0.15 - k * 0.03, -0.153 - k * 0.03, 0.018, c["blued"], verts=16))
     return finish(p, "Pistol", -0.297, 0.018)
 
 
 # ------------------------------------------------------------------ UI icons
-def render_icon(gun, path, size=(512, 200)):
+def render_icon(gun, path, sil_path=None, size=(512, 200)):
+    """Side view of the gun on a transparent background: a lit EEVEE render (bag / details screen), plus a flat white
+    silhouette of the same frame (the loadout bar on the HUD)."""
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_WORKBENCH"
-    scene.display.shading.light = "STUDIO"
-    scene.display.shading.color_type = "MATERIAL"
-    scene.display.shading.show_cavity = True
-    scene.display.shading.show_specular_highlight = True
+    scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
     scene.render.film_transparent = True
     scene.render.resolution_x, scene.render.resolution_y = size
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - Punchy" if "AgX - Punchy" in [i.identifier for i in scene.view_settings.bl_rna.properties["look"].enum_items] else "None"
+    world = scene.world or bpy.data.worlds.new("IconWorld")
+    scene.world = world
+    world.use_nodes = True
+    bgn = world.node_tree.nodes.get("Background")
+    if bgn:
+        bgn.inputs[0].default_value = (0.16, 0.17, 0.19, 1)   # soft grey surroundings for the metal to reflect
+        bgn.inputs[1].default_value = 1.0
+    lights = []
+    for name, loc, rot, energy, sz in (("Key", (-1.2, 0.4, 0.9), (math.radians(50), 0, math.radians(-110)), 22, 0.8),
+                                       ("Rim", (0.8, -0.6, 0.6), (math.radians(60), 0, math.radians(60)), 18, 0.6),
+                                       ("Fill", (-1.0, -0.8, -0.2), (math.radians(100), 0, math.radians(-60)), 5, 1.2)):
+        ld = bpy.data.lights.new(name, "AREA")
+        ld.energy = energy
+        ld.size = sz
+        lo = bpy.data.objects.new(name, ld)
+        lo.location = loc
+        lo.rotation_euler = rot
+        scene.collection.objects.link(lo)
+        lights.append(lo)
     cam = bpy.data.objects.new("IconCam", bpy.data.cameras.new("IconCam"))
     scene.collection.objects.link(cam)
     cam.data.type = "ORTHO"
@@ -333,7 +435,19 @@ def render_icon(gun, path, size=(512, 200)):
     scene.camera = cam
     scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
+    if sil_path:
+        img = bpy.data.images.load(path)
+        px = list(img.pixels)
+        for i in range(0, len(px), 4):
+            px[i] = px[i + 1] = px[i + 2] = 1.0
+        img.pixels = px
+        img.filepath_raw = sil_path
+        img.file_format = "PNG"
+        img.save()
+        bpy.data.images.remove(img)
     bpy.data.objects.remove(cam)
+    for lo in lights:
+        bpy.data.objects.remove(lo)
 
 
 if __name__ == "__main__":
@@ -342,4 +456,4 @@ if __name__ == "__main__":
         gun = builder()
         if ICONS:
             os.makedirs(ICONS, exist_ok=True)
-            render_icon(gun, os.path.join(ICONS, f"Weapon_{wid}.png"))
+            render_icon(gun, os.path.join(ICONS, f"Weapon_{wid}.png"), os.path.join(ICONS, f"WeaponSil_{wid}.png"))

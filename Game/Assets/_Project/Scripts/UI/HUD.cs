@@ -48,7 +48,7 @@ namespace Veilstrike.UI
             foreach (Transform child in instance.transform)
             {
                 if (child.name.StartsWith("Btn_") || child.name == "Joystick" || child.name == "TouchLookArea"
-                    || child.name == "Crosshair" || child.name == "Ammo" || child.name == "AmmoPanel" || child.name == "Minimap" || child.name == "WeaponBar")
+                    || child.name == "Crosshair" || child.name == "Minimap" || child.name == "WeaponBar")
                     child.gameObject.SetActive(visible);
             }
             if (TouchControlsHUD.Instance) TouchControlsHUD.Instance.SetVisible(visible);
@@ -78,6 +78,11 @@ namespace Veilstrike.UI
             if (healthBar && healthBar.fillRect) healthFill = healthBar.fillRect.GetComponent<Image>();
             BuildWeaponIcon();
             WeaponBar.Create(transform, weapons);
+            // the loadout bar (bottom centre) now carries health and ammo: retire the old top corner panels
+            if (healthBar && healthBar.transform.parent != transform) healthBar.transform.parent.gameObject.SetActive(false);
+            if (ammoText && ammoText.transform.parent != transform) ammoText.transform.parent.gameObject.SetActive(false);
+            var objectives = transform.Find("ObjectivesPanel") as RectTransform;
+            if (objectives) objectives.anchoredPosition += new Vector2(0, 150);
             RefreshAmmo();
         }
 

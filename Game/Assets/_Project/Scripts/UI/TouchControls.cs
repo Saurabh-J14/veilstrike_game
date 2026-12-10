@@ -36,7 +36,7 @@ namespace Veilstrike.UI
             new ControlDef { id = "reload", label = "RELOAD", icon = "Icon_Reload", action = TouchAction.Reload,       anchor = new Vector2(0.75f, 0.345f), size = 115 },
             new ControlDef { id = "crouch", label = "CROUCH", icon = "Icon_Crouch", action = TouchAction.Crouch,       anchor = new Vector2(0.84f, 0.47f), size = 115 },
             new ControlDef { id = "jump",   label = "JUMP",   icon = "Icon_Jump",   action = TouchAction.Jump,         anchor = new Vector2(0.94f, 0.47f), size = 115 },
-            new ControlDef { id = "switch", label = "SWITCH", icon = "Icon_Switch", action = TouchAction.SwitchWeapon, anchor = new Vector2(0.655f, 0.16f), size = 105 },
+            new ControlDef { id = "switch", label = "SWITCH", icon = "Icon_Switch", action = TouchAction.SwitchWeapon, anchor = new Vector2(0.655f, 0.3f), size = 105 },
             new ControlDef { id = "view",   label = "VIEW",   icon = "Icon_View",   action = TouchAction.ToggleView,   anchor = new Vector2(0.94f, 0.66f), size = 95 },
             new ControlDef { id = "holster", label = "HOLSTER", icon = "Icon_Holster", action = TouchAction.Holster,   anchor = new Vector2(0.84f, 0.66f), size = 95 },
             new ControlDef { id = "freelook", label = "LOOK", icon = "Icon_Look360", action = TouchAction.FreeLook,     anchor = new Vector2(0.62f, 0.62f), size = 105 },
