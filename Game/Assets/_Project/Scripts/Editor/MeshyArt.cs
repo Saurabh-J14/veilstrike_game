@@ -180,8 +180,10 @@ namespace Veilstrike.EditorTools
             ctrl.AddParameter("Speed", AnimatorControllerParameterType.Float);
             var hold = new AnimatorControllerParameter { name = "Hold", type = AnimatorControllerParameterType.Int, defaultInt = 1 };
             ctrl.AddParameter(hold);
+            ctrl.AddParameter("Crouch", AnimatorControllerParameterType.Bool);
             var sm = ctrl.layers[0].stateMachine;
             var states = new AnimatorState[3];
+            var crouchStates = new AnimatorState[3];
             foreach (var (index, suffix, name) in new[] { (0, "_Relaxed", "Holstered"), (1, "", "Rifle"), (2, "_Pistol", "Pistol") })
             {
                 var tree = new BlendTree { name = name, blendParameter = "Speed", blendType = BlendTreeType.Simple1D, useAutomaticThresholds = false };
@@ -200,15 +202,39 @@ namespace Veilstrike.EditorTools
                 var st = sm.AddState(name);
                 st.motion = tree;
                 states[index] = st;
+
+                // crouched: CrouchIdle / CrouchWalk at the player's crouch speed (1.8 m/s)
+                var ctree = new BlendTree { name = name + "Crouch", blendParameter = "Speed", blendType = BlendTreeType.Simple1D, useAutomaticThresholds = false };
+                AssetDatabase.AddObjectToAsset(ctree, ctrl);
+                ctree.hideFlags = HideFlags.HideInHierarchy;
+                var ckids = new System.Collections.Generic.List<ChildMotion>();
+                var ci = Get("CrouchIdle" + suffix) ?? Get("CrouchIdle");
+                var cw = Get("CrouchWalk" + suffix) ?? Get("CrouchWalk");
+                if (ci) ckids.Add(new ChildMotion { motion = ci, threshold = 0f, timeScale = 1f });
+                if (cw) ckids.Add(new ChildMotion { motion = cw, threshold = 1.8f, timeScale = 1.2f });
+                if (ckids.Count == 0) continue;
+                ctree.children = ckids.ToArray();
+                var cst = sm.AddState(name + " Crouched");
+                cst.motion = ctree;
+                crouchStates[index] = cst;
             }
             sm.defaultState = states[1];
             for (int i = 0; i < 3; i++)
             {
+                bool canCrouch = crouchStates[i] != null;
                 var t = sm.AddAnyStateTransition(states[i]);
                 t.AddCondition(AnimatorConditionMode.Equals, i, "Hold");
+                if (canCrouch) t.AddCondition(AnimatorConditionMode.IfNot, 0, "Crouch");
                 t.hasExitTime = false;
                 t.duration = 0.2f;
                 t.canTransitionToSelf = false;
+                if (!canCrouch) continue;
+                var c = sm.AddAnyStateTransition(crouchStates[i]);
+                c.AddCondition(AnimatorConditionMode.Equals, i, "Hold");
+                c.AddCondition(AnimatorConditionMode.If, 0, "Crouch");
+                c.hasExitTime = false;
+                c.duration = 0.25f;
+                c.canTransitionToSelf = false;
             }
             AssetDatabase.SaveAssets();
             return ctrl;

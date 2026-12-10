@@ -365,3 +365,9 @@ New scene **M05_BlackSite**. The build menu is now **Veilstrike → Build Starte
   - The gun models now carry metre-scale UVs, so the textures tile evenly along the barrel.
   - Applies to the first-person view, third-person hands and pickups alike.
 - Input: `GameInput.PressHolster`, `RequestSlot`. `PlayerWeapons.Holstered`, `SetHolstered`, `SelectSlot`, `WeaponChanged`.
+
+## Third-person crouch (branch `Saurabh`)
+- The agent body now **crouches in third person**. New `CrouchIdle` / `CrouchWalk` clips (knees forward, hips low,
+  back leaning in) exist for each grip: rifle, pistol and holstered.
+- `Agent.controller` adds a `Crouch` bool, fed by `PlayerBodyAnimator` from `PlayerController.IsCrouching`.
+  Crouch-walk is tuned to the 1.8 m/s crouch speed.

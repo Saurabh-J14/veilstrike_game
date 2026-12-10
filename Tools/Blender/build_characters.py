@@ -347,6 +347,28 @@ def run_pose(t):
     return p
 
 
+def crouch_base():
+    """Deep crouch: thighs forward, knees bent, hips low and back, back leaning in (arms come from hold())."""
+    return {"LeftUpperLeg": [("X", -72)], "LeftLowerLeg": [("X", 112)], "LeftFoot": [("X", -40)],
+            "RightUpperLeg": [("X", -58)], "RightLowerLeg": [("X", 100)], "RightFoot": [("X", -42)],
+            "Spine": [("X", 14)], "Chest": [("X", 8)], "Head": [("X", -14)]}
+
+
+def crouch_idle_pose(t):
+    breathe = math.sin(t * math.tau)
+    p = merge(hold(lean=2 + breathe, sway=breathe), crouch_base())
+    p["_hips_offset"] = (0, 0.12, -0.42 + breathe * 0.005)
+    return p
+
+
+def crouch_walk_pose(t):
+    bob = abs(math.cos(t * math.tau)) * 0.02
+    p = merge(hold(lean=4, sway=(math.sin(t * math.tau) * 14 if relaxed_arms() else math.sin(t * math.tau * 2) * 1.5)),
+              crouch_base(), legs(t, 20, 26, 10), {"Hips": [("Z", math.sin(t * math.tau) * 4)]})
+    p["_hips_offset"] = (0, 0.12, -0.42 + bob)
+    return p
+
+
 def death_pose(t):
     e = 1 - (1 - t) ** 2                       # ease out
     fall = min(1.0, t * 1.3)
@@ -422,10 +444,13 @@ def build_character(file_name, colours, civilian=False, armed=True, hold_sets=Fa
     if civilian:
         acts.append(make_action(arm, "Captive", 80, captive_pose))
     if hold_sets:
-        for mode, suffix in (("pistol", "_Pistol"), ("relaxed", "_Relaxed")):
+        for mode, suffix in (("rifle", ""), ("pistol", "_Pistol"), ("relaxed", "_Relaxed")):
             HOLD = mode
-            acts += [make_action(arm, "Idle" + suffix, 60, idle_pose), make_action(arm, "Walk" + suffix, 30, walk_pose),
-                     make_action(arm, "Run" + suffix, 20, run_pose)]
+            if mode != "rifle":
+                acts += [make_action(arm, "Idle" + suffix, 60, idle_pose), make_action(arm, "Walk" + suffix, 30, walk_pose),
+                         make_action(arm, "Run" + suffix, 20, run_pose)]
+            acts += [make_action(arm, "CrouchIdle" + suffix, 60, crouch_idle_pose),
+                     make_action(arm, "CrouchWalk" + suffix, 36, crouch_walk_pose)]
         HOLD = "rifle"
 
     if PREVIEW and not PREVIEW.startswith("--only-") and file_name in ("Guard", "Prisoner", "Commander", "Agent"):
@@ -466,7 +491,7 @@ def render_preview(arm, acts, out_png):
     frames = [("Idle", 1), ("Walk", 8), ("Run", 6), ("Death", 25)]
     if "Captive" in bpy.data.actions:
         frames.append(("Captive", 20))
-    for extra in ("Idle_Pistol", "Walk_Pistol", "Walk_Relaxed"):
+    for extra in ("Idle_Pistol", "Walk_Pistol", "Walk_Relaxed", "CrouchIdle", "CrouchWalk", "CrouchWalk_Pistol"):
         if extra in bpy.data.actions:
             frames.append((extra, 8))
     views = [("front", (0, -5, 0.95), (90, 0, 0)), ("side", (5, 0, 0.95), (90, 0, 90)),
