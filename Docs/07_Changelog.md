@@ -391,3 +391,18 @@ New scene **M05_BlackSite**. The build menu is now **Veilstrike → Build Starte
   - 15 guards, 3 yard cameras, two warehouses, the MV Saltreach moored along the quay, sea sound.
 - New models (`Tools/Blender/build_harbour.py` → `Meshy/Harbour/`): QuayCrane (ship-to-shore gantry crane),
   CargoShip (84 m feeder ship loaded with containers), Warehouse, Bollard.
+
+## Mission 7 "Cold Storage" (branch `Saurabh`)
+- **Mission 7 - Cold Storage** (`M07_Dam`, `StarterSceneBuilder.Mission07.cs`), Halden hydro dam at 05:40, in snow:
+  - A 26 m gorge splits the map, with the reservoir high on the west and the river far below on the east.
+  - The only crossing is the dam crest: 88 m long and 8 m wide, with parapets, lamps, two gate-hoist houses on piers
+    and penstocks down the stepped downstream face.
+  - obj_1: hack the dam alarm at the fenced switchyard (transformers, gantry). This kills the two searchlights and
+    three cameras watching the crest.
+  - obj_2: cross the dam.
+  - obj_3: open the cold store with code 5830 (new Mission 6 intel `intel_coldstore_code`), or hack it.
+  - obj_4: take the flight log inside (the core is already gone).
+  - obj_5: extract from the plant helipad.
+  - 14 guards, including a crest patrol. The north compound has a turbine hall, barracks and the cold-store bunker.
+  - Mission 7 gives intel `intel_pilot`, which leads to Mission 8 "The Pilot" at Varrow airfield.
+- New models (`Tools/Blender/build_dam.py` → `Meshy/Dam/`): Transformer, SwitchGantry, GateHoist, Penstock.

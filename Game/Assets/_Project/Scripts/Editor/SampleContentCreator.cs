@@ -243,6 +243,35 @@ namespace Veilstrike.EditorTools
                 {
                     Intel("intel_core_route", "Guidance core route", "The tagged containers left Port Kelvane by road, heading for the " +
                           "Halden dam."),
+                    Intel("intel_coldstore_code", "Halden cold store", "Consignee on the manifest: 'Halden hydro plant - cold store - door 5830'.", "5830"),
+                },
+            },
+            new StoryMission
+            {
+                id = "m07", title = "Cold Storage", scene = "M07_Dam",
+                location = "Halden hydro dam", time = "05:40",
+                briefing = "Our trackers stopped at the Halden hydro dam. The Broker's men run the plant on the north bank and keep the " +
+                           "guidance core in its cold store. The only way across the gorge is the dam itself, swept by searchlights " +
+                           "and cameras. Cut the alarm at the switchyard on the south bank, cross the dam, open the cold store with " +
+                           "the code from the manifest and recover the core. Extract from the plant's helipad.",
+                opening = "Overwatch to Veil One. Cold one this morning. The switchyard is west of the road, inside its own fence. " +
+                          "Kill the alarm there before you set foot on that dam.",
+                debrief = "The core was already gone. A contract pilot flew it out yesterday - and her flight log says she never " +
+                          "landed where she was paid to. The Broker has her. So that's where we go next.",
+                obj = new[]
+                {
+                    ("Cut the alarm at the switchyard", ObjectiveType.OperateSystem, 1,
+                     "Overwatch: The dam's searchlights and cameras are dead. Cross now."),
+                    ("Cross the dam", ObjectiveType.ReachLocation, 1, "Overwatch: You're across. The cold store is the bunker on the west side."),
+                    ("Open the cold store", ObjectiveType.OperateSystem, 1, "Overwatch: Door's open. Find the core."),
+                    ("Search the cold store", ObjectiveType.CollectIntel, 1,
+                     "Overwatch: Nothing here... it's gone. Take the flight log and get to the helipad."),
+                    ("Extract", ObjectiveType.Extract, 1, ""),
+                },
+                intel = new List<IntelEntry>
+                {
+                    Intel("intel_pilot", "The pilot", "Flight log: contract pilot Ilse Marr flew the core out of Halden. She diverted to " +
+                          "Varrow airfield and was taken there by the Broker's men."),
                 },
             },
         };
