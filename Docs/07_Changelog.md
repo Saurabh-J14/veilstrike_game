@@ -274,3 +274,177 @@ Run: `"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe" -b --factory
   there. URP shaders still ship through the materials that use them.
 - The APK builder clears `Library/PlayerDataCache` before building and retries once clean.
 - Access panel keyboard input uses the new Input System (Android builds switch input to new-only).
+
+## Mission 3 - The Informant (branch `Saurabh`)
+New scene **M03_MountainBase**. The build menu is now **Veilstrike → Build Starter Scenes (Boot, MainMenu, Missions 1-3)**.
+- **Hollow Peak at 02:15:** night, snow on the ground and falling around you, moonlight, sodium lamps, dark fog.
+  The terrain has a new snow mode (snow, patchy snow, dark rock, slush roads; pines only).
+- **The base:**
+  - A 64 x 62 m fenced compound. The main gate is a locked sliding gate (hack its panel), with a boom barrier and
+    booth outside.
+  - A **cut in the west fence**, hidden by bushes, is the quiet way in.
+  - Four watchtowers with **sweeping searchlights**. Stand in a beam for about a second and the base is alerted.
+  - Also inside: barracks, motor pool, command post, generator, water tower, and 10 guards (one patrols the clearing
+    outside the north gate).
+- **Cell block B:**
+  - A concrete building with a steel security door. Its keypad takes **2086**, the code from the Mission 2 terminal,
+    or you can hack it.
+  - Inside: a corridor with a guard, the guard office (medkits, ammo, helmet) and three barred cells.
+- **Kestrel** (new character, `build_characters.py` → `Prisoner.fbx`) wears plain clothes and has a bruised face. He kneels in his cell with his hands behind his back
+  (a new *Captive* clip).
+  - **[E] FREE KESTREL** frees him. He then follows you: he walks, runs to catch up, and waits when you stop.
+  - He has little health. If he dies, the mission fails.
+  - Extraction won't start until he's with you. When the helicopter lands he runs to the door and gets in with you.
+- Exit through the rear gate (release panel inside) to the helicopter landing zone in the clearing, marked by green landing
+  lights.
+- New props (`build_prison.py`): barred cell fronts and doors, bunks, searchlight heads, steel security door.
+- The OPERATE prompt now also works for other actions (`AccessTerminalUI.OfferAction`).
+
+## Mission 4 - Rail Yard (branch `Saurabh`)
+New scene **M04_RailYard**. The build menu is now **Veilstrike → Build Starter Scenes (Boot, MainMenu, Missions 1-4)**.
+- **Brannock rail yard at 19:30:** last light, a low orange sun and violet haze. Sodium lamps across the yard.
+- **The yard:**
+  - A fenced 120 x 56 m yard with four tracks. Parked wagons on three sidings give cover.
+  - The open road gate in the south has a boom barrier, a booth and two guards.
+  - In the east, the tracks leave through a wide gap in the fence toward a tunnel.
+  - Also inside: goods sheds, a yard office, containers, a water tower, and 11 guards (three of them on the target wagons).
+- **Yard cameras:** seven pole cameras pan with a faint red cone. If one holds on you for about a second it sounds
+  the alarm and tracks you.
+- **Signal box** (west side): its camera panel shuts every camera down. You have no code, so hack it (14 s).
+- **The train:** a locomotive and five wagons on the departure track. Plant trackers on **WAGON 07, 12 and 19** (yellow
+  number plates): **[E] PLANT TRACKER**, then stay close for 2.5 s. A red light blinks on each planted wagon.
+- **Countdown:** the train leaves in 20 minutes. A countdown sits at the top of the screen and Overwatch warns at
+  10, 5, 2 and 1 minutes.
+  - If it leaves first, the mission fails.
+  - With all three trackers planted, it sounds its horn and pulls out into the tunnel about 40 s later.
+- Extraction is a helicopter in the field south-east of the yard, past the tracks.
+- New props (`build_rail.py`): track, locomotive, box/tank/flat wagons, buffer stop, signal box, signal post,
+  camera pole and head.
+- New sound: `Train_Horn` (`make_sfx.py --only Train_Horn`).
+
+## Mission 5 - Black Site, chapter finale (branch `Saurabh`)
+New scene **M05_BlackSite**. The build menu is now **Veilstrike → Build Starter Scenes (Boot, MainMenu, Missions 1-5)**.
+- **Sorrow Valley at 04:00:** cold grey-blue before dawn, heavy valley fog, lamps across the site.
+- **Outer fence:**
+  - Two ways in: hack the locked south gate, or slip through the **landslide gap** in the east fence.
+  - Four corner towers have sweeping searchlights.
+- **Perimeter control** (a hut in the south-west corner, server racks inside): hack it (18 s). This opens the inner
+  blast gate and switches off the searchlights and the five cameras on the inner walls.
+- **Inner compound:** concrete walls, HQ, barracks, radar dish, generator, the Grey Hand's helipad and the vault.
+- **The commander** (new character `Commander.fbx`: black fatigues, maroon helmet) patrols with two bodyguards.
+  - He wears a plate carrier (180 HP), so aim for the head.
+  - The vault is keyed to him: kill him and the vault door rolls open.
+- **The warhead** sits on its transport cradle in the vault. Lift it and the **base sirens** go off: every guard comes
+  looking. This doesn't count as being detected.
+- Extraction: the helicopter lands on the Grey Hand's own helipad. The debrief shows **CHAPTER COMPLETE**.
+- New props (`build_blacksite.py`): warhead with cradle, vault door, server rack, radiation sign.
+- New sound: `Siren_Loop`.
+- Searchlights can now be wired to a control panel (`Searchlight.controlPanel`).
+- New scripts: `OpenOnDeath` (a death opens a gate) and `AlarmOnObjective` (an objective sets off the base alarm).
+
+## Weapons: carried-gun bar, holster, realistic gun surfaces, upright third-person body (branch `Saurabh`)
+- **Weapon bar** (top right, under the ammo counter): one card per carried gun, showing its picture, name and
+  magazine / spare rounds.
+  - The gun in hand is highlighted, and an empty magazine shows red.
+  - Tap a card, or press **1 / 2 / 3**, to switch.
+- **Holster / draw:** **H** on PC, or the new **HOLSTER** touch button (icon `Icon_Holster`).
+  - Holstered, you can't fire or aim and the crosshair hides. The ammo counter reads HOLSTERED and the cards dim.
+  - Fire, a weapon key or tapping a card draws the gun again. Picking up a gun also draws it.
+- **Third-person body:**
+  - `Agent.fbx` is now built **unarmed**. It holds the gun you actually carry: rifles in a two-hand rifle grip,
+    pistols in a two-hand pistol grip, empty hands when holstered (new Pistol / Relaxed clips).
+  - The muzzle flash comes from that gun.
+  - **Tilted walk fixed.** The agent used the guard's animator, whose walk speed is 1.6 m/s. At the player's
+    3.5 m/s it blended mostly into the 16°-forward-lean *run* clip.
+  - The agent now has its own controller (`Agent.controller`) tuned to the player's walk (3.5) and sprint (6) speeds,
+    with the clips sped up to match. The agent also leans half as much as a guard.
+- **Gun surfaces** (`make_gun_textures.py` → `Art/Textures/Guns`, applied by `Editor/GunSkins.cs` on import):
+  - Steel parts are brushed and milled with worn bright edges.
+  - Polymer is stippled satin, wood has oiled walnut grain, and grips get a rubber knurl.
+  - Each surface has albedo, normal and metallic/gloss maps.
+  - The gun models now carry metre-scale UVs, so the textures tile evenly along the barrel.
+  - Applies to the first-person view, third-person hands and pickups alike.
+- Input: `GameInput.PressHolster`, `RequestSlot`. `PlayerWeapons.Holstered`, `SetHolstered`, `SelectSlot`, `WeaponChanged`.
+
+## Third-person crouch (branch `Saurabh`)
+- The agent body now **crouches in third person**. New `CrouchIdle` / `CrouchWalk` clips (knees forward, hips low,
+  back leaning in) exist for each grip: rifle, pistol and holstered.
+- `Agent.controller` adds a `Crouch` bool, fed by `PlayerBodyAnimator` from `PlayerController.IsCrouching`.
+  Crouch-walk is tuned to the 1.8 m/s crouch speed.
+
+## Chapter 2 begins: Mission 6 "Dead Harbour" (branch `Saurabh`)
+- **Chapter 2 - OPERATION GLASS TIDE.** The warhead from Chapter 1 was an empty shell. Its guidance core went out by
+  sea through Port Kelvane, shipped by the Grey Hand's paymaster, the Broker.
+  - Planned chain: m06 Dead Harbour → m07 Cold Storage → m08 The Pilot → m09 Glass Tower → m10 Last Light (finale).
+  - Mission 5 now gives intel `intel_crane_code` (4471) and its debrief sets up Chapter 2.
+  - The story chain runs straight on: m06 unlocks after m05. The mission list shows it as Ch2.1.
+  - `SampleContentCreator` now supports several chapters (`StoryMission.chapter`, per-chapter order and operation name).
+    The menu is now **Veilstrike → Create Mission Content (Chapters 1-2)**.
+- **Mission 6 - Dead Harbour** (`M06_Harbour`, `StarterSceneBuilder.Mission06.cs`), Port Kelvane at 01:30, sea mist:
+  - Port gate on the road, or a cut section of the west fence (an SMG is stashed outside it).
+  - obj_1: the shipping manifest on the harbour-office desk, just inside the gate.
+  - obj_2: tag three containers (GTX-114, GTX-207, GTX-351, red beacons and yellow number plates) in a yard of
+    six container blocks stacked 1-3 high, in six colours.
+  - obj_3: crane control booth on the quay (code 4471, or hack it). This freezes the cranes and switches off the
+    four crane floodlights that sweep the yard.
+  - obj_4: extract by boat from the west jetty.
+  - 15 guards, 3 yard cameras, two warehouses, the MV Saltreach moored along the quay, sea sound.
+- New models (`Tools/Blender/build_harbour.py` → `Meshy/Harbour/`): QuayCrane (ship-to-shore gantry crane),
+  CargoShip (84 m feeder ship loaded with containers), Warehouse, Bollard.
+
+## Mission 7 "Cold Storage" (branch `Saurabh`)
+- **Mission 7 - Cold Storage** (`M07_Dam`, `StarterSceneBuilder.Mission07.cs`), Halden hydro dam at 05:40, in snow:
+  - A 26 m gorge splits the map, with the reservoir high on the west and the river far below on the east.
+  - The only crossing is the dam crest: 88 m long and 8 m wide, with parapets, lamps, two gate-hoist houses on piers
+    and penstocks down the stepped downstream face.
+  - obj_1: hack the dam alarm at the fenced switchyard (transformers, gantry). This kills the two searchlights and
+    three cameras watching the crest.
+  - obj_2: cross the dam.
+  - obj_3: open the cold store with code 5830 (new Mission 6 intel `intel_coldstore_code`), or hack it.
+  - obj_4: take the flight log inside (the core is already gone).
+  - obj_5: extract from the plant helipad.
+  - 14 guards, including a crest patrol. The north compound has a turbine hall, barracks and the cold-store bunker.
+  - Mission 7 gives intel `intel_pilot`, which leads to Mission 8 "The Pilot" at Varrow airfield.
+- New models (`Tools/Blender/build_dam.py` → `Meshy/Dam/`): Transformer, SwitchGantry, GateHoist, Penstock.
+
+## Fixes and controls after the Mission 7 play-test (branch `Saurabh`)
+- **Dam penstocks no longer float.** The downstream face is now a smooth concrete slope over the steps. The pipes lie
+  on it with anchor blocks underneath (the side saddles were removed from `Penstock.fbx`).
+- **Guards fight back properly** (`EnemyAI`):
+  - Shot or shot at: the guard whips round toward the shooter with the rifle up, even from behind. If the shooter
+    is behind cover he pauses to look, then moves in.
+  - In combat there is no vision cone, and sight range is ×1.5.
+  - Accuracy builds over about 2.5 s of steady aim. Hurried first shots miss more, and a sprinting target is harder
+    to hit.
+  - New defaults: accuracy 0.45, 7 damage per hit, attack range 30 m, view distance 28 m.
+- **Sprint lock (auto-run):**
+  - Touch: slide the move stick up onto the padlock that appears above it while sprinting, or tap the padlock.
+  - PC: press **Caps Lock**.
+  - You keep running forward and steer with the stick. Pulling back, aiming, crouching or tapping the padlock
+    stops it.
+- **360° free look:**
+  - Hold the new **LOOK** button (`Icon_Look360`) and drag on it, or hold **Left Alt** and move the mouse.
+  - The camera orbits all the way round the agent in third person (and turns the head in first person) without
+    changing where the body is heading. Let go and it swings back.
+
+## Loadout bar, gun details, bag redesign, weapon balance
+
+- **Loadout bar (HUD, bottom centre)** replaces the top-right weapon cards, the old top-left health panel and the old ammo panel.
+  - There is one card per carried gun: a white silhouette, the name, the fire mode, and the magazine and spare round counts.
+  - The health bar sits under the cards. Lost health drains in red, and the bar pulses when you're low.
+  - The gun in hand gets a lit frame. Tap another card to switch to it. Tap the gun in hand to open its details.
+- **Gun details screen** (`UI/WeaponDetailsScreen.cs`):
+  - Shows a picture of the gun, its class, calibre and fire mode, the ammo, and a description.
+  - Stat bars: damage, fire rate, range, accuracy, stability, reload and magazine.
+  - Attachment slots: scope, muzzle, grip, magazine and stock. Each shows the part fitted from the factory, "Empty" or "N/A".
+- **Auto-switch:** when the gun in hand is completely out of ammo, you switch to the next gun that still has rounds, and a message says so.
+- **Bag screen redesign:**
+  - Left side: your carried guns (picture, calibre, ammo, attachment slots; tap one for details), then helmet, vest and bag.
+  - Right side: a backpack list showing items with counts, then spare rounds grouped by calibre. USE and DROP work on the selected item.
+- **Weapon balance** (`Editor/WeaponStats.cs`, one table): new fictional names, classes and calibres. Damage and fire rate are based on real weapon classes.
+  - The 7.62 rifle hits for 48; the 5.56 carbine hits for 41 and is steadier.
+  - The SMG fires at 900 RPM; the shotgun fires 9 pellets.
+  - New `WeaponClass` and `caliber` fields on WeaponDefinition.
+- **Hit locations:** head ×2 (was ×3), chest ×1, arms ×0.9, legs ×0.8.
+- **Guns:** more detail on all six models (rivets, sights, rings, bipod, shell saddle and more) and machined bevelled edges. The guns are now rendered lit for the bag and details screens, plus white silhouettes for the HUD.
+- **`Docs/09_Arsenal.md`:** a new balance sheet and level-by-level unlock plan for the guns, throwables, melee and attachments still to come.

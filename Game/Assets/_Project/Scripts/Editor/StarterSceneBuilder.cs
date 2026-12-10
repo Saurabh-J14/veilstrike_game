@@ -37,7 +37,7 @@ namespace Veilstrike.EditorTools
         const string UiPrefabDir = "Assets/_Project/Prefabs/UI";
         const string DbPath = "Assets/_Project/Data/MissionDatabase.asset";
 
-        [MenuItem("Veilstrike/Build Starter Scenes (Boot, MainMenu, Missions 1-2)")]
+        [MenuItem("Veilstrike/Build Starter Scenes (Boot, MainMenu, Missions 1-7)")]
         public static void BuildAll()
         {
             if (EditorApplication.isPlaying)
@@ -59,11 +59,12 @@ namespace Veilstrike.EditorTools
             foreach (var dir in new[] { ScenesDir, MatDir, UiPrefabDir }) Directory.CreateDirectory(dir);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+            GunSkins.EnsureApplied();
             // Load AFTER the refresh: a refresh can re-import the asset and invalidate an earlier reference.
             var db = AssetDatabase.LoadAssetAtPath<MissionDatabase>(DbPath);
             if (!db)
             {
-                EditorUtility.DisplayDialog("Veilstrike", $"Could not load {DbPath}. Run Veilstrike > Create Chapter 1 Sample Content first.", "OK");
+                EditorUtility.DisplayDialog("Veilstrike", $"Could not load {DbPath}. Run Veilstrike > Create Mission Content first.", "OK");
                 return;
             }
 
@@ -71,6 +72,11 @@ namespace Veilstrike.EditorTools
             string menu = BuildMainMenu(db);
             string m01 = BuildMission01(db);
             string m02 = BuildMission02(db);
+            string m03 = BuildMission03(db);
+            string m04 = BuildMission04(db);
+            string m05 = BuildMission05(db);
+            string m06 = BuildMission06(db);
+            string m07 = BuildMission07(db);
 
             EditorBuildSettings.scenes = new[]
             {
@@ -78,14 +84,20 @@ namespace Veilstrike.EditorTools
                 new EditorBuildSettingsScene(menu, true),
                 new EditorBuildSettingsScene(m01, true),
                 new EditorBuildSettingsScene(m02, true),
+                new EditorBuildSettingsScene(m03, true),
+                new EditorBuildSettingsScene(m04, true),
+                new EditorBuildSettingsScene(m05, true),
+                new EditorBuildSettingsScene(m06, true),
+                new EditorBuildSettingsScene(m07, true),
             };
             AssetDatabase.SaveAssets();
             EditorSceneManager.OpenScene(m01);
             UnityEditorInternal.InternalEditorUtility.RepaintAllViews();   // Game view would keep showing the old frame
 
             EditorUtility.DisplayDialog("Veilstrike",
-                "Scenes created: Boot, MainMenu, M01_RadarOutpost, M02_Bridge.\n\n" +
-                "M01_RadarOutpost is open - press Play to test it directly. To test Silent Bridge, open Scenes/M02_Bridge and press Play.\n" +
+                "Scenes created: Boot, MainMenu, M01_RadarOutpost, M02_Bridge, M03_MountainBase, M04_RailYard, M05_BlackSite, M06_Harbour, M07_Dam.\n\n" +
+                "M01_RadarOutpost is open - press Play to test it directly. To test another mission, open Scenes/M02_Bridge or " +
+                "Scenes/M03_MountainBase / M04_RailYard / M05_BlackSite / M06_Harbour / M07_Dam and press Play.\n" +
                 "Controls in Editor: WASD move, mouse look, Left click fire, Right click aim, " +
                 "Shift sprint, Space jump, C crouch, R reload, Q switch weapon, V first/third person, Esc pause menu.\n\n" +
                 "To test the full flow, open Scenes/Boot and press Play.\n\n" +
@@ -550,7 +562,11 @@ namespace Veilstrike.EditorTools
 
         static WeaponDefinition guardRifle;
 
-        static void Guard(string name, Vector3 pos, Material mat, params Vector3[] waypoints)
+        static void Guard(string name, Vector3 pos, Material mat, params Vector3[] waypoints) =>
+            GuardAt(name, null, pos, mat, waypoints);
+
+        /// <summary>Guard capsule with AI, patrol route and a soldier model (<paramref name="model"/> = Characters/ file, null = Guard).</summary>
+        static GameObject GuardAt(string name, string model, Vector3 pos, Material mat, params Vector3[] waypoints)
         {
             var g = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             g.name = name;
@@ -572,13 +588,13 @@ namespace Veilstrike.EditorTools
             eyes.localPosition = new Vector3(0, 0.6f, 0.3f);
 
             var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            head.name = "Head (Hitbox x3)";
+            head.name = "Head (Hitbox x2)";
             head.transform.SetParent(g.transform, false);
             head.transform.localPosition = new Vector3(0, 0.78f, 0);
             head.transform.localScale = Vector3.one * 0.38f;
             head.GetComponent<Renderer>().sharedMaterial = mat;
-            head.AddComponent<Hitbox>().damageMultiplier = 3f;
-            MeshyArt.DressGuard(g);
+            head.AddComponent<Hitbox>().damageMultiplier = Hitbox.Head;
+            MeshyArt.DressGuard(g, 1.85f, model);
 
             var route = new GameObject(name + "_Route").AddComponent<PatrolRoute>();
             for (int i = 0; i < waypoints.Length; i++)
@@ -598,6 +614,7 @@ namespace Veilstrike.EditorTools
             if (muzzle) SetRef(ai, "muzzle", muzzle);
             var held = g.GetComponent<HeldRifle>();
             if (held && guardRifle) held.dropWeapon = guardRifle;   // dead guard's rifle can be picked up
+            return g;
         }
 
         /// <summary>Particle materials for ShotFX in Resources/FX (so the shader is included in builds).

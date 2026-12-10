@@ -4,9 +4,9 @@ using UnityEngine.UI;
 
 namespace Veilstrike.Controls
 {
-    public enum TouchAction { Fire, Aim, Crouch, Reload, Interact, SwitchWeapon, ToggleView, Jump }
+    public enum TouchAction { Fire, Aim, Crouch, Reload, Interact, SwitchWeapon, ToggleView, Jump, Holster, FreeLook, SprintLock }
 
-    /// <summary>On-screen button. Fire also lets you look while holding (drag on the button).</summary>
+    /// <summary>On-screen button. Fire and FreeLook also let you look while holding (drag on the button).</summary>
     public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler
     {
         [SerializeField] TouchAction action;
@@ -40,7 +40,10 @@ namespace Veilstrike.Controls
                 case TouchAction.Interact: GameInput.PressInteract(); break;
                 case TouchAction.SwitchWeapon: GameInput.PressSwitchWeapon(); break;
                 case TouchAction.ToggleView: GameInput.PressToggleView(); break;
+                case TouchAction.Holster: GameInput.PressHolster(); break;
                 case TouchAction.Jump: GameInput.PressJump(); break;
+                case TouchAction.FreeLook: GameInput.FreeLookHeld = true; break;
+                case TouchAction.SprintLock: GameInput.ToggleSprintLock(); break;
             }
         }
 
@@ -49,17 +52,18 @@ namespace Veilstrike.Controls
             held = false;
             if (action == TouchAction.Fire) GameInput.FireHeld = false;
             if (action == TouchAction.Aim && !AimIsToggle) GameInput.AimHeld = false;
+            if (action == TouchAction.FreeLook) GameInput.FreeLookHeld = false;
         }
 
         public void OnDrag(PointerEventData e)
         {
-            if (action == TouchAction.Fire) GameInput.AddLook(e.delta * dragLookSensitivity);
+            if (action == TouchAction.Fire || action == TouchAction.FreeLook) GameInput.AddLook(e.delta * dragLookSensitivity);
         }
 
         void Update()
         {
             // pressed look; AIM stays lit while aiming
-            bool lit = held || (action == TouchAction.Aim && GameInput.AimHeld);
+            bool lit = held || (action == TouchAction.Aim && GameInput.AimHeld) || (action == TouchAction.SprintLock && GameInput.SprintLocked);
             if (bg) bg.color = lit ? new Color(Mathf.Min(1, baseColor.r + 0.25f), Mathf.Min(1, baseColor.g + 0.25f),
                                                Mathf.Min(1, baseColor.b + 0.25f), Mathf.Min(1f, baseColor.a + 0.25f)) : baseColor;
             float s = Mathf.MoveTowards(transform.localScale.x, held ? 0.92f : 1f, Time.unscaledDeltaTime * 2f);

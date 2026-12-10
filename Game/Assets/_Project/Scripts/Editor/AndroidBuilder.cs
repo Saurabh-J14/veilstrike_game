@@ -10,7 +10,7 @@ namespace Veilstrike.EditorTools
 {
     /// <summary>
     /// Veilstrike > Build Android APK (test on phone)
-    /// Sets the Android player settings and builds D:\CovertStrike\Builds\Veilstrike.apk.
+    /// Sets the Android player settings and builds D:\VeilStrike\Builds\Veilstrike.apk.
     /// Signed with Unity's debug key: fine for testing on your own phone, NOT for the Play Store
     /// (that needs a release keystore + .aab, see Docs).
     /// </summary>

@@ -28,6 +28,7 @@ namespace Veilstrike.EditorTools
             public float riverHalfWidth; // 0 = no river
             public float riverZ;         // centre line (world Z)
             public float riverDepth;     // bed depth below ground level
+            public bool snow;            // winter: snow / packed snow / dark rock / trampled slush, pines only
         }
 
         /// <summary>Metres the terrain is sunk by so a river bed can go below y = 0 (ground stays at y = 0).</summary>
@@ -62,7 +63,13 @@ namespace Veilstrike.EditorTools
             data.SetHeights(0, 0, h);
 
             // ---- textures / layers
-            data.terrainLayers = new[]
+            data.terrainLayers = s.snow ? new[]
+            {
+                Layer("Snow", new Color(0.88f, 0.9f, 0.94f), new Color(0.76f, 0.79f, 0.85f), 6f, 0.25f, 11),
+                Layer("SnowPatchy", new Color(0.74f, 0.75f, 0.77f), new Color(0.45f, 0.45f, 0.42f), 7f, 0.7f, 12),
+                Layer("SnowRock", new Color(0.36f, 0.36f, 0.38f), new Color(0.2f, 0.2f, 0.22f), 10f, 0.8f, 13),
+                Layer("Slush", new Color(0.56f, 0.55f, 0.53f), new Color(0.38f, 0.36f, 0.33f), 5f, 0.6f, 14),
+            } : new[]
             {
                 Layer("Grass", new Color(0.33f, 0.42f, 0.2f), new Color(0.24f, 0.33f, 0.14f), 6f, 0.35f, 1),
                 Layer("DryGrass", new Color(0.55f, 0.5f, 0.3f), new Color(0.42f, 0.38f, 0.22f), 7f, 0.5f, 2),
@@ -244,7 +251,8 @@ namespace Veilstrike.EditorTools
                     float clump = Mathf.PerlinNoise(wx * 0.02f + ox, wz * 0.02f + oz);
                     if (clump < 0.45f || rnd.NextDouble() > (1f - ht / (s.height * 0.45f))) continue;
                     double pick = rnd.NextDouble();
-                    string kind = pick < 0.5 ? "BroadleafTree" : pick < 0.8 ? "PineTree" : "PineTree_B";
+                    string kind = s.snow ? (pick < 0.55 ? "PineTree" : "PineTree_B")
+                                : pick < 0.5 ? "BroadleafTree" : pick < 0.8 ? "PineTree" : "PineTree_B";
                     if (CampBuilder.Place(kind, root, pos, (float)rnd.NextDouble() * 360f, 0.9f + (float)rnd.NextDouble() * 0.7f,
                                           CampBuilder.Col.None)) trees++;
                 }

@@ -13,8 +13,9 @@ namespace Veilstrike.UI
     ///   - bag button (top right, shows "used / capacity"); Tab or I on PC
     ///   - helmet / vest / bag chips next to the health bar, coloured by level, with durability
     ///   - "APPLYING MEDKIT" progress while healing
-    ///   - the bag screen: equipment on the left (level, protection, durability, drop), bag slots on the
-    ///     right; tap an item, then USE or DROP
+    ///   - the bag screen: carried guns on the left (picture, calibre, ammo, attachment slots - tap one for its full
+    ///     details) with helmet / vest / bag under them; the backpack list on the right (items, then spare rounds by
+    ///     calibre); tap an item, then USE or DROP
     /// The game keeps running while the bag is open (like a real field check) - find cover first.
     /// </summary>
     [DefaultExecutionOrder(100)]   // after input scripts, so an open bag swallows movement / fire
@@ -34,7 +35,8 @@ namespace Veilstrike.UI
         TextMeshProUGUI healLabel;
 
         // bag screen
-        RectTransform gearList, grid;
+        RectTransform gearList, grid, weaponList;
+        PlayerWeapons weapons;
         TextMeshProUGUI bagTitle, detailName, detailText;
         Image capacityFill, detailIcon;
         Button useButton, dropButton;
@@ -91,13 +93,15 @@ namespace Veilstrike.UI
             // gear chips beside the health bar
             for (int i = 0; i < 3; i++)
             {
-                var chip = UIKit.Rect("Gear_" + (GearSlot)i, hudRoot, new Vector2(0, 1), new Vector2(510 + i * 74, -60), new Vector2(64, 64));
+                // just above the left end of the loadout bar (bottom centre)
+                var chip = UIKit.Rect("Gear_" + (GearSlot)i, hudRoot, new Vector2(0.5f, 0),
+                                      new Vector2(-WeaponBar.RowWidth / 2f + 26 + i * 60, WeaponBar.TopEdge + 36), new Vector2(54, 54));
                 UIKit.Panel(chip, new Color(0.03f, 0.05f, 0.07f, 0.55f), false);
-                var ic = UIKit.Rect("Icon", chip, new Vector2(0.5f, 0.5f), new Vector2(0, 4), new Vector2(38, 38));
+                var ic = UIKit.Rect("Icon", chip, new Vector2(0.5f, 0.5f), new Vector2(0, 4), new Vector2(32, 32));
                 chipIcons[i] = UIKit.Image(ic, Color.white, GearInfo.Icon((GearSlot)i));
                 chipLevels[i] = UIKit.Label(chip, "", 18, new Vector2(1, 1), new Vector2(-12, -12), new Vector2(30, 22),
                                             Color.white, TextAlignmentOptions.Right, FontStyles.Bold);
-                var bar = UIKit.Rect("Durability", chip, new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(48, 5));
+                var bar = UIKit.Rect("Durability", chip, new Vector2(0.5f, 0), new Vector2(0, 7), new Vector2(40, 4));
                 chipBars[i] = UIKit.ProgressBar(bar, Color.white);
             }
 
@@ -120,50 +124,52 @@ namespace Veilstrike.UI
         void BuildScreen(RectTransform root)
         {
             screen = UIKit.Stretch(UIKit.Rect("BagScreen", root));
-            var dim = UIKit.Image(screen, new Color(0, 0, 0, 0.55f), null, true);
+            var dim = UIKit.Image(screen, new Color(0, 0, 0, 0.6f), null, true);
             dim.gameObject.AddComponent<Button>().onClick.AddListener(Close);   // tap outside to close
 
-            var panel = UIKit.Rect("Panel", screen, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1500, 820));
-            UIKit.Panel(panel, new Color(0.06f, 0.08f, 0.1f, 0.96f));
-            UIKit.Label(panel, "EQUIPMENT", 30, new Vector2(0, 1), new Vector2(260, -50), new Vector2(440, 40), UIKit.Accent,
-                        TextAlignmentOptions.Left, FontStyles.Bold).characterSpacing = 6;
-            var close = UIKit.IconButton(panel, "Icon_Back", Close, 84, new Color(1, 1, 1, 0.08f));
+            var panel = UIKit.Rect("Panel", screen, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1640, 900));
+            UIKit.Panel(panel, new Color(0.06f, 0.08f, 0.1f, 0.97f));
+            var close = UIKit.IconButton(panel, "Icon_Back", Close, 80, new Color(1, 1, 1, 0.08f));
             var crt = (RectTransform)close.transform;
             crt.anchorMin = crt.anchorMax = new Vector2(1, 1);
-            crt.anchoredPosition = new Vector2(-60, -55);
+            crt.anchoredPosition = new Vector2(-56, -50);
 
-            gearList = UIKit.Rect("Gear", panel, new Vector2(0, 1), new Vector2(260, -420), new Vector2(460, 650));
-            UIKit.VList(gearList, 14);
+            // left: the guns you carry (tap one for its details), then helmet / vest / bag
+            UIKit.Label(panel, "WEAPONS", 28, new Vector2(0, 1), new Vector2(240, -48), new Vector2(400, 40), UIKit.Accent,
+                        TextAlignmentOptions.Left, FontStyles.Bold).characterSpacing = 6;
+            weaponList = UIKit.Rect("Weapons", panel, new Vector2(0, 1), new Vector2(420, -330), new Vector2(780, 510));
+            UIKit.VList(weaponList, 12);
+            UIKit.Label(panel, "GEAR", 24, new Vector2(0, 0), new Vector2(240, 230), new Vector2(400, 34), UIKit.Accent,
+                        TextAlignmentOptions.Left, FontStyles.Bold).characterSpacing = 6;
+            gearList = UIKit.Rect("Gear", panel, new Vector2(0, 0), new Vector2(420, 110), new Vector2(780, 190));
+            var gh = gearList.gameObject.AddComponent<HorizontalLayoutGroup>();
+            gh.spacing = 12;
+            gh.childControlWidth = gh.childControlHeight = true;
+            gh.childForceExpandWidth = gh.childForceExpandHeight = true;
 
-            // bag side
-            bagTitle = UIKit.Label(panel, "", 30, new Vector2(0, 1), new Vector2(960, -50), new Vector2(860, 40), UIKit.Accent,
+            // right: backpack list
+            bagTitle = UIKit.Label(panel, "", 28, new Vector2(0, 1), new Vector2(1240, -48), new Vector2(720, 40), UIKit.Accent,
                                    TextAlignmentOptions.Left, FontStyles.Bold);
-            bagTitle.characterSpacing = 6;
-            var cap = UIKit.Rect("Capacity", panel, new Vector2(0, 1), new Vector2(960, -86), new Vector2(860, 8));
+            bagTitle.characterSpacing = 4;
+            var cap = UIKit.Rect("Capacity", panel, new Vector2(0, 1), new Vector2(1210, -82), new Vector2(660, 8));
             capacityFill = UIKit.ProgressBar(cap, UIKit.Accent);
+            grid = UIKit.Rect("Backpack", panel, new Vector2(0, 1), new Vector2(1210, -380), new Vector2(660, 560));
+            UIKit.VList(grid, 8);
 
-            grid = UIKit.Rect("Slots", panel, new Vector2(0, 1), new Vector2(960, -310), new Vector2(860, 420));
-            var g = grid.gameObject.AddComponent<GridLayoutGroup>();
-            g.cellSize = new Vector2(124, 124);
-            g.spacing = new Vector2(10, 10);
-            g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            g.constraintCount = 6;
-            g.childAlignment = TextAnchor.UpperLeft;
-
-            // selected item details
-            var detail = UIKit.Rect("Detail", panel, new Vector2(0, 0), new Vector2(960, 115), new Vector2(860, 170));
+            // selected item: description + USE / DROP
+            var detail = UIKit.Rect("Detail", panel, new Vector2(0, 0), new Vector2(1210, 95), new Vector2(660, 150));
             UIKit.Panel(detail, new Color(1, 1, 1, 0.05f), false);
-            var di = UIKit.Rect("Icon", detail, new Vector2(0, 0.5f), new Vector2(80, 0), new Vector2(96, 96));
+            var di = UIKit.Rect("Icon", detail, new Vector2(0, 0.5f), new Vector2(62, 0), new Vector2(80, 80));
             detailIcon = UIKit.Image(di, Color.white, "Icon_Bag");
-            detailName = UIKit.Label(detail, "", 30, new Vector2(0, 1), new Vector2(330, -40), new Vector2(330, 40), UIKit.Text,
+            detailName = UIKit.Label(detail, "", 25, new Vector2(0, 1), new Vector2(255, -32), new Vector2(240, 34), UIKit.Text,
                                      TextAlignmentOptions.Left, FontStyles.Bold);
-            detailText = UIKit.Label(detail, "", 22, new Vector2(0, 0), new Vector2(330, 60), new Vector2(330, 80), UIKit.TextDim);
+            detailText = UIKit.Label(detail, "", 18, new Vector2(0, 0), new Vector2(255, 50), new Vector2(240, 80), UIKit.TextDim);
             useButton = UIKit.Button(detail, "USE", () => { if (selected != null && inv.Use(selected.Value)) Close(); },
-                                     UIKit.Style.Primary, "Icon_Use", 28);
-            Place(useButton, new Vector2(1, 0.5f), new Vector2(-250, 0), new Vector2(170, 96));
+                                     UIKit.Style.Primary, "Icon_Use", 24);
+            Place(useButton, new Vector2(1, 0.5f), new Vector2(-215, 0), new Vector2(140, 84));
             dropButton = UIKit.Button(detail, "DROP", () => { if (selected != null) inv.Drop(selected.Value); },
-                                      UIKit.Style.Ghost, "Icon_Drop", 28);
-            Place(dropButton, new Vector2(1, 0.5f), new Vector2(-85, 0), new Vector2(150, 96));
+                                      UIKit.Style.Ghost, "Icon_Drop", 24);
+            Place(dropButton, new Vector2(1, 0.5f), new Vector2(-75, 0), new Vector2(124, 84));
 
             screen.gameObject.SetActive(false);
         }
@@ -244,20 +250,35 @@ namespace Veilstrike.UI
 
         void RefreshScreen()
         {
-            foreach (Transform c in gearList) Destroy(c.gameObject);
-            for (int i = 0; i < 3; i++) GearRow((GearSlot)i);
+            if (!weapons) weapons = inv.GetComponent<PlayerWeapons>();
+            foreach (Transform c in weaponList) Destroy(c.gameObject);
+            int n = weapons ? weapons.WeaponCount : 0;
+            for (int i = 0; i < n; i++) WeaponRow(i);
+            if (n == 0) UIKit.Label(weaponList, "No weapons", 24, UIKit.TextDim);
 
-            bagTitle.text = $"BAG  <color=#FFFFFF>{inv.Used}</color><color=#9AA6B0> / {inv.Capacity}</color>" +
-                            (inv.Level(GearSlot.Bag) == 0 ? "  <size=70%><color=#9AA6B0>(POCKETS ONLY - FIND A BAG)</color></size>" : "");
+            foreach (Transform c in gearList) Destroy(c.gameObject);
+            for (int i = 0; i < 3; i++) GearTile((GearSlot)i);
+
+            bagTitle.text = $"BACKPACK  <color=#FFFFFF>{inv.Used}</color><color=#9AA6B0> / {inv.Capacity}</color>" +
+                            (inv.Level(GearSlot.Bag) == 0 ? "  <size=65%><color=#9AA6B0>(POCKETS - FIND A BAG)</color></size>" : "");
             capacityFill.fillAmount = inv.Capacity > 0 ? (float)inv.Used / inv.Capacity : 0f;
 
             foreach (Transform c in grid) Destroy(c.gameObject);
             var stacks = new List<PlayerInventory.Stack>(inv.Items);
             if (selected != null && inv.Count(selected.Value) == 0) selected = null;
             if (selected == null && stacks.Count > 0) selected = stacks[0].type;
-            int cells = 0;
-            foreach (var s in stacks) { ItemCell(s); cells++; }
-            for (int e = 0; e < inv.FreeSlots && cells < 18; e++, cells++) EmptyCell();
+            foreach (var s in stacks) ItemRow(s);
+            // spare rounds for each carried gun, grouped by calibre (they don't take bag slots)
+            var ammo = new Dictionary<string, (int count, string guns)>();
+            for (int i = 0; i < n; i++)
+            {
+                weapons.GetSlot(i, out var def, out _, out int reserve, out _);
+                string cal = string.IsNullOrEmpty(def.caliber) ? def.displayName : def.caliber;
+                ammo.TryGetValue(cal, out var a);
+                ammo[cal] = (a.count + reserve, string.IsNullOrEmpty(a.guns) ? def.displayName : a.guns + ", " + def.displayName);
+            }
+            foreach (var kv in ammo) AmmoRow(kv.Key, kv.Value.count, kv.Value.guns);
+            if (stacks.Count == 0 && ammo.Count == 0) UIKit.Label(grid, "Empty", 24, UIKit.TextDim);
 
             bool has = selected != null;
             detailIcon.gameObject.SetActive(has);
@@ -275,32 +296,56 @@ namespace Veilstrike.UI
             }
             else
             {
-                detailName.text = "BAG IS EMPTY";
-                detailText.text = "Medkits and bandages you find go here. A bigger bag carries more.";
+                detailName.text = "NOTHING TO USE";
+                detailText.text = "Medkits and bandages you pick up go in the backpack.";
             }
         }
 
-        void GearRow(GearSlot slot)
+        /// <summary>One carried gun: picture, name, calibre, ammo and its attachment slots. Tap for the full details.</summary>
+        void WeaponRow(int slot)
+        {
+            weapons.GetSlot(slot, out var def, out int mag, out int reserve, out bool sel);
+            var row = UIKit.Rect("Weapon_" + slot, weaponList);
+            UIKit.Layout(row, 160);
+            var bg = UIKit.Panel(row, sel ? new Color(UIKit.Accent.r, UIKit.Accent.g, UIKit.Accent.b, 0.14f) : new Color(1, 1, 1, 0.05f));
+            var b = row.gameObject.AddComponent<Button>();
+            b.targetGraphic = bg;
+            b.onClick.AddListener(() => WeaponDetailsScreen.Open(weapons, slot));
+            row.gameObject.AddComponent<PressScale>();
+            UIKit.Label(row, def.displayName.ToUpperInvariant() + (sel ? "  <size=70%><color=#5BCB73>EQUIPPED</color></size>" : ""), 22,
+                        new Vector2(0, 1), new Vector2(200, -22), new Vector2(380, 30), sel ? UIKit.Accent : UIKit.Text,
+                        TextAlignmentOptions.Left, FontStyles.Bold);
+            UIKit.Label(row, $"{def.caliber}   <color=#FFFFFF>{mag}</color>/{reserve}", 20, new Vector2(1, 1), new Vector2(-110, -22),
+                        new Vector2(200, 30), UIKit.TextDim, TextAlignmentOptions.Right, FontStyles.Bold);
+            var pic = UIKit.Rect("Picture", row, new Vector2(0, 0.5f), new Vector2(170, -12), new Vector2(300, 110));
+            var img = UIKit.Image(pic, Color.white, "Weapon_" + def.weaponId);
+            img.preserveAspect = true;
+            var slots = AttachmentInfo.For(def);
+            for (int i = 0; i < slots.Length; i++)
+            {
+                var (name, fitted) = slots[i];
+                var tile = UIKit.Rect(name, row, new Vector2(0, 0), new Vector2(375 + i * 82, 55), new Vector2(76, 70));
+                bool on = fitted != null && fitted != "-";
+                UIKit.Panel(tile, on ? new Color(UIKit.Accent.r, UIKit.Accent.g, UIKit.Accent.b, 0.22f) : new Color(1, 1, 1, fitted == "-" ? 0.02f : 0.06f), false);
+                UIKit.Label(tile, fitted == "-" ? "" : name, 13, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(72, 60),
+                            on ? UIKit.Text : new Color(1, 1, 1, 0.35f), TextAlignmentOptions.Center, FontStyles.Bold);
+            }
+        }
+
+        void GearTile(GearSlot slot)
         {
             int lv = inv.Level(slot);
             var col = GearInfo.LevelColor(lv);
-            var row = UIKit.Rect("Row_" + slot, gearList);
-            UIKit.Layout(row, 200);
-            UIKit.Panel(row, new Color(1, 1, 1, 0.05f), false);
-            var tile = UIKit.Rect("Tile", row, new Vector2(0, 0.5f), new Vector2(85, 0), new Vector2(130, 130));
-            UIKit.Panel(tile, lv > 0 ? new Color(col.r, col.g, col.b, 0.18f) : new Color(1, 1, 1, 0.04f), false);
-            var ic = UIKit.Rect("Icon", tile, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(84, 84));
+            var tile = UIKit.Rect("Gear_" + slot, gearList);
+            UIKit.Panel(tile, lv > 0 ? new Color(col.r, col.g, col.b, 0.14f) : new Color(1, 1, 1, 0.04f), false);
+            var ic = UIKit.Rect("Icon", tile, new Vector2(0, 0.5f), new Vector2(60, 8), new Vector2(72, 72));
             UIKit.Image(ic, lv > 0 ? col : new Color(1, 1, 1, 0.2f), GearInfo.Icon(slot));
-
-            string title = lv > 0 ? $"{GearInfo.Name(slot).ToUpper()}  <color=#{ColorUtility.ToHtmlStringRGB(col)}>LV.{lv} {GearInfo.LevelName(lv).ToUpper()}</color>"
-                                  : $"<color=#9AA6B0>NO {GearInfo.Name(slot).ToUpper()}</color>";
-            UIKit.Label(row, title, 26, new Vector2(0, 1), new Vector2(330, -38), new Vector2(240, 36), UIKit.Text,
-                        TextAlignmentOptions.Left, FontStyles.Bold);
-            string desc = lv > 0 ? GearInfo.Describe(slot, lv) : slot == GearSlot.Bag ? "Find a bag to carry more items." : "Find one to take less damage.";
-            UIKit.Label(row, desc, 20, new Vector2(0, 1), new Vector2(330, -95), new Vector2(240, 64), UIKit.TextDim);
+            UIKit.Label(tile, lv > 0 ? $"{GearInfo.Name(slot).ToUpper()}\n<color=#{ColorUtility.ToHtmlStringRGB(col)}>LV.{lv} {GearInfo.LevelName(lv).ToUpper()}</color>"
+                                     : $"<color=#9AA6B0>NO {GearInfo.Name(slot).ToUpper()}</color>",
+                        19, new Vector2(0, 1), new Vector2(180, -50), new Vector2(130, 60), UIKit.Text, TextAlignmentOptions.Left, FontStyles.Bold);
             if (lv > 0 && slot != GearSlot.Bag)
             {
-                var bar = UIKit.Rect("Durability", row, new Vector2(0, 0), new Vector2(330, 34), new Vector2(240, 10));
+                var bar = UIKit.Rect("Durability", tile, new Vector2(0.5f, 0), new Vector2(0, 22), new Vector2(200, 8));
                 var f = UIKit.ProgressBar(bar, col);
                 float d = inv.Durability01(slot);
                 f.fillAmount = d;
@@ -308,33 +353,51 @@ namespace Veilstrike.UI
             }
             if (lv > 0)
             {
-                var drop = UIKit.IconButton(row, "Icon_Drop", () => inv.DropGear(slot), 64, new Color(1, 1, 1, 0.08f));
+                var drop = UIKit.IconButton(tile, "Icon_Drop", () => inv.DropGear(slot), 48, new Color(1, 1, 1, 0.08f));
                 var drt = (RectTransform)drop.transform;
-                drt.anchorMin = drt.anchorMax = new Vector2(1, 0);
-                drt.anchoredPosition = new Vector2(-44, 44);
+                drt.anchorMin = drt.anchorMax = new Vector2(1, 1);
+                drt.anchoredPosition = new Vector2(-30, -30);
             }
         }
 
-        void ItemCell(PlayerInventory.Stack s)
+        void ItemRow(PlayerInventory.Stack s)
         {
-            var cell = UIKit.Rect("Item_" + s.type, grid);
+            var row = UIKit.Rect("Item_" + s.type, grid);
+            UIKit.Layout(row, 92);
             bool sel = selected == s.type;
-            var bg = UIKit.Panel(cell, sel ? new Color(UIKit.Accent.r, UIKit.Accent.g, UIKit.Accent.b, 0.3f) : new Color(1, 1, 1, 0.08f));
-            var b = cell.gameObject.AddComponent<Button>();
+            var bg = UIKit.Panel(row, sel ? new Color(UIKit.Accent.r, UIKit.Accent.g, UIKit.Accent.b, 0.28f) : new Color(1, 1, 1, 0.07f));
+            var b = row.gameObject.AddComponent<Button>();
             b.targetGraphic = bg;
             var type = s.type;
             b.onClick.AddListener(() => { selected = type; RefreshScreen(); });
-            cell.gameObject.AddComponent<PressScale>();
-            var ic = UIKit.Rect("Icon", cell, new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(66, 66));
-            UIKit.Image(ic, s.type == ItemType.Medkit ? new Color(1f, 0.45f, 0.4f) : UIKit.Text, ItemInfo.Icon(s.type));
-            UIKit.Label(cell, $"x{s.count}", 22, new Vector2(1, 0), new Vector2(-30, 20), new Vector2(60, 28), UIKit.Text,
+            row.gameObject.AddComponent<PressScale>();
+            var tile = UIKit.Rect("Tile", row, new Vector2(0, 0.5f), new Vector2(50, 0), new Vector2(80, 80));
+            UIKit.Panel(tile, new Color(1, 1, 1, 0.85f), false);
+            var ic = UIKit.Rect("Icon", tile, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(58, 58));
+            UIKit.Image(ic, s.type == ItemType.Medkit ? new Color(0.8f, 0.15f, 0.12f) : new Color(0.2f, 0.25f, 0.3f), ItemInfo.Icon(s.type));
+            UIKit.Label(row, ItemInfo.Name(s.type), 24, new Vector2(0, 0.5f), new Vector2(260, 12), new Vector2(300, 32), UIKit.Text,
+                        TextAlignmentOptions.Left, FontStyles.Bold);
+            UIKit.Label(row, $"Restores {ItemInfo.Heal(s.type):0} health - {ItemInfo.UseTime(s.type):0} s", 17, new Vector2(0, 0.5f),
+                        new Vector2(260, -18), new Vector2(300, 24), UIKit.TextDim, TextAlignmentOptions.Left);
+            UIKit.Label(row, s.count.ToString(), 30, new Vector2(1, 0.5f), new Vector2(-40, 0), new Vector2(60, 40), UIKit.Text,
                         TextAlignmentOptions.Right, FontStyles.Bold);
         }
 
-        void EmptyCell()
+        void AmmoRow(string caliber, int count, string guns)
         {
-            var cell = UIKit.Rect("Empty", grid);
-            UIKit.Panel(cell, new Color(1, 1, 1, 0.025f), false);
+            var row = UIKit.Rect("Ammo_" + caliber, grid);
+            UIKit.Layout(row, 92);
+            UIKit.Panel(row, new Color(1, 1, 1, 0.04f), false);
+            var tile = UIKit.Rect("Tile", row, new Vector2(0, 0.5f), new Vector2(50, 0), new Vector2(80, 80));
+            UIKit.Panel(tile, new Color(0.85f, 0.65f, 0.25f, 0.2f), false);
+            var ic = UIKit.Rect("Icon", tile, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(54, 54));
+            UIKit.Image(ic, UIKit.Accent, "Icon_Ammo");
+            UIKit.Label(row, $"{caliber} rounds", 24, new Vector2(0, 0.5f), new Vector2(260, 12), new Vector2(300, 32), UIKit.Text,
+                        TextAlignmentOptions.Left, FontStyles.Bold);
+            UIKit.Label(row, "For " + guns, 17, new Vector2(0, 0.5f), new Vector2(260, -18), new Vector2(300, 24), UIKit.TextDim,
+                        TextAlignmentOptions.Left);
+            UIKit.Label(row, count.ToString(), 30, new Vector2(1, 0.5f), new Vector2(-40, 0), new Vector2(80, 40), UIKit.Text,
+                        TextAlignmentOptions.Right, FontStyles.Bold);
         }
     }
 }

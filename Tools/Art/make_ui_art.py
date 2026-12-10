@@ -1,7 +1,7 @@
 """
 Veilstrike - logo, app icon, button icons and UI shapes, drawn in code (signed-distance shapes).
 
-    python make_ui_art.py <unity_assets_project_dir>      e.g. D:/CovertStrike/Game/Assets/_Project
+    python make_ui_art.py <unity_assets_project_dir>      e.g. D:/VeilStrike/Game/Assets/_Project
 
 Writes:
   Art/Branding/AppIcon.png              1024  full icon (Play Store / legacy launcher)
@@ -203,6 +203,12 @@ def icon(n, name):
     elif name == "Switch":    # two opposing arrows
         d = union(segment(x, y, -0.6, 0.25, 0.45, 0.25, t), polygon(x, y, [(0.35, 0.47), (0.72, 0.25), (0.35, 0.03)]),
                   segment(x, y, 0.6, -0.25, -0.45, -0.25, t), polygon(x, y, [(-0.35, -0.03), (-0.72, -0.25), (-0.35, -0.47)]))
+    elif name == "Holster":   # pistol grip sliding down into a holster pocket
+        pocket = polygon(x, y, [(-0.42, 0.1), (0.42, 0.1), (0.3, -0.78), (-0.18, -0.78)])
+        grip = polygon(x, y, [(-0.12, 0.05), (0.2, 0.05), (0.32, 0.62), (0.02, 0.66)])
+        slide = box(x, y, -0.1, 0.62, 0.46, 0.09)
+        d = union(subtract(pocket, box(x, y, 0, 0.14, 0.5, 0.06)), grip, slide)
+        d = subtract(d, box(x, y, 0.0, -0.35, 0.22, 0.03))
     elif name == "Crouch":    # double chevron down
         d = union(segment(x, y, -0.5, 0.45, 0, 0.0, t), segment(x, y, 0, 0.0, 0.5, 0.45, t),
                   segment(x, y, -0.5, -0.05, 0, -0.5, t), segment(x, y, 0, -0.5, 0.5, -0.05, t))
@@ -212,6 +218,10 @@ def icon(n, name):
     elif name == "View":      # eye
         lens = np.maximum(circle(x, y, 0, -0.55, 0.85), circle(x, y, 0, 0.55, 0.85))
         d = union(np.abs(lens) - t / 2, circle(x, y, 0, 0, 0.17))
+    elif name == "Look360":   # small eye inside a circular arrow: free look around the agent
+        lens = np.maximum(circle(x, y, 0, -0.3, 0.48), circle(x, y, 0, 0.3, 0.48))
+        eye = union(np.abs(lens) - t * 0.35, circle(x, y, 0, 0, 0.1))
+        d = union(arc(x, y, 0, 0, 0.72, t * 0.8, 70, 380), polygon(x, y, [(0.06, 0.92), (0.38, 0.68), (0.02, 0.5)]), eye)
     elif name == "Pause":
         d = union(box(x, y, -0.22, 0, 0.1, 0.5, 0.04), box(x, y, 0.22, 0, 0.1, 0.5, 0.04))
     elif name == "Settings":  # gear
@@ -324,9 +334,9 @@ def main(root):
 
     save_png(os.path.join(R, "Logo_Emblem.png"), draw_emblem(1024, scale=0.85))
     save_png(os.path.join(R, "Logo_Studio.png"), draw_studio(1024))
-    for name in ["Fire", "Aim", "Reload", "Switch", "Crouch", "Jump", "View", "Pause", "Settings", "Back", "Lock", "Star", "Play",
+    for name in ["Fire", "Aim", "Reload", "Switch", "Holster", "Crouch", "Jump", "View", "Pause", "Settings", "Back", "Lock", "Star", "Play",
                  "Weapon", "Medkit", "Ammo", "Map", "Arrow", "Objective", "Helipad", "Dot",
-                 "Bag", "Helmet", "Vest", "Bandage", "Drop", "Use", "Bang", "Eye", "HitArrow"]:
+                 "Bag", "Helmet", "Vest", "Bandage", "Drop", "Use", "Bang", "Eye", "HitArrow", "Look360"]:
         save_png(os.path.join(R, f"Icon_{name}.png"), icon(256, name))
 
     # UI shapes (white, tinted in Unity)
@@ -361,4 +371,9 @@ def main(root):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "out")
+    if "--only-icon" in sys.argv:   # e.g. --only-icon Holster: write one icon without touching the others
+        name = sys.argv[sys.argv.index("--only-icon") + 1]
+        out = os.path.join(sys.argv[1], "Resources", "UI") if os.path.isdir(os.path.join(sys.argv[1], "Resources")) else sys.argv[1]
+        save_png(os.path.join(out, f"Icon_{name}.png"), icon(256, name))
+    else:
+        main(sys.argv[1] if len(sys.argv) > 1 else "out")

@@ -80,9 +80,9 @@ namespace Veilstrike.EditorTools
             Find("Characters", "Guard") ?? Find("Characters", "Guard_Idle") ?? Find("Characters", "Guard_Walk") ?? Find("Characters", "Guard_Run");
 
         /// <summary>Puts the soldier model on a guard capsule. Returns false if there is no model.</summary>
-        public static bool DressGuard(GameObject capsule, float height = 1.85f)
+        public static bool DressGuard(GameObject capsule, float height = 1.85f, string file = null)
         {
-            var src = GuardSource();
+            var src = (string.IsNullOrEmpty(file) ? null : Find("Characters", file)) ?? GuardSource();
             if (!src) return false;
 
             var model = (GameObject)PrefabUtility.InstantiatePrefab(src);
@@ -124,6 +124,175 @@ namespace Veilstrike.EditorTools
         }
 
         /// <summary>
+        /// Prisoner model (Characters/Prisoner.fbx: unarmed, with a kneeling "Captive" clip) on a capsule with
+        /// a NavMeshAgent. Its own controller: Idle/Walk/Run by Speed, Captive (bool), Die (trigger).
+        /// </summary>
+        public static bool DressPrisoner(GameObject capsule, float height = 1.8f)
+        {
+            var src = Find("Characters", "Prisoner");
+            if (!src) return false;
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(src);
+            model.name = "Model";
+            model.transform.SetParent(capsule.transform, false);
+            model.transform.localRotation = Quaternion.identity;
+            var front = model.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Front");
+            if (front)
+            {
+                Vector3 dir = Vector3.ProjectOnPlane(front.position - model.transform.position, Vector3.up);
+                if (dir.sqrMagnitude > 0.0001f)
+                    model.transform.rotation = Quaternion.AngleAxis(
+                        Vector3.SignedAngle(dir, capsule.transform.forward, Vector3.up), Vector3.up) * model.transform.rotation;
+            }
+            FitHeight(model, height);
+            var b = WorldBounds(model);
+            var feet = capsule.transform.position + Vector3.down * 1f;
+            model.transform.position += new Vector3(feet.x - b.center.x, feet.y - b.min.y, feet.z - b.center.z);
+            StripColliders(model);
+            foreach (var r in capsule.GetComponentsInChildren<MeshRenderer>(true))
+                if (!r.transform.IsChildOf(model.transform)) r.enabled = false;
+            var animator = model.GetComponent<Animator>();
+            if (!animator) animator = model.AddComponent<Animator>();
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+            var ctrl = PrisonerController(src);
+            if (ctrl) animator.runtimeAnimatorController = ctrl;
+            return true;
+        }
+
+        const string AgentControllerPath = "Assets/_Project/Art/Animations/Agent.controller";
+
+        /// <summary>
+        /// The player's own body controller (Characters/Agent.fbx clips). Three locomotion blend trees picked by the int
+        /// "Hold" (0 holstered, 1 rifle, 2 pistol), blended by "Speed" at the PLAYER's speeds (walk 3.5, sprint 6 m/s)
+        /// with the clips sped up to match - borrowing the guard controller (walk 1.6) made the agent run-lean at walking
+        /// pace. Null if the model has no hold clips (old Agent.fbx).
+        /// </summary>
+        static AnimatorController AgentController(GameObject src)
+        {
+            var clips = AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(src)).OfType<AnimationClip>()
+                .Where(c => !c.name.StartsWith("__preview__")).ToList();
+            AnimationClip Get(string n) => clips.FirstOrDefault(c => Short(c.name).Equals(n, System.StringComparison.OrdinalIgnoreCase));
+            if (!Get("Walk_Relaxed") || !Get("Walk_Pistol") || !Get("Walk")) return null;
+
+            Directory.CreateDirectory(Path.GetDirectoryName(AgentControllerPath));
+            AssetDatabase.DeleteAsset(AgentControllerPath);
+            var ctrl = AnimatorController.CreateAnimatorControllerAtPath(AgentControllerPath);
+            ctrl.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            var hold = new AnimatorControllerParameter { name = "Hold", type = AnimatorControllerParameterType.Int, defaultInt = 1 };
+            ctrl.AddParameter(hold);
+            ctrl.AddParameter("Crouch", AnimatorControllerParameterType.Bool);
+            var sm = ctrl.layers[0].stateMachine;
+            var states = new AnimatorState[3];
+            var crouchStates = new AnimatorState[3];
+            foreach (var (index, suffix, name) in new[] { (0, "_Relaxed", "Holstered"), (1, "", "Rifle"), (2, "_Pistol", "Pistol") })
+            {
+                var tree = new BlendTree { name = name, blendParameter = "Speed", blendType = BlendTreeType.Simple1D, useAutomaticThresholds = false };
+                AssetDatabase.AddObjectToAsset(tree, ctrl);
+                tree.hideFlags = HideFlags.HideInHierarchy;
+                var kids = new System.Collections.Generic.List<ChildMotion>();
+                void Add(string clip, float threshold, float timeScale)
+                {
+                    var c = Get(clip + suffix) ?? Get(clip);
+                    if (c) kids.Add(new ChildMotion { motion = c, threshold = threshold, timeScale = timeScale });
+                }
+                Add("Idle", 0f, 1f);
+                Add("Walk", 3.5f, 1.45f);   // clip strides for 1.6 m/s: sped up for the player's walk
+                Add("Run", 6f, 1.3f);
+                tree.children = kids.ToArray();
+                var st = sm.AddState(name);
+                st.motion = tree;
+                states[index] = st;
+
+                // crouched: CrouchIdle / CrouchWalk at the player's crouch speed (1.8 m/s)
+                var ctree = new BlendTree { name = name + "Crouch", blendParameter = "Speed", blendType = BlendTreeType.Simple1D, useAutomaticThresholds = false };
+                AssetDatabase.AddObjectToAsset(ctree, ctrl);
+                ctree.hideFlags = HideFlags.HideInHierarchy;
+                var ckids = new System.Collections.Generic.List<ChildMotion>();
+                var ci = Get("CrouchIdle" + suffix) ?? Get("CrouchIdle");
+                var cw = Get("CrouchWalk" + suffix) ?? Get("CrouchWalk");
+                if (ci) ckids.Add(new ChildMotion { motion = ci, threshold = 0f, timeScale = 1f });
+                if (cw) ckids.Add(new ChildMotion { motion = cw, threshold = 1.8f, timeScale = 1.2f });
+                if (ckids.Count == 0) continue;
+                ctree.children = ckids.ToArray();
+                var cst = sm.AddState(name + " Crouched");
+                cst.motion = ctree;
+                crouchStates[index] = cst;
+            }
+            sm.defaultState = states[1];
+            for (int i = 0; i < 3; i++)
+            {
+                bool canCrouch = crouchStates[i] != null;
+                var t = sm.AddAnyStateTransition(states[i]);
+                t.AddCondition(AnimatorConditionMode.Equals, i, "Hold");
+                if (canCrouch) t.AddCondition(AnimatorConditionMode.IfNot, 0, "Crouch");
+                t.hasExitTime = false;
+                t.duration = 0.2f;
+                t.canTransitionToSelf = false;
+                if (!canCrouch) continue;
+                var c = sm.AddAnyStateTransition(crouchStates[i]);
+                c.AddCondition(AnimatorConditionMode.Equals, i, "Hold");
+                c.AddCondition(AnimatorConditionMode.If, 0, "Crouch");
+                c.hasExitTime = false;
+                c.duration = 0.25f;
+                c.canTransitionToSelf = false;
+            }
+            AssetDatabase.SaveAssets();
+            return ctrl;
+        }
+
+        static AnimatorController PrisonerController(GameObject src)
+        {
+            if (cachedPrisonerController) return cachedPrisonerController;
+            var clips = AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(src)).OfType<AnimationClip>()
+                .Where(c => !c.name.StartsWith("__preview__")).ToList();
+            AnimationClip Get(string n) => clips.FirstOrDefault(c => Short(c.name).Equals(n, System.StringComparison.OrdinalIgnoreCase));
+            AnimationClip idle = Get("Idle"), walk = Get("Walk"), run = Get("Run"), death = Get("Death"), captive = Get("Captive");
+            if (!idle && !walk) return null;
+
+            Directory.CreateDirectory(Path.GetDirectoryName(PrisonerControllerPath));
+            AssetDatabase.DeleteAsset(PrisonerControllerPath);
+            var ctrl = AnimatorController.CreateAnimatorControllerAtPath(PrisonerControllerPath);
+            ctrl.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            ctrl.AddParameter("Captive", AnimatorControllerParameterType.Bool);
+            ctrl.AddParameter("Die", AnimatorControllerParameterType.Trigger);
+            var loco = ctrl.CreateBlendTreeInController("Locomotion", out var tree);
+            tree.blendParameter = "Speed";
+            tree.blendType = BlendTreeType.Simple1D;
+            tree.useAutomaticThresholds = false;
+            if (idle) tree.AddChild(idle, 0f);
+            if (walk) tree.AddChild(walk, 1.6f);
+            if (run) tree.AddChild(run, 4.5f);
+            var sm = ctrl.layers[0].stateMachine;
+            if (captive)
+            {
+                var kneel = sm.AddState("Captive");
+                kneel.motion = captive;
+                var toKneel = loco.AddTransition(kneel);
+                toKneel.AddCondition(AnimatorConditionMode.If, 0, "Captive");
+                toKneel.hasExitTime = false;
+                toKneel.duration = 0.1f;
+                var up = kneel.AddTransition(loco);
+                up.AddCondition(AnimatorConditionMode.IfNot, 0, "Captive");
+                up.hasExitTime = false;
+                up.duration = 0.6f;          // slow, stiff stand-up
+                sm.defaultState = kneel;     // starts on his knees
+            }
+            else sm.defaultState = loco;
+            if (death)
+            {
+                var dead = sm.AddState("Death");
+                dead.motion = death;
+                var t = sm.AddAnyStateTransition(dead);
+                t.AddCondition(AnimatorConditionMode.If, 0, "Die");
+                t.duration = 0.1f;
+                t.canTransitionToSelf = false;
+            }
+            AssetDatabase.SaveAssets();
+            cachedPrisonerController = ctrl;
+            return ctrl;
+        }
+
+        /// <summary>
         /// Third-person body for the player (Characters/Agent.fbx). Feet at the player's root, facing its forward.
         /// Returns the body object (null if there is no model) and its rifle "Muzzle" marker.
         /// </summary>
@@ -153,9 +322,19 @@ namespace Veilstrike.EditorTools
             var animator = model.GetComponent<Animator>();
             if (!animator) animator = model.AddComponent<Animator>();
             animator.applyRootMotion = false;
-            var ctrl = GuardController();
-            if (ctrl) animator.runtimeAnimatorController = ctrl;
-            AttachRifle(body, model, animator);
+            var agentCtrl = AgentController(src);
+            if (agentCtrl)
+            {
+                // unarmed model with rifle / pistol / holstered clips: the carried gun is put in its hands at runtime
+                animator.runtimeAnimatorController = agentCtrl;
+                body.AddComponent<Player.PlayerBodyWeapon>();
+            }
+            else
+            {
+                var ctrl = GuardController();
+                if (ctrl) animator.runtimeAnimatorController = ctrl;
+                AttachRifle(body, model, animator);
+            }
             body.AddComponent<Player.PlayerBodyAnimator>();
             muzzle = FindMuzzle(body);
             return body;
@@ -275,13 +454,15 @@ namespace Veilstrike.EditorTools
             return bar >= 0 ? clipName.Substring(bar + 1) : clipName;
         }
 
-        static AnimatorController cachedController;
+        static AnimatorController cachedController, cachedPrisonerController;
+        const string PrisonerControllerPath = "Assets/_Project/Art/Animations/Prisoner.controller";
 
         /// <summary>Call once at the start of a scene build: forgets the controller built last time and
         /// extracts textures embedded in character FBX files (Mixamo) so materials are not white.</summary>
         public static void BeginBuild()
         {
             cachedController = null;
+            cachedPrisonerController = null;
             PrepareCharacterTextures();
         }
 

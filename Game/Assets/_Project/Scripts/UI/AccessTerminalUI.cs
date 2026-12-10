@@ -77,6 +77,33 @@ namespace Veilstrike.UI
             if (instance && instance.offered == p) instance.offered = null;
         }
 
+        // ---- the same prompt for any other action (free a prisoner, ...): last one offered wins
+        MonoBehaviour actionOwner;
+        string actionLabel;
+        System.Action actionUse;
+
+        /// <summary>Show "[E] label" while the agent is close to <paramref name="owner"/>; E / tap runs <paramref name="use"/>.</summary>
+        public static void OfferAction(MonoBehaviour owner, string label, System.Action use)
+        {
+            var ui = Ensure();
+            ui.actionOwner = owner;
+            ui.actionLabel = label;
+            ui.actionUse = use;
+        }
+
+        public static void WithdrawAction(MonoBehaviour owner)
+        {
+            if (instance && instance.actionOwner == owner) { instance.actionOwner = null; instance.actionUse = null; }
+        }
+
+        void UseAction()
+        {
+            var use = actionUse;
+            actionOwner = null;
+            actionUse = null;
+            use?.Invoke();
+        }
+
         public static void Close()
         {
             if (!instance || !instance.panel) return;
@@ -91,7 +118,7 @@ namespace Veilstrike.UI
             var hit = UIKit.Image(pr, new Color(0, 0, 0, 0), null, true);
             var pb = pr.gameObject.AddComponent<Button>();
             pb.targetGraphic = hit;
-            pb.onClick.AddListener(() => { if (offered) Open(offered); });
+            pb.onClick.AddListener(() => { if (offered) Open(offered); else if (actionOwner) UseAction(); });
             var badge = UIKit.Rect("Key", pr, new Vector2(0, 0.5f), new Vector2(40, 0), new Vector2(64, 64));
             UIKit.Image(badge, new Color(0, 0, 0, 0), "Icon_Settings");
             var keyBox = UIKit.Rect("KeyBox", pr, new Vector2(0, 0.5f), new Vector2(40, 0), new Vector2(64, 64));
@@ -379,12 +406,19 @@ namespace Veilstrike.UI
         void Update()
         {
             // prompt next to a panel
-            bool canOffer = offered && !panel && !offered.Granted && !PauseMenu.IsOpen && !InventoryScreen.IsOpen;
-            if (prompt.activeSelf != canOffer) prompt.SetActive(canOffer);
+            bool menus = PauseMenu.IsOpen || InventoryScreen.IsOpen;
+            bool canOffer = offered && !panel && !offered.Granted && !menus;
+            bool canAct = !canOffer && actionOwner && !panel && !menus;
+            if (prompt.activeSelf != (canOffer || canAct)) prompt.SetActive(canOffer || canAct);
             if (canOffer)
             {
                 promptLabel.text = $"OPERATE  {offered.panelName}";
                 if (GameInput.ConsumeInteract()) Open(offered);
+            }
+            else if (canAct)
+            {
+                promptLabel.text = actionLabel;
+                if (GameInput.ConsumeInteract()) UseAction();
             }
             if (!panel) return;
 

@@ -96,7 +96,9 @@ namespace Veilstrike.Missions
             // ---- 3. wait for the agent at the door
             var player = GameObject.FindGameObjectWithTag("Player");
             Vector3 boardAt = door ? door.position : landPos;
-            while (player && Vector3.Distance(Flat(player.transform.position), Flat(boardAt)) > boardDistance)
+            Hostage.BoardAll(boardAt);   // a freed prisoner runs for the door too
+            while ((player && Vector3.Distance(Flat(player.transform.position), Flat(boardAt)) > boardDistance)
+                   || !Hostage.AllAtDoor(boardAt, boardDistance + 1.5f))
             {
                 yield return null;
                 if (UnityEngine.Random.value < 0.004f) HUD.ShowMessage("Pilot: Move it, agent! Get to the door!", 3f);
@@ -108,6 +110,7 @@ namespace Veilstrike.Missions
                 if (player.TryGetComponent<Health>(out var h)) h.Invulnerable = true;
                 player.SetActive(false);
             }
+            Hostage.HideAboard();
             HUD.SetControlsVisible(false);
             Controls.GameInput.ResetAll();
             HUD.ShowMessage("Agent aboard. Lifting off.", 4f);

@@ -16,7 +16,7 @@ A 3D first-person **tactical stealth shooter for Android**. You play a lone cove
 ## Folder layout
 
 ```
-D:\CovertStrike
+D:\VeilStrike
 ├── Game\                      <- open THIS folder in Unity Hub
 │   ├── Assets\_Project\
 │   │   ├── Scripts\           Core, Save, Online, Missions, Progression, Controls(Input), Combat, AI, World, UI, Editor
