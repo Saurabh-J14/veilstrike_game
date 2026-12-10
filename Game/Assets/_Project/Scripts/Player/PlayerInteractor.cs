@@ -90,7 +90,7 @@ namespace Veilstrike.Player
                 if ((p.kind == PickupKind.Weapon || p.kind == PickupKind.Gear) && d < best) { best = d; nearest = p; }
             }
             Show(nearest);
-            if (GameInput.ConsumeInteract() && offered)
+            if (offered && GameInput.ConsumeInteract())
             {
                 if (offered.kind == PickupKind.Gear) EquipGear(offered);
                 else TakeWeapon(offered);

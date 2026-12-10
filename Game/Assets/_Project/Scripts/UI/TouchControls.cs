@@ -133,7 +133,8 @@ namespace Veilstrike.UI
         {
             if (GameInput.ConsumePause())
             {
-                if (InventoryScreen.IsOpen) InventoryScreen.Instance.Close();   // Esc / back closes the bag first
+                if (AccessTerminalUI.IsOpen) AccessTerminalUI.Close();          // Esc / back leaves a panel first
+                else if (InventoryScreen.IsOpen) InventoryScreen.Instance.Close();   // ...or closes the bag
                 else PauseMenu.Toggle();
             }
         }

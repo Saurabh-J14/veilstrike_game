@@ -11,7 +11,20 @@ namespace Veilstrike.Missions
         CollectIntel,
         HackTerminal,
         Extract,         // completes the mission once all required objectives are done
-        StayUndetected   // optional bonus: fails the moment any enemy raises the alarm
+        StayUndetected,  // optional bonus: fails the moment any enemy raises the alarm
+        OperateSystem,   // use a control panel: unlock a gate, disable cameras...
+        Rescue           // free a prisoner
+    }
+
+    /// <summary>Information the agent brings home from a mission; later missions use it (codes, locations).</summary>
+    [Serializable]
+    public class IntelEntry
+    {
+        public string intelId = "intel_";
+        public string title = "Intel";
+        [TextArea(2, 6)] public string body;
+        [Tooltip("Optional access code found in this intel (used by gate panels in later missions).")]
+        public string code;
     }
 
     [Serializable]
@@ -22,6 +35,8 @@ namespace Veilstrike.Missions
         public ObjectiveType type;
         public bool optional;
         [Min(1)] public int requiredCount = 1;
+        [Tooltip("What HQ says on the radio when this objective is done.")]
+        [TextArea(1, 4)] public string radioOnComplete;
     }
 
     /// <summary>One story mission. Create via Assets > Create > Veilstrike > Mission.</summary>
@@ -35,6 +50,19 @@ namespace Veilstrike.Missions
         public string title = "New Mission";
         [TextArea(4, 12)] public string briefing;
         public Sprite thumbnail;
+
+        [Header("Story")]
+        public string operation = "OPERATION BLACK VEIL";
+        [Tooltip("Shown on the intro card, e.g. 'Radar outpost, Varkon Ridge'.")]
+        public string location;
+        [Tooltip("Local time on the intro card, e.g. '23:10'.")]
+        public string localTime;
+        [Tooltip("HQ's first words when the mission starts.")]
+        [TextArea(2, 6)] public string openingRadio;
+        [Tooltip("Shown on the mission complete screen.")]
+        [TextArea(2, 6)] public string debrief;
+        [Tooltip("Intel the agent brings back - available to every later mission.")]
+        public List<IntelEntry> intelGained = new List<IntelEntry>();
 
         [Header("Scene")]
         public string sceneName;

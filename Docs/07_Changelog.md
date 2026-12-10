@@ -223,3 +223,33 @@ Run: `"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe" -b --factory
   away), extract by boat. Bonus: stay undetected. 7 guards.
 - **Supplies:** scout cache behind the rock west of the road, SMG by the road, scoped rifle on the west rise,
   level-2 helmet / vest and a carbine inside the checkpoint, a level-2 bag at the jetty.
+
+## Real operations: story chain, locked gates, HQ radio, next-mission countdown (branch `Saurabh`)
+- **Story chain - Chapter 1 "Operation Black Veil"** (`SampleContentCreator.Story()`). A prototype warhead was
+  stolen by a private army, the Grey Hand. Each mission brings back intel that the next one needs:
+  1. **First Contact** (radar outpost): override the gate lock and download the signal logs. Brings back the
+     convoy schedule and the checkpoint code 4719.
+  2. **Silent Bridge**: cross the bridge, open the convoy yard gate with that code, and copy the terminal. Brings back
+     where Kestrel is held and the cell code 2086.
+  3. **The Informant** (rescue Kestrel), 4. **Rail Yard** (disable cameras, plant trackers), 5. **Black Site**.
+     These three have their story and objectives written; their levels come next.
+- Missions now have a location, a local time, HQ's opening words, a debrief and the intel they produce
+  (`MissionDefinition`). New objective types: **Operate system** and **Rescue**.
+- **Locked gates:** 8 m motorised sliding gates (`build_security.py`) that block the agent and guards until opened from an
+  **access panel**:
+  - The panel screen shows a boot log, the code display and a keypad. Intel you carry shows the code.
+  - 3 wrong codes lock the keypad and raise the alarm.
+  - **HACK BYPASS** brute-forces the code. It is slow, with live progress, and guards keep patrolling while you work.
+  - Panels inside a compound have a simple **RELEASE LOCK** button.
+  - Mission 1: main gate (hack it) and a rear gate that opens from the inside.
+  - Mission 2: a fenced convoy yard around the terminal; its gate uses code 4719.
+- **HQ broadcast:**
+  - Every mission opens with a letterbox card (operation, mission, place and time, typed like a teleprinter),
+    then HQ ("Overwatch") talks.
+  - The radio box shows the callsign, a live waveform and typed text, with squelch clicks.
+  - HQ comments as you complete objectives and when the alarm goes off.
+- **Mission complete:** the result card becomes a debrief: what HQ makes of it, the intel acquired, and the next
+  mission with a **10-second countdown** that deploys it automatically (CONTINUE to go now).
+- Mission briefings in the menu show the location and time, and the intel on file from earlier missions.
+- New sounds: radio squelch, keypad beep, access granted / denied, gate motor, data chatter.
+- Editor: opening a mission scene and pressing Play now runs it even if the story hasn't unlocked it yet.

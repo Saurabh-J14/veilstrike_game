@@ -284,18 +284,37 @@ namespace Veilstrike.UI
             UIKit.Label(brief, m.title.ToUpper(), 54, new Vector2(0, 1), new Vector2(490, -105), new Vector2(900, 70),
                         UIKit.Text, TextAlignmentOptions.Left, FontStyles.Bold);
 
-            var body = UIKit.Rect("Body", brief, new Vector2(0.5f, 1), new Vector2(0, -400), new Vector2(900, 480));
-            UIKit.VList(body, 10);
-            var briefing = UIKit.Label(body, m.briefing, 28, UIKit.TextDim);
-            UIKit.Layout(briefing, 130);
+            if (!string.IsNullOrEmpty(m.location))
+                UIKit.Label(brief, $"{m.location.ToUpper()}{(string.IsNullOrEmpty(m.localTime) ? "" : "   |   " + m.localTime)}", 22,
+                            new Vector2(0, 1), new Vector2(490, -152), new Vector2(900, 30), UIKit.TextDim, TextAlignmentOptions.Left, FontStyles.Bold)
+                    .characterSpacing = 3;
+
+            var area = UIKit.Rect("Body", brief, new Vector2(0.5f, 1), new Vector2(0, -425), new Vector2(920, 500));
+            var body = UIKit.Scroll(area, 8, 4);
+            var briefing = UIKit.Label(body, m.briefing, 25, UIKit.TextDim);
+            UIKit.Layout(briefing, 175);
             UIKit.Header(body, "Objectives");
             foreach (var o in m.objectives)
             {
-                var line = UIKit.Label(body, $"<color=#E8A33D>></color>  {o.description}{(o.optional ? "  <color=#9AA6B0>(optional)</color>" : "")}", 28);
-                UIKit.Layout(line, 40);
+                var line = UIKit.Label(body, $"<color=#E8A33D>></color>  {o.description}{(o.optional ? "  <color=#9AA6B0>(optional)</color>" : "")}", 25);
+                UIKit.Layout(line, 36);
+            }
+            // what the agent learned on earlier missions (codes, locations) - the reason this mission is possible
+            var intel = new System.Collections.Generic.List<IntelEntry>();
+            foreach (var pre in m.prerequisites)
+                if (pre && missions.GetStatus(pre) == MissionStatus.Completed && pre.intelGained != null) intel.AddRange(pre.intelGained);
+            if (intel.Count > 0)
+            {
+                UIKit.Header(body, "Intel on file");
+                foreach (var i in intel)
+                {
+                    string code = string.IsNullOrEmpty(i.code) ? "" : $"   <color=#E8A33D>CODE {i.code}</color>";
+                    var line = UIKit.Label(body, $"<b>{i.title}</b>{code}\n<size=85%><color=#9AA6B0>{i.body}</color></size>", 24);
+                    UIKit.Layout(line, 72);
+                }
             }
             UIKit.Header(body, "Reward");
-            UIKit.Layout(UIKit.Label(body, $"{m.rewardXp} XP     {m.rewardCredits} CREDITS", 28, UIKit.Text), 40);
+            UIKit.Layout(UIKit.Label(body, $"{m.rewardXp} XP     {m.rewardCredits} CREDITS", 25, UIKit.Text), 36);
 
             string label = status == MissionStatus.Locked ? "LOCKED" : !built ? "IN DEVELOPMENT" : "DEPLOY";
             var deploy = UIKit.Button(brief, label, () => { if (selected) missions.StartMission(selected); },

@@ -14,6 +14,9 @@ namespace Veilstrike.Combat
         public AudioClip impactDirt, impactMetal, hitFlesh, bulletWhiz, bodyFall;
         public AudioClip[] pain, death, guardAlert;
         public AudioClip heartbeat, heavyBreathing;
+        [Header("Systems (radio, panels, gates)")]
+        public AudioClip radioSquelch, keypadBeep, accessGranted, accessDenied, gateMotor, dataChatter;
+        AudioSource uiSource;
 
         const int PoolSize = 12;
         AudioSource[] pool;
@@ -35,6 +38,15 @@ namespace Veilstrike.Combat
                 a.maxDistance = 60f;
                 pool[i] = a;
             }
+            uiSource = gameObject.AddComponent<AudioSource>();   // 2D: radio, keypad
+            uiSource.playOnAwake = false;
+            uiSource.spatialBlend = 0f;
+        }
+
+        /// <summary>Non-positional sound (radio squelch, keypad beeps).</summary>
+        public void PlayUI(AudioClip clip, float volume = 1f)
+        {
+            if (clip && uiSource) uiSource.PlayOneShot(clip, volume);
         }
 
         void OnDestroy() { if (Instance == this) Instance = null; }

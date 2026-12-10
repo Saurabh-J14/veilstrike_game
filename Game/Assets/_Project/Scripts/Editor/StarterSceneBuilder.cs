@@ -340,8 +340,15 @@ namespace Veilstrike.EditorTools
             AssetDatabase.CreateAsset(surface.navMeshData, navPath);
 
             // ---- objectives (ids match Mission_m01)
-            Trigger("Obj1_ReachOutpost", "obj_1", ObjectiveType.ReachLocation, new Vector3(0, 2, 5), new Vector3(8, 4, 4), null);
-            var intel = Trigger("Obj2_Intel", "obj_2", ObjectiveType.CollectIntel, new Vector3(4, 1.5f, 24), new Vector3(4f, 3f, 4f), null);
+            Trigger("Obj1_ReachOutpost", "obj_1", ObjectiveType.ReachLocation, new Vector3(0, 2, 0.5f), new Vector3(16, 4, 6), null);
+            // main gate: electronic lock, overridden from the panel beside the booth (no code yet - hack it)
+            var mainGate = SlidingGate("MainGate", new Vector3(0, 0, 5.75f), 0);
+            AccessPanelAt("MainGatePanel", new Vector3(-5.4f, 0, 2.4f), Vector3.back, mainGate, "MAIN GATE",
+                          code: "8350", objectiveId: "obj_2", bypassSeconds: 10f);
+            // rear gate toward the helipad: opens from the inside panel only
+            var rearGate = SlidingGate("RearGate", new Vector3(29.6f, 0, 38f), 90);
+            AccessPanelAt("RearGatePanel", new Vector3(27.4f, 0, 32.6f), Vector3.left, rearGate, "REAR GATE");
+            var intel = Trigger("Obj3_SignalLogs", "obj_3", ObjectiveType.CollectIntel, new Vector3(4, 1.5f, 24), new Vector3(4f, 3f, 4f), null);
             var intelVisual = GameObject.CreatePrimitive(PrimitiveType.Cube);
             intelVisual.name = "IntelFolder";
             Object.DestroyImmediate(intelVisual.GetComponent<Collider>());
@@ -358,7 +365,7 @@ namespace Veilstrike.EditorTools
                 intelModel.transform.localPosition += new Vector3(0, -0.2f, 0);
                 intel.GetComponent<ObjectiveTrigger>().spinVisual = intelModel.transform;
             }
-            var extract = Trigger("Obj3_ExtractHelipad", "obj_3", ObjectiveType.Extract, new Vector3(40, 1.5f, 40), new Vector3(7, 3, 7), null);
+            var extract = Trigger("Obj4_ExtractHelipad", "obj_4", ObjectiveType.Extract, new Vector3(40, 1.5f, 40), new Vector3(7, 3, 7), null);
             var pad = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             pad.name = "HelipadMarker";
             Object.DestroyImmediate(pad.GetComponent<Collider>());
@@ -398,8 +405,7 @@ namespace Veilstrike.EditorTools
             var radio = new GameObject("RadioMessages").AddComponent<Veilstrike.World.RadioMessages>();
             radio.lines = new[]
             {
-                new Veilstrike.World.RadioMessages.Line { delay = 2f, seconds = 6f, text = "HQ: The outpost is 50 metres north. Get in quietly and find the intel." },
-                new Veilstrike.World.RadioMessages.Line { delay = 7f, seconds = 7f, text = "HQ: Our scout left a bag, medical supplies and pistol rounds behind the big rock, west of the road." },
+                new Veilstrike.World.RadioMessages.Line { delay = 4f, seconds = 7f, text = "HQ: Our scout left a bag, medical supplies and pistol rounds behind the big rock, west of the road." },
                 new Veilstrike.World.RadioMessages.Line { delay = 8f, seconds = 7f, text = "HQ: Helmets and vests are stored around the camp. Better armour is deeper inside. Tap the bag icon to check your kit." },
                 new Veilstrike.World.RadioMessages.Line { delay = 8f, seconds = 7f, text = "HQ: Weapon cache spotted by the tents in the north-east corner. Tap the minimap to see it." },
             };
@@ -497,6 +503,9 @@ namespace Veilstrike.EditorTools
             ca.death = new[] { Sfx("Death_1"), Sfx("Death_2") }.Where(c => c).ToArray();
             ca.guardAlert = new[] { Sfx("Guard_Alert_1"), Sfx("Guard_Alert_2") }.Where(c => c).ToArray();
             ca.heartbeat = Sfx("Heartbeat"); ca.heavyBreathing = Sfx("Breathing_Heavy");
+            ca.radioSquelch = Sfx("Radio_Squelch"); ca.keypadBeep = Sfx("Keypad_Beep");
+            ca.accessGranted = Sfx("Access_Granted"); ca.accessDenied = Sfx("Access_Denied");
+            ca.gateMotor = Sfx("Gate_Motor"); ca.dataChatter = Sfx("Data_Chatter");
             player.AddComponent<PlayerPain>();
             SetRef(weapons, "switchSound", Sfx("Weapon_Switch"));
             player.AddComponent<PlayerInventory>();

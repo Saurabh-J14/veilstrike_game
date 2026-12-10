@@ -13,8 +13,9 @@ namespace Veilstrike.EditorTools
     ///   South bank: you start on the road; containers, rocks and a sandbag post guard the bridge's south end.
     ///   River (east-west, z = -8..28): a 44 m steel truss bridge on one pier; the banks are walled off, so the
     ///   bridge is the only crossing. A guard patrols the deck.
-    ///   North bank: the checkpoint - concrete chicane, boom gate, booth, watchtower, a command post with the
-    ///   terminal you hack, and the convoy trucks waiting to cross.
+    ///   North bank: the checkpoint - concrete chicane, boom gate, booth, watchtower, convoy trucks waiting to cross,
+    ///   and the fenced convoy yard: locked sliding gate (code 4719 from the Mission 1 logs, or hack it), with the
+    ///   command post and the terminal inside.
     ///   West, on the north bank: a jetty with the extraction boat.
     /// Objectives match Mission_m02: obj_1 reach the checkpoint, obj_2 hack the terminal, obj_3 extract by boat,
     /// bonus_stealth stay undetected.
@@ -131,7 +132,13 @@ namespace Veilstrike.EditorTools
             CampBuilder.Place("SandbagWall", env, new Vector3(9, 0, 37), 0);
             CampBuilder.Place("SandbagWall", env, new Vector3(-10, 0, 37), 0);
             MeshyArt.DressProp(Box("Watchtower_N", env, new Vector3(-17, 3, 48), new Vector3(3, 6, 3), mMetal), "Watchtower", "Buildings");
-            CampBuilder.Place("Container", env, new Vector3(21, 0, 40), 0, 1, CampBuilder.Col.Box, "Bridge");
+            CampBuilder.Place("Container", env, new Vector3(21.5f, 0, 42.5f), 0, 1, CampBuilder.Col.Box, "Bridge");
+            // convoy yard: fenced, the terminal inside; locked sliding gate on the road side
+            CampBuilder.Fence(env, new Vector3(6, 0, 38), new Vector3(26, 0, 38), "YardFence_S");
+            CampBuilder.Fence(env, new Vector3(26, 0, 38), new Vector3(26, 0, 58), "YardFence_E");
+            CampBuilder.Fence(env, new Vector3(26, 0, 58), new Vector3(6, 0, 58), "YardFence_N");
+            CampBuilder.Fence(env, new Vector3(6, 0, 58), new Vector3(6, 0, 54), "YardFence_W_North");
+            CampBuilder.Fence(env, new Vector3(6, 0, 46), new Vector3(6, 0, 38), "YardFence_W_South");
             CampBuilder.Place("Container", env, new Vector3(-21, 0, 38.5f), 90, 1, CampBuilder.Col.Box, "Bridge");
             CampBuilder.Place("Truck", env, new Vector3(1.5f, 0, 55), 180);
             CampBuilder.Place("Truck", env, new Vector3(1.5f, 0, 66), 180);
@@ -206,8 +213,8 @@ namespace Veilstrike.EditorTools
             CampBuilder.Item(supplies, ItemType.Medkit, 1, new Vector3(-7.4f, 0, 44.6f));
             CampBuilder.Gear(supplies, GearSlot.Helmet, 2, new Vector3(-15f, 0, 46.2f));
             CampBuilder.Gear(supplies, GearSlot.Vest, 2, new Vector3(10.4f, 0, 50.2f));
-            CampBuilder.Place("AmmoCrate", env, new Vector3(21f, 0, 44f), 0);
-            CampBuilder.Pickup(supplies, PickupKind.Weapon, new Vector3(21f, 0.5f, 44f), wCarbine, wCarbine ? wCarbine.startingReserve : 90, height: 0.25f);
+            CampBuilder.Place("AmmoCrate", env, new Vector3(18f, 0, 41f), 0);
+            CampBuilder.Pickup(supplies, PickupKind.Weapon, new Vector3(18f, 0.5f, 41f), wCarbine, wCarbine ? wCarbine.startingReserve : 90, height: 0.25f);
             CampBuilder.Pickup(supplies, PickupKind.Ammo, new Vector3(4.2f, 0, 53.5f), wRifle, 60, modelFile: "AmmoBox", height: 0.15f);
             CampBuilder.Gear(supplies, GearSlot.Bag, 2, new Vector3(-38f, 0, 34f));
             CampBuilder.Item(supplies, ItemType.Bandage, 2, new Vector3(-47.5f, 0, 34.5f));
@@ -222,12 +229,15 @@ namespace Veilstrike.EditorTools
             AssetDatabase.CreateAsset(surface.navMeshData, navPath);
 
             // ---- objectives (ids match Mission_m02)
-            Trigger("Obj1_ReachCheckpoint", "obj_1", ObjectiveType.ReachLocation, new Vector3(0, 2, 33.5f), new Vector3(8, 4, 3), null);
-            var hack = Trigger("Obj2_HackTerminal", "obj_2", ObjectiveType.HackTerminal, new Vector3(13, 1.2f, 47.2f), new Vector3(3f, 2.4f, 2.6f), null);
+            Trigger("Obj1_CrossBridge", "obj_1", ObjectiveType.ReachLocation, new Vector3(0, 2, 33.5f), new Vector3(8, 4, 3), null);
+            var yardGate = SlidingGate("YardGate", new Vector3(6.3f, 0, 50f), -90);
+            AccessPanelAt("YardGatePanel", new Vector3(4.9f, 0, 45.2f), Vector3.left, yardGate, "CONVOY YARD GATE",
+                          code: "4719", intelId: "intel_checkpoint_code", objectiveId: "obj_2", bypassSeconds: 14f);
+            var hack = Trigger("Obj3_HackTerminal", "obj_3", ObjectiveType.HackTerminal, new Vector3(13, 1.2f, 47.2f), new Vector3(3f, 2.4f, 2.6f), null);
             var ht = hack.GetComponent<ObjectiveTrigger>();
             ht.holdSeconds = 6f;
             ht.completeMessage = "Terminal hacked. Convoy route downloaded - get to the boat.";
-            Trigger("Obj3_ExtractBoat", "obj_3", ObjectiveType.Extract, new Vector3(-45f, 1.2f, north - 9f), new Vector3(3f, 2.5f, 5f), null);
+            Trigger("Obj4_ExtractBoat", "obj_4", ObjectiveType.Extract, new Vector3(-45f, 1.2f, north - 9f), new Vector3(3f, 2.5f, 5f), null);
 
             // ---- river sound along the water
             var riverClip = Sfx("River_Loop");
@@ -253,9 +263,7 @@ namespace Veilstrike.EditorTools
             var radio = new GameObject("RadioMessages").AddComponent<World.RadioMessages>();
             radio.lines = new[]
             {
-                new World.RadioMessages.Line { delay = 2f, seconds = 6f, text = "HQ: The convoy crosses at sunrise. The bridge is the only way over the river." },
-                new World.RadioMessages.Line { delay = 7f, seconds = 7f, text = "HQ: Cross quietly and get into the checkpoint on the far bank. Their terminal has the convoy route." },
-                new World.RadioMessages.Line { delay = 8f, seconds = 7f, text = "HQ: Scout's cache is behind the big rock west of the road. A rifle with a scope is up on the west rise." },
+                new World.RadioMessages.Line { delay = 4f, seconds = 7f, text = "HQ: Scout's cache is behind the big rock west of the road. A rifle with a scope is up on the west rise." },
                 new World.RadioMessages.Line { delay = 8f, seconds = 6f, text = "HQ: Once you have the data, a boat is waiting at the jetty, west along the north bank." },
             };
 
@@ -266,7 +274,7 @@ namespace Veilstrike.EditorTools
             // ---- guards
             Guard("Guard_BridgeSouth", new Vector3(-4, 0, -15.5f), mEnemy, new Vector3(-4, 0, -15.5f), new Vector3(4, 0, -15.5f));
             Guard("Guard_Bridge", new Vector3(0, 0, -9), mEnemy, new Vector3(-1.5f, 0.15f, -9), new Vector3(1.5f, 0.15f, 29));
-            Guard("Guard_Gate", new Vector3(-3, 0, 40), mEnemy, new Vector3(-3, 0, 40.5f), new Vector3(6, 0, 40.5f));
+            Guard("Guard_Gate", new Vector3(-3, 0, 40), mEnemy, new Vector3(-3, 0, 40.5f), new Vector3(4.5f, 0, 40.5f));
             Guard("Guard_Terminal", new Vector3(9, 0, 45), mEnemy,
                   new Vector3(9, 0, 45), new Vector3(17, 0, 45), new Vector3(17, 0, 53), new Vector3(9, 0, 53));
             Guard("Guard_Tower", new Vector3(-15, 0, 44), mEnemy, new Vector3(-15, 0, 44), new Vector3(-22, 0, 53), new Vector3(-12, 0, 52));

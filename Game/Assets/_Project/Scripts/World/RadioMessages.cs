@@ -4,7 +4,8 @@ using Veilstrike.UI;
 
 namespace Veilstrike.World
 {
-    /// <summary>HQ radio lines shown on the HUD at mission start (briefing hints, where to find supplies).</summary>
+    /// <summary>Scene-specific HQ radio lines (hints, where the supplies are), played through the radio box
+    /// after the mission intro and HQ's opening words.</summary>
     public class RadioMessages : MonoBehaviour
     {
         [System.Serializable]
@@ -22,10 +23,11 @@ namespace Veilstrike.World
 
         IEnumerator Start()
         {
+            while (!Broadcast.Ready) yield return null;
             foreach (var l in lines)
             {
                 yield return new WaitForSeconds(l.delay);
-                HUD.ShowMessage(l.text, l.seconds > 0 ? l.seconds : 5f);
+                Broadcast.Say(l.text);
             }
         }
     }
