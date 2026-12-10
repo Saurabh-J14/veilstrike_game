@@ -406,3 +406,23 @@ New scene **M05_BlackSite**. The build menu is now **Veilstrike → Build Starte
   - 14 guards, including a crest patrol. The north compound has a turbine hall, barracks and the cold-store bunker.
   - Mission 7 gives intel `intel_pilot`, which leads to Mission 8 "The Pilot" at Varrow airfield.
 - New models (`Tools/Blender/build_dam.py` → `Meshy/Dam/`): Transformer, SwitchGantry, GateHoist, Penstock.
+
+## Fixes and controls after the Mission 7 play-test (branch `Saurabh`)
+- **Dam penstocks no longer float.** The downstream face is now a smooth concrete slope over the steps. The pipes lie
+  on it with anchor blocks underneath (the side saddles were removed from `Penstock.fbx`).
+- **Guards fight back properly** (`EnemyAI`):
+  - Shot or shot at: the guard whips round toward the shooter with the rifle up, even from behind. If the shooter
+    is behind cover he pauses to look, then moves in.
+  - In combat there is no vision cone, and sight range is ×1.5.
+  - Accuracy builds over about 2.5 s of steady aim. Hurried first shots miss more, and a sprinting target is harder
+    to hit.
+  - New defaults: accuracy 0.45, 7 damage per hit, attack range 30 m, view distance 28 m.
+- **Sprint lock (auto-run):**
+  - Touch: slide the move stick up onto the padlock that appears above it while sprinting, or tap the padlock.
+  - PC: press **Caps Lock**.
+  - You keep running forward and steer with the stick. Pulling back, aiming, crouching or tapping the padlock
+    stops it.
+- **360° free look:**
+  - Hold the new **LOOK** button (`Icon_Look360`) and drag on it, or hold **Left Alt** and move the mouse.
+  - The camera orbits all the way round the agent in third person (and turns the head in first person) without
+    changing where the body is heading. Let go and it swings back.

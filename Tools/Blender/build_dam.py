@@ -7,7 +7,7 @@ Exports <models_root>/Dam/:
     Transformer   power transformer: tank, radiator fins, three bushings, conservator tank, on a plinth
     SwitchGantry  switchyard gantry: two lattice towers, cross beam, hanging insulator strings (12 m wide, 10 m tall)
     GateHoist     spillway gate hoist house on steel legs (sits on the dam's upstream edge)
-    Penstock      26 m steel pipe with flanges and anchor saddles, built upright (origin at the bottom end)
+    Penstock      26 m steel pipe with flanges, built upright (origin at the centre of the bottom end)
 """
 import math
 import os
@@ -131,8 +131,6 @@ def build_penstock():
     p = [cyl("Pipe", R, L, (0, 0, L / 2), c["pipe"], verts=20)]
     for z in range(1, int(L), 3):
         p.append(cyl("Flange", R + 0.1, 0.18, (0, 0, z), c["dark"], verts=20))
-    for z in (2.5, 9.5, 16.5, 23.5):
-        p.append(box("Saddle", (1.6, 2.2, 0.8), (R + 0.3, 0, z), c["concrete"]))
     o = join(p, "Penstock")
     set_origin(o, (0, 0, 0))
     export(OUT, "Dam/Penstock.fbx")

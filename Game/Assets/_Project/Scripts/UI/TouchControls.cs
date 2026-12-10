@@ -39,6 +39,7 @@ namespace Veilstrike.UI
             new ControlDef { id = "switch", label = "SWITCH", icon = "Icon_Switch", action = TouchAction.SwitchWeapon, anchor = new Vector2(0.655f, 0.16f), size = 105 },
             new ControlDef { id = "view",   label = "VIEW",   icon = "Icon_View",   action = TouchAction.ToggleView,   anchor = new Vector2(0.94f, 0.66f), size = 95 },
             new ControlDef { id = "holster", label = "HOLSTER", icon = "Icon_Holster", action = TouchAction.Holster,   anchor = new Vector2(0.84f, 0.66f), size = 95 },
+            new ControlDef { id = "freelook", label = "LOOK", icon = "Icon_Look360", action = TouchAction.FreeLook,     anchor = new Vector2(0.62f, 0.62f), size = 105 },
         };
 
         public static readonly Color ButtonBg = new Color(0.04f, 0.06f, 0.08f, 0.55f);
@@ -68,7 +69,16 @@ namespace Veilstrike.UI
                 UIKit.Image(ring, new Color(1, 1, 1, 0.55f), "Ring");
                 var knob = UIKit.Rect("Knob", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size * 0.42f, size * 0.42f));
                 UIKit.Image(knob, new Color(1, 1, 1, 0.75f), "Circle");
-                if (!editMode) rt.gameObject.AddComponent<VirtualJoystick>().Init(knob, size * 0.36f);
+                // sprint lock: slide the stick up onto the padlock (or tap it) to keep running forward
+                var lockRt = UIKit.Rect("SprintLock", rt, new Vector2(0.5f, 1f), new Vector2(0, size * 0.2f), new Vector2(size * 0.27f, size * 0.27f));
+                var lockBg = UIKit.Image(lockRt, ButtonBg, "Circle", true);
+                var lockIcon = UIKit.Rect("Icon", lockRt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size * 0.15f, size * 0.15f));
+                UIKit.Image(lockIcon, Color.white, "Icon_Lock");
+                if (!editMode)
+                {
+                    lockRt.gameObject.AddComponent<TouchButton>().Init(TouchAction.SprintLock, lockBg);
+                    rt.gameObject.AddComponent<VirtualJoystick>().Init(knob, size * 0.36f, lockRt);
+                }
                 return rt;
             }
 

@@ -26,7 +26,9 @@ namespace Veilstrike.AI
         [SerializeField] AudioClip shotSound;
 
         [Header("Senses")]
-        [SerializeField] float viewDistance = 25f;
+        [SerializeField] float viewDistance = 28f;
+        [Tooltip("In combat the guard knows roughly where you are: no vision cone, and it sees this much further.")]
+        [SerializeField] float combatSightMultiplier = 1.5f;
         [SerializeField, Range(10, 180)] float viewAngle = 110f;
         [SerializeField] float awarenessGainPerSecond = 1.2f;
         [SerializeField] float awarenessDecayPerSecond = 0.3f;
@@ -34,12 +36,14 @@ namespace Veilstrike.AI
         [SerializeField] float callForHelpRadius = 20f;
 
         [Header("Combat")]
-        [SerializeField] float damagePerShot = 5f;
+        [SerializeField] float damagePerShot = 7f;
         [SerializeField] float shotsPerSecond = 1.5f;     // average, fired as short bursts
         [SerializeField] int burstMin = 2, burstMax = 4;
         [SerializeField] float burstInterval = 0.11f;
-        [SerializeField, Range(0, 1)] float accuracy = 0.35f;
-        [SerializeField] float attackRange = 22f;
+        [SerializeField, Range(0, 1)] float accuracy = 0.45f;
+        [Tooltip("Seconds of steady aim until the guard reaches full accuracy (the first shots are hurried).")]
+        [SerializeField] float settleSeconds = 2.5f;
+        [SerializeField] float attackRange = 30f;
         [SerializeField] float searchDuration = 12f;
 
         [Header("Speeds")]
@@ -61,6 +65,7 @@ namespace Veilstrike.AI
         float waitTimer, nextShot, stateTimer, aimStart;
         int burstLeft;
         Vector3 lastKnownPos;
+        float threatUntil;     // just shot at / hit: turn and find the shooter, ignoring the vision cone
 
         void Awake()
         {
@@ -126,12 +131,15 @@ namespace Veilstrike.AI
             var target = player.position + Vector3.up * 1.2f;
             var to = target - eyes.position;
             float dist = to.magnitude;
-            if (dist > viewDistance) return false;
-            if (Vector3.Angle(eyes.forward, to) > viewAngle * 0.5f && dist > 2f) return false;
+            bool alert = State == GuardState.Combat || Time.time < threatUntil;
+            float range = alert ? viewDistance * combatSightMultiplier : viewDistance;
+            if (dist > range) return false;
+            if (!alert && Vector3.Angle(eyes.forward, to) > viewAngle * 0.5f && dist > 2f) return false;
             if (Physics.Raycast(eyes.position, to.normalized, out var hit, dist, sightBlockers, QueryTriggerInteraction.Ignore)
                 && !hit.transform.IsChildOf(player))
                 return false;
-            closeness = 1f - dist / viewDistance;
+            closeness = Mathf.Clamp01(1f - dist / range);
+            if (alert) closeness = 1f;
             var pc = player.GetComponent<Player.PlayerController>();
             if (pc && pc.IsCrouching) closeness *= 0.5f; // crouching is harder to spot
             return true;
@@ -145,7 +153,7 @@ namespace Veilstrike.AI
             if (kind == NoiseKind.Alarm) { lastKnownPos = pos; EnterCombat(); return; }
             if (State == GuardState.Combat) return;
             lastKnownPos = pos;
-            if (kind == NoiseKind.Gunshot || kind == NoiseKind.Explosion) EnterCombat();
+            if (kind == NoiseKind.Gunshot || kind == NoiseKind.Explosion) { threatUntil = Time.time + 3f; EnterCombat(); }
             else SetState(GuardState.Investigate);
         }
 
@@ -160,7 +168,10 @@ namespace Veilstrike.AI
                 CombatAudio.PlayAt(CombatAudio.Pick(ca.pain), transform.position + Vector3.up * 0.6f, 1f, 1f, 45f, 0.1f);
             }
             if (source) lastKnownPos = source.transform.position;
+            threatUntil = Time.time + 4f;   // whip round toward whoever shot him
+            bool wasCalm = State != GuardState.Combat;
             EnterCombat();
+            if (wasCalm) nextShot = Mathf.Max(nextShot, Time.time + 0.45f);
         }
 
         void OnDied(Health h)
@@ -271,6 +282,16 @@ namespace Veilstrike.AI
                 }
                 stateTimer = 0f;
             }
+            else if (Time.time < threatUntil - 2.5f)
+            {
+                // the first moment after being shot at: stop, turn toward the shooter, rifle up
+                agent.isStopped = true;
+                agent.velocity = Vector3.zero;
+                agent.updateRotation = false;
+                if (!IsAiming) aimStart = Time.time;
+                IsAiming = true;
+                AimAt(lastKnownPos);
+            }
             else
             {
                 IsAiming = false;
@@ -299,9 +320,11 @@ namespace Veilstrike.AI
         {
             if (audioSource && shotSound) audioSource.PlayOneShot(shotSound);
             NoiseSystem.Emit(transform.position, 35f, NoiseKind.Gunshot, gameObject);
-            float hitChance = accuracy * Mathf.Lerp(1.2f, 0.5f, dist / attackRange);
+            float settle = Mathf.Lerp(0.6f, 1.35f, Mathf.Clamp01((Time.time - aimStart) / settleSeconds));
+            float hitChance = accuracy * Mathf.Lerp(1.25f, 0.5f, dist / attackRange) * settle;
             var pc = player.GetComponent<Player.PlayerController>();
             if (pc && pc.IsCrouching) hitChance *= 0.8f;
+            if (pc && pc.IsSprinting) hitChance *= 0.7f;    // a running target is harder to hit
             bool hits = Random.value < hitChance && playerHealth;
             var target = player.position + Vector3.up * 1.3f;
             ShotFX.Flash(muzzle, target - muzzle.position, 0.25f);

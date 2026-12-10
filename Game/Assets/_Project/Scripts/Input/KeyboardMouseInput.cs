@@ -36,6 +36,8 @@ namespace Veilstrike.Controls
             if (k.qKey.wasPressedThisFrame) GameInput.PressSwitchWeapon();
             if (k.vKey.wasPressedThisFrame) GameInput.PressToggleView();
             if (k.hKey.wasPressedThisFrame) GameInput.PressHolster();
+            if (k.capsLockKey.wasPressedThisFrame) GameInput.ToggleSprintLock();
+            GameInput.FreeLookHeld = k.leftAltKey.isPressed;
             if (k.digit1Key.wasPressedThisFrame) GameInput.RequestSlot(0);
             if (k.digit2Key.wasPressedThisFrame) GameInput.RequestSlot(1);
             if (k.digit3Key.wasPressedThisFrame) GameInput.RequestSlot(2);
@@ -60,6 +62,8 @@ namespace Veilstrike.Controls
             if (Input.GetKeyDown(KeyCode.E)) GameInput.PressInteract();
             if (Input.GetKeyDown(KeyCode.Q)) GameInput.PressSwitchWeapon();
             if (Input.GetKeyDown(KeyCode.H)) GameInput.PressHolster();
+            if (Input.GetKeyDown(KeyCode.CapsLock)) GameInput.ToggleSprintLock();
+            GameInput.FreeLookHeld = Input.GetKey(KeyCode.LeftAlt);
             if (Input.GetKeyDown(KeyCode.Alpha1)) GameInput.RequestSlot(0);
             if (Input.GetKeyDown(KeyCode.Alpha2)) GameInput.RequestSlot(1);
             if (Input.GetKeyDown(KeyCode.Alpha3)) GameInput.RequestSlot(2);

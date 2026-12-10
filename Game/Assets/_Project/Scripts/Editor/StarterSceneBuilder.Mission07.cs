@@ -97,10 +97,29 @@ namespace Veilstrike.EditorTools
                 if (!CampBuilder.Place("GateHoist", dam, new Vector3(-6.6f, 0.05f, z), 90, 1, CampBuilder.Col.Box, "Dam"))
                     Box($"Hoist_{z}", dam, new Vector3(-6.6f, 3f, z), new Vector3(4, 3, 5), mMetal);
             }
+            // smooth downstream face over the steps: crest edge (x 4, y -1) down to the toe (x 18, y -27); the penstocks lie on it
+            var faceTop = new Vector2(4f, -1f);
+            var faceToe = new Vector2(18f, -27f);
+            var down = (faceToe - faceTop).normalized;                  // along the slope, downhill
+            var outward = new Vector2(-down.y, down.x);                 // away from the dam, up and out
+            if (outward.y < 0) outward = -outward;
+            float faceLen = (faceToe - faceTop).magnitude, slopeDeg = Mathf.Atan2(down.y, down.x) * Mathf.Rad2Deg;
+            var faceMid = (faceTop + faceToe) / 2 - outward * 1.5f;
+            var face = Box("DownstreamFace", dam, new Vector3(faceMid.x, faceMid.y, 0), new Vector3(faceLen, 3f, 78f), mConcrete);
+            face.transform.rotation = Quaternion.Euler(0, 0, slopeDeg);
+            var pipeBottom = faceToe + outward * 1.0f;                  // pipe radius 0.9 + a hair, resting on the face
+            float tilt = Mathf.Atan2(down.x, -down.y) * Mathf.Rad2Deg;   // pipe built upright: lean its top back up the slope
             foreach (var z in new[] { -12f, 0f, 12f })
             {
-                var pipe = CampBuilder.Place("Penstock", env, new Vector3(16.5f, -24f, z), 0, 1, CampBuilder.Col.None, "Dam");
-                if (pipe) pipe.transform.rotation = Quaternion.Euler(0, 0, 27.5f);
+                var pipe = CampBuilder.Place("Penstock", env, new Vector3(pipeBottom.x, pipeBottom.y, z), 0, 1, CampBuilder.Col.None, "Dam");
+                if (!pipe) continue;
+                pipe.transform.rotation = Quaternion.Euler(0, 0, tilt);
+                for (float t = 4f; t < 26f; t += 7f)                     // concrete anchor blocks between pipe and face
+                {
+                    var at = pipeBottom - down * t - outward * 0.7f;
+                    var block = Box("PenstockAnchor", dam, new Vector3(at.x, at.y, z), new Vector3(1.4f, 1.0f, 2.2f), mConcrete);
+                    block.transform.rotation = Quaternion.Euler(0, 0, slopeDeg);
+                }
             }
             foreach (var (x, z, yaw) in new[] { (3.4f, -32f, 270f), (-3.4f, -10f, 90f), (3.4f, 10f, 270f), (-3.4f, 32f, 90f) })
                 LitLamp(env, new Vector3(x, 0.05f, z), yaw);

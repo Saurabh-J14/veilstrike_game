@@ -14,6 +14,10 @@ namespace Veilstrike.Controls
         public static bool FireHeld;
         public static bool AimHeld;
         public static bool SprintHeld;
+        /// <summary>Auto-run: keep sprinting forward without holding the stick (Caps Lock, or slide the stick up onto the lock).</summary>
+        public static bool SprintLocked;
+        /// <summary>Held: look around the agent (360 in third person) without turning the body (Left Alt, the 360 button).</summary>
+        public static bool FreeLookHeld;
 
         static bool crouchPressed, reloadPressed, interactPressed, switchWeaponPressed, toggleViewPressed, jumpPressed, pausePressed, inventoryPressed, holsterPressed;
         static int slotRequested = -1;
@@ -39,6 +43,7 @@ namespace Veilstrike.Controls
         public static void PressHolster() => holsterPressed = true;
         /// <summary>Pick a carried weapon by slot (keys 1-3, tapping the weapon bar).</summary>
         public static void RequestSlot(int slot) => slotRequested = slot;
+        public static void ToggleSprintLock() => SprintLocked = !SprintLocked;
 
         public static bool ConsumeCrouch()   { var v = crouchPressed;   crouchPressed = false;   return v; }
         public static bool ConsumeReload()   { var v = reloadPressed;   reloadPressed = false;   return v; }
@@ -55,7 +60,7 @@ namespace Veilstrike.Controls
         public static void ResetAll()
         {
             Move = Vector2.zero; lookAccum = Vector2.zero;
-            FireHeld = AimHeld = SprintHeld = false;
+            FireHeld = AimHeld = SprintHeld = SprintLocked = FreeLookHeld = false;
             crouchPressed = reloadPressed = interactPressed = switchWeaponPressed = toggleViewPressed = jumpPressed = pausePressed = inventoryPressed = holsterPressed = false;
             slotRequested = -1;
         }

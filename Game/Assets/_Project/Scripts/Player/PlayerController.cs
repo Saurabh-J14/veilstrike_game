@@ -48,6 +48,7 @@ namespace Veilstrike.Player
 
         CharacterController cc;
         float pitch, verticalVel, stepTimer;
+        float freeYaw, freePitch;   // free look (Left Alt / LOOK button): camera offset from the body
         public bool IsCrouching { get; private set; }
         public bool IsSprinting { get; private set; }
         public float NoiseMultiplier { get; set; } = 1f; // from outfit
@@ -66,9 +67,23 @@ namespace Veilstrike.Player
             float sens = lookSpeed * settings.lookSensitivity * (GameInput.AimHeld ? settings.aimSensitivity : 1f);
             bool invert = settings.invertY;
             var d = GameInput.ConsumeLook() * sens;
-            transform.Rotate(0f, d.x, 0f);
-            pitch = Mathf.Clamp(pitch + (invert ? d.y : -d.y), minPitch, maxPitch);
-            if (cameraPivot) cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            if (GameInput.FreeLookHeld && !GameInput.AimHeld)
+            {
+                // free look: the camera orbits round the agent (all the way round in third person); the body keeps its heading
+                freeYaw = Mathf.Repeat(freeYaw + d.x + 180f, 360f) - 180f;
+                freePitch = Mathf.Clamp(freePitch + (invert ? d.y : -d.y), minPitch, maxPitch);
+            }
+            else
+            {
+                transform.Rotate(0f, d.x, 0f);
+                pitch = Mathf.Clamp(pitch + (invert ? d.y : -d.y), minPitch, maxPitch);
+                // let go: swing back behind the agent
+                freeYaw = Mathf.MoveTowardsAngle(freeYaw, 0f, 540f * Time.deltaTime);
+                freePitch = Mathf.MoveTowards(freePitch, pitch, 300f * Time.deltaTime);
+            }
+            bool freeLooking = GameInput.FreeLookHeld || Mathf.Abs(freeYaw) > 0.01f;
+            if (!freeLooking) freePitch = pitch;
+            if (cameraPivot) cameraPivot.localRotation = Quaternion.Euler(freeLooking ? freePitch : pitch, freeYaw, 0f);
         }
 
         void Move()
@@ -85,7 +100,10 @@ namespace Veilstrike.Player
             }
 
             var input = Vector2.ClampMagnitude(GameInput.Move, 1f);
-            IsSprinting = GameInput.SprintHeld && !IsCrouching && !GameInput.AimHeld && input.y > 0.3f;
+            // sprint lock: keep running forward (steer with the stick); aiming, crouching or pulling back cancels it
+            if (GameInput.SprintLocked && (IsCrouching || GameInput.AimHeld || input.y < -0.4f)) GameInput.SprintLocked = false;
+            if (GameInput.SprintLocked) input = new Vector2(input.x * 0.6f, 1f);
+            IsSprinting = (GameInput.SprintHeld || GameInput.SprintLocked) && !IsCrouching && !GameInput.AimHeld && input.y > 0.3f;
             float speed = IsCrouching ? crouchSpeed : IsSprinting ? sprintSpeed : walkSpeed;
             if (GameInput.AimHeld) speed *= aimSpeedMultiplier;
 

@@ -218,6 +218,10 @@ def icon(n, name):
     elif name == "View":      # eye
         lens = np.maximum(circle(x, y, 0, -0.55, 0.85), circle(x, y, 0, 0.55, 0.85))
         d = union(np.abs(lens) - t / 2, circle(x, y, 0, 0, 0.17))
+    elif name == "Look360":   # small eye inside a circular arrow: free look around the agent
+        lens = np.maximum(circle(x, y, 0, -0.3, 0.48), circle(x, y, 0, 0.3, 0.48))
+        eye = union(np.abs(lens) - t * 0.35, circle(x, y, 0, 0, 0.1))
+        d = union(arc(x, y, 0, 0, 0.72, t * 0.8, 70, 380), polygon(x, y, [(0.06, 0.92), (0.38, 0.68), (0.02, 0.5)]), eye)
     elif name == "Pause":
         d = union(box(x, y, -0.22, 0, 0.1, 0.5, 0.04), box(x, y, 0.22, 0, 0.1, 0.5, 0.04))
     elif name == "Settings":  # gear
@@ -332,7 +336,7 @@ def main(root):
     save_png(os.path.join(R, "Logo_Studio.png"), draw_studio(1024))
     for name in ["Fire", "Aim", "Reload", "Switch", "Holster", "Crouch", "Jump", "View", "Pause", "Settings", "Back", "Lock", "Star", "Play",
                  "Weapon", "Medkit", "Ammo", "Map", "Arrow", "Objective", "Helipad", "Dot",
-                 "Bag", "Helmet", "Vest", "Bandage", "Drop", "Use", "Bang", "Eye", "HitArrow"]:
+                 "Bag", "Helmet", "Vest", "Bandage", "Drop", "Use", "Bang", "Eye", "HitArrow", "Look360"]:
         save_png(os.path.join(R, f"Icon_{name}.png"), icon(256, name))
 
     # UI shapes (white, tinted in Unity)
