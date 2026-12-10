@@ -206,3 +206,20 @@ Run: `"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe" -b --factory
   sliding door, wheels, 5-blade rotor (`Tools/Blender/build_helicopter.py`).
 - Mission 1: the shotgun is at barracks 2 and the carbine at the radar building.
 - To see it: in Unity run **Veilstrike → Build Starter Scenes**, then Play.
+
+## Mission 2: Silent Bridge (branch `Saurabh`)
+- New scene **M02_Bridge** (built by **Veilstrike → Build Starter Scenes (Boot, MainMenu, Missions 1-2)**), set at dawn:
+  low orange sun and morning haze.
+- **River valley:** the terrain builder can now carve a river with muddy banks through the map. There is water, a
+  looping river sound (`River_Loop`), and invisible walls along the banks so the bridge is the only crossing.
+- **New models** (`Tools/Blender/build_bridge.py` → `Art/Models/Meshy/Bridge`): 44 m steel truss bridge, river pier,
+  patrol boat, checkpoint terminal, command-post canopy, guard booth, concrete road barriers, shipping container, wooden jetty.
+- **Layout:**
+  - South bank: road approach, containers and rocks for cover, a sandbag post at the bridge.
+  - The bridge, with a guard patrolling the deck.
+  - North bank: checkpoint chicane, boom gate, booth, watchtower, convoy trucks, and the terminal under the canopy.
+  - West along the north bank: the jetty with the escape boat.
+- **Objectives:** reach the checkpoint, hack the terminal (6 s; progress is shown on screen and kept if you step
+  away), extract by boat. Bonus: stay undetected. 7 guards.
+- **Supplies:** scout cache behind the rock west of the road, SMG by the road, scoped rifle on the west rise,
+  level-2 helmet / vest and a carbine inside the checkpoint, a level-2 bag at the jetty.

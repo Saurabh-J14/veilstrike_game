@@ -30,14 +30,14 @@ namespace Veilstrike.EditorTools
     ///   M01_RadarOutpost - grey-box mission: player, touch controls, HUD, 3 guards, objectives
     /// Safe to run again: it rebuilds the scenes from scratch.
     /// </summary>
-    public static class StarterSceneBuilder
+    public static partial class StarterSceneBuilder
     {
         const string ScenesDir = "Assets/_Project/Scenes";
         const string MatDir = "Assets/_Project/Art/Materials";
         const string UiPrefabDir = "Assets/_Project/Prefabs/UI";
         const string DbPath = "Assets/_Project/Data/MissionDatabase.asset";
 
-        [MenuItem("Veilstrike/Build Starter Scenes (Boot, MainMenu, Mission 1)")]
+        [MenuItem("Veilstrike/Build Starter Scenes (Boot, MainMenu, Missions 1-2)")]
         public static void BuildAll()
         {
             if (EditorApplication.isPlaying)
@@ -70,19 +70,21 @@ namespace Veilstrike.EditorTools
             string boot = BuildBoot(db);
             string menu = BuildMainMenu(db);
             string m01 = BuildMission01(db);
+            string m02 = BuildMission02(db);
 
             EditorBuildSettings.scenes = new[]
             {
                 new EditorBuildSettingsScene(boot, true),
                 new EditorBuildSettingsScene(menu, true),
                 new EditorBuildSettingsScene(m01, true),
+                new EditorBuildSettingsScene(m02, true),
             };
             AssetDatabase.SaveAssets();
             EditorSceneManager.OpenScene(m01);
 
             EditorUtility.DisplayDialog("Veilstrike",
-                "Scenes created: Boot, MainMenu, M01_RadarOutpost.\n\n" +
-                "M01_RadarOutpost is open - press Play to test it directly.\n" +
+                "Scenes created: Boot, MainMenu, M01_RadarOutpost, M02_Bridge.\n\n" +
+                "M01_RadarOutpost is open - press Play to test it directly. To test Silent Bridge, open Scenes/M02_Bridge and press Play.\n" +
                 "Controls in Editor: WASD move, mouse look, Left click fire, Right click aim, " +
                 "Shift sprint, Space jump, C crouch, R reload, Q switch weapon, V first/third person, Esc pause menu.\n\n" +
                 "To test the full flow, open Scenes/Boot and press Play.\n\n" +

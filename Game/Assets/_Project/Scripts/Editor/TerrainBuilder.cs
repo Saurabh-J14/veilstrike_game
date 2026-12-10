@@ -24,7 +24,16 @@ namespace Veilstrike.EditorTools
             public int seed;
             public Rect[] dirt;          // world XZ rectangles painted as dirt
             public string name;          // terrain data file name, e.g. the scene name
+            // optional river running east-west (along X) through the whole map
+            public float riverHalfWidth; // 0 = no river
+            public float riverZ;         // centre line (world Z)
+            public float riverDepth;     // bed depth below ground level
         }
+
+        /// <summary>Metres the terrain is sunk by so a river bed can go below y = 0 (ground stays at y = 0).</summary>
+        static float Base(Settings s) => s.riverHalfWidth > 0 ? s.riverDepth + 1f : 0f;
+
+        static float RiverDistance(Settings s, float z) => Mathf.Abs(z - s.riverZ);
 
         public static Terrain Build(Transform parent, Settings s)
         {
@@ -36,8 +45,8 @@ namespace Veilstrike.EditorTools
             AssetDatabase.CreateAsset(data, dataPath);
             data.heightmapResolution = 513;
             data.alphamapResolution = 512;
-            data.size = new Vector3(s.size, s.height, s.size);
-            var origin = new Vector3(-s.size / 2 + s.flatCenter.x, 0, -s.size / 2 + s.flatCenter.y);
+            data.size = new Vector3(s.size, s.height + Base(s), s.size);
+            var origin = new Vector3(-s.size / 2 + s.flatCenter.x, -Base(s), -s.size / 2 + s.flatCenter.y);
 
             // ---- heights
             int hr = data.heightmapResolution;
@@ -48,7 +57,7 @@ namespace Veilstrike.EditorTools
                 {
                     float wx = origin.x + xi / (float)(hr - 1) * s.size;
                     float wz = origin.z + zi / (float)(hr - 1) * s.size;
-                    h[zi, xi] = Height(wx, wz, s, ox, oz) / s.height;
+                    h[zi, xi] = (Height(wx, wz, s, ox, oz) + Base(s)) / data.size.y;
                 }
             data.SetHeights(0, 0, h);
 
@@ -70,7 +79,7 @@ namespace Veilstrike.EditorTools
                     float u = xi / (float)(ar - 1), v = zi / (float)(ar - 1);
                     float wx = origin.x + u * s.size, wz = origin.z + v * s.size;
                     float slope = data.GetSteepness(u, v);
-                    float ht = data.GetInterpolatedHeight(u, v);
+                    float ht = data.GetInterpolatedHeight(u, v) - Base(s);
                     float patches = Mathf.PerlinNoise(wx * 0.025f + ox, wz * 0.025f + oz);
                     float rock = Mathf.Clamp01((slope - 24f) / 12f) + Mathf.Clamp01((ht - s.height * 0.45f) / (s.height * 0.15f));
                     rock = Mathf.Clamp01(rock + (Mathf.PerlinNoise(wx * 0.08f, wz * 0.08f) - 0.5f) * 0.4f * Mathf.Clamp01(ht / 20f));
@@ -84,6 +93,13 @@ namespace Veilstrike.EditorTools
                             // ragged edge so it doesn't look like a sticker
                             dirt = Mathf.Max(dirt, Mathf.Clamp01(1f - (d - Mathf.PerlinNoise(wx * 0.3f, wz * 0.3f) * 2f) / 2.5f));
                         }
+                    if (s.riverHalfWidth > 0)   // muddy, rocky banks
+                    {
+                        float rd = RiverDistance(s, wz) - s.riverHalfWidth;
+                        float mud = Mathf.Clamp01(1f - (rd - Mathf.PerlinNoise(wx * 0.2f, wz * 0.2f) * 3f) / 4f);
+                        dirt = Mathf.Max(dirt, mud);
+                        if (rd < 0) rock = Mathf.Max(rock, 0.5f);
+                    }
                     float grass = (1 - rock) * (1 - dry) * (1 - dirt);
                     float dryW = (1 - rock) * dry * (1 - dirt);
                     float rockW = rock * (1 - dirt);
@@ -118,12 +134,21 @@ namespace Veilstrike.EditorTools
             float qx = Mathf.Max(Mathf.Abs(x - s.flatCenter.x) - s.flatHalf, 0);
             float qz = Mathf.Max(Mathf.Abs(z - s.flatCenter.y) - s.flatHalf, 0);
             float d = Mathf.Sqrt(qx * qx + qz * qz);
-            if (d <= 0f) return 0f;
-            float blend = Smooth(0f, 55f, d);
-            float rolling = Fbm(x * 0.007f + ox, z * 0.007f + oz, 4) * 26f + 3f;
-            float ridge = 1f - Mathf.Abs(Fbm(x * 0.0045f + oz, z * 0.0045f + ox, 5) * 2f - 1f);   // sharp crests
-            float mountains = Smooth(70f, 230f, d) * (35f + ridge * ridge * (s.height - 60f));
-            return Mathf.Clamp(blend * rolling + mountains, 0f, s.height - 1f);
+            float land = 0f;
+            if (d > 0f)
+            {
+                float blend0 = Smooth(0f, 55f, d);
+                float rolling0 = Fbm(x * 0.007f + ox, z * 0.007f + oz, 4) * 26f + 3f;
+                float ridge0 = 1f - Mathf.Abs(Fbm(x * 0.0045f + oz, z * 0.0045f + ox, 5) * 2f - 1f);
+                float mountains0 = Smooth(70f, 230f, d) * (35f + ridge0 * ridge0 * (s.height - 60f));
+                land = blend0 * rolling0 + mountains0;
+            }
+            if (s.riverHalfWidth <= 0) return Mathf.Clamp(land, 0f, s.height - 1f);
+            // river: a valley floor flattens the hills near it, then the channel is cut with sloping banks
+            float rd = RiverDistance(s, z);
+            land *= 1f - 0.9f * Smooth(s.riverHalfWidth + 90f, s.riverHalfWidth + 10f, rd);
+            float channel = Smooth(s.riverHalfWidth + 5f, s.riverHalfWidth - 3f, rd);
+            return Mathf.Lerp(Mathf.Clamp(land, 0f, s.height - 1f), -s.riverDepth, channel);
         }
 
         static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); }
@@ -209,7 +234,8 @@ namespace Veilstrike.EditorTools
                 float wx = t.transform.position.x + u * s.size, wz = t.transform.position.z + v * s.size;
                 float qx = Mathf.Abs(wx - s.flatCenter.x) - s.flatHalf, qz = Mathf.Abs(wz - s.flatCenter.y) - s.flatHalf;
                 if (qx < 6f && qz < 6f) continue;   // the play area has its own hand-placed forest
-                float ht = data.GetInterpolatedHeight(u, v);
+                if (s.riverHalfWidth > 0 && RiverDistance(s, wz) < s.riverHalfWidth + 8f) continue;   // not in the water
+                float ht = data.GetInterpolatedHeight(u, v) - Base(s);
                 float slope = data.GetSteepness(u, v);
                 var pos = new Vector3(wx, ht - 0.15f, wz);
                 if (slope < 28f && ht < s.height * 0.42f && trees < 520)

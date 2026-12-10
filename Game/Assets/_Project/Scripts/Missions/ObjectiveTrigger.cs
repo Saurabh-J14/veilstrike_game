@@ -7,7 +7,8 @@ namespace Veilstrike.Missions
     /// <summary>
     /// Put this in a mission scene to drive an objective:
     ///  - ReachLocation / Extract / CollectIntel / HackTerminal: add a trigger Collider; player enters it.
-    ///    (HackTerminal requires the player to stay inside for holdSeconds.)
+    ///    (HackTerminal: stay inside for holdSeconds. Progress is shown on screen and is kept if you step
+    ///    away - walk back in to resume.)
     ///  - EliminateTarget: assign the target's Health; progress is reported when it dies.
     /// </summary>
     public class ObjectiveTrigger : MonoBehaviour
@@ -21,8 +22,10 @@ namespace Veilstrike.Missions
         public Transform spinVisual;
         Vector3 spinBase;
 
-        float holdTimer;
+        float holdTimer, nextHackMessage;
         bool done;
+        [Tooltip("HackTerminal: shown when the hack finishes.")]
+        public string completeMessage = "Terminal hacked. Data downloaded.";
 
         MissionManager Missions => Services.TryGet<MissionManager>(out var m) ? m : null;
 
@@ -80,12 +83,29 @@ namespace Veilstrike.Missions
         {
             if (done || type != ObjectiveType.HackTerminal || !other.CompareTag("Player")) return;
             holdTimer += Time.deltaTime;
-            if (holdTimer >= holdSeconds) Report();
+            if (holdTimer >= holdSeconds)
+            {
+                UI.HUD.ShowMessage(completeMessage, 4f);
+                Report();
+                return;
+            }
+            if (Time.time >= nextHackMessage)
+            {
+                nextHackMessage = Time.time + 0.2f;
+                int pct = Mathf.FloorToInt(holdTimer / holdSeconds * 100f);
+                int bars = pct / 10;
+                UI.HUD.ShowMessage($"HACKING TERMINAL  [{new string('|', bars * 2)}{new string('.', (10 - bars) * 2)}]  {pct}%", 0.5f);
+            }
         }
 
         void OnTriggerExit(Collider other)
         {
-            if (other.CompareTag("Player")) holdTimer = 0f;
+            if (!other.CompareTag("Player")) return;
+            if (type == ObjectiveType.HackTerminal)
+            {
+                if (!done && holdTimer > 0f) UI.HUD.ShowMessage("Hack paused - get back to the terminal to finish it.", 3f);
+            }
+            else holdTimer = 0f;
         }
 
         void Report()

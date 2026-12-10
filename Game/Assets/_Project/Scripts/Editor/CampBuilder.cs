@@ -59,6 +59,24 @@ namespace Veilstrike.EditorTools
             return wrap;
         }
 
+        /// <summary>
+        /// Place a model that has a "Front" marker (build_bridge.py) and turn it so its front faces <paramref name="face"/>.
+        /// </summary>
+        public static GameObject PlaceFacing(string file, Transform parent, Vector3 pos, Vector3 face, float scale = 1f,
+                                             Col collider = Col.Box, string folder = "Camp")
+        {
+            var wrap = Place(file, parent, pos, 0f, scale, collider, folder);
+            if (!wrap) return null;
+            Transform front = null;
+            foreach (var t in wrap.GetComponentsInChildren<Transform>(true)) if (t.name == "Front") front = t;
+            if (!front) return wrap;
+            var have = Vector3.ProjectOnPlane(front.position - wrap.transform.position, Vector3.up);
+            face = Vector3.ProjectOnPlane(face, Vector3.up);
+            if (have.sqrMagnitude > 1e-4f && face.sqrMagnitude > 1e-4f)
+                wrap.transform.rotation = Quaternion.AngleAxis(Vector3.SignedAngle(have, face, Vector3.up), Vector3.up);
+            return wrap;
+        }
+
         /// <summary>Chain-link fence from a to b, tiled with FenceSegment, one collider along the whole run.</summary>
         public static GameObject Fence(Transform parent, Vector3 a, Vector3 b, string name = "Fence")
         {
