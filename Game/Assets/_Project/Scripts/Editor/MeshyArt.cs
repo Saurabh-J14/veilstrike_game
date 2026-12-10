@@ -124,6 +124,94 @@ namespace Veilstrike.EditorTools
         }
 
         /// <summary>
+        /// Prisoner model (Characters/Prisoner.fbx: unarmed, with a kneeling "Captive" clip) on a capsule with
+        /// a NavMeshAgent. Its own controller: Idle/Walk/Run by Speed, Captive (bool), Die (trigger).
+        /// </summary>
+        public static bool DressPrisoner(GameObject capsule, float height = 1.8f)
+        {
+            var src = Find("Characters", "Prisoner");
+            if (!src) return false;
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(src);
+            model.name = "Model";
+            model.transform.SetParent(capsule.transform, false);
+            model.transform.localRotation = Quaternion.identity;
+            var front = model.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Front");
+            if (front)
+            {
+                Vector3 dir = Vector3.ProjectOnPlane(front.position - model.transform.position, Vector3.up);
+                if (dir.sqrMagnitude > 0.0001f)
+                    model.transform.rotation = Quaternion.AngleAxis(
+                        Vector3.SignedAngle(dir, capsule.transform.forward, Vector3.up), Vector3.up) * model.transform.rotation;
+            }
+            FitHeight(model, height);
+            var b = WorldBounds(model);
+            var feet = capsule.transform.position + Vector3.down * 1f;
+            model.transform.position += new Vector3(feet.x - b.center.x, feet.y - b.min.y, feet.z - b.center.z);
+            StripColliders(model);
+            foreach (var r in capsule.GetComponentsInChildren<MeshRenderer>(true))
+                if (!r.transform.IsChildOf(model.transform)) r.enabled = false;
+            var animator = model.GetComponent<Animator>();
+            if (!animator) animator = model.AddComponent<Animator>();
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+            var ctrl = PrisonerController(src);
+            if (ctrl) animator.runtimeAnimatorController = ctrl;
+            return true;
+        }
+
+        static AnimatorController PrisonerController(GameObject src)
+        {
+            if (cachedPrisonerController) return cachedPrisonerController;
+            var clips = AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(src)).OfType<AnimationClip>()
+                .Where(c => !c.name.StartsWith("__preview__")).ToList();
+            AnimationClip Get(string n) => clips.FirstOrDefault(c => Short(c.name).Equals(n, System.StringComparison.OrdinalIgnoreCase));
+            AnimationClip idle = Get("Idle"), walk = Get("Walk"), run = Get("Run"), death = Get("Death"), captive = Get("Captive");
+            if (!idle && !walk) return null;
+
+            Directory.CreateDirectory(Path.GetDirectoryName(PrisonerControllerPath));
+            AssetDatabase.DeleteAsset(PrisonerControllerPath);
+            var ctrl = AnimatorController.CreateAnimatorControllerAtPath(PrisonerControllerPath);
+            ctrl.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            ctrl.AddParameter("Captive", AnimatorControllerParameterType.Bool);
+            ctrl.AddParameter("Die", AnimatorControllerParameterType.Trigger);
+            var loco = ctrl.CreateBlendTreeInController("Locomotion", out var tree);
+            tree.blendParameter = "Speed";
+            tree.blendType = BlendTreeType.Simple1D;
+            tree.useAutomaticThresholds = false;
+            if (idle) tree.AddChild(idle, 0f);
+            if (walk) tree.AddChild(walk, 1.6f);
+            if (run) tree.AddChild(run, 4.5f);
+            var sm = ctrl.layers[0].stateMachine;
+            if (captive)
+            {
+                var kneel = sm.AddState("Captive");
+                kneel.motion = captive;
+                var toKneel = loco.AddTransition(kneel);
+                toKneel.AddCondition(AnimatorConditionMode.If, 0, "Captive");
+                toKneel.hasExitTime = false;
+                toKneel.duration = 0.1f;
+                var up = kneel.AddTransition(loco);
+                up.AddCondition(AnimatorConditionMode.IfNot, 0, "Captive");
+                up.hasExitTime = false;
+                up.duration = 0.6f;          // slow, stiff stand-up
+                sm.defaultState = kneel;     // starts on his knees
+            }
+            else sm.defaultState = loco;
+            if (death)
+            {
+                var dead = sm.AddState("Death");
+                dead.motion = death;
+                var t = sm.AddAnyStateTransition(dead);
+                t.AddCondition(AnimatorConditionMode.If, 0, "Die");
+                t.duration = 0.1f;
+                t.canTransitionToSelf = false;
+            }
+            AssetDatabase.SaveAssets();
+            cachedPrisonerController = ctrl;
+            return ctrl;
+        }
+
+        /// <summary>
         /// Third-person body for the player (Characters/Agent.fbx). Feet at the player's root, facing its forward.
         /// Returns the body object (null if there is no model) and its rifle "Muzzle" marker.
         /// </summary>
@@ -275,13 +363,15 @@ namespace Veilstrike.EditorTools
             return bar >= 0 ? clipName.Substring(bar + 1) : clipName;
         }
 
-        static AnimatorController cachedController;
+        static AnimatorController cachedController, cachedPrisonerController;
+        const string PrisonerControllerPath = "Assets/_Project/Art/Animations/Prisoner.controller";
 
         /// <summary>Call once at the start of a scene build: forgets the controller built last time and
         /// extracts textures embedded in character FBX files (Mixamo) so materials are not white.</summary>
         public static void BeginBuild()
         {
             cachedController = null;
+            cachedPrisonerController = null;
             PrepareCharacterTextures();
         }
 

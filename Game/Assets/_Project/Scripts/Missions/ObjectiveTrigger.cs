@@ -59,6 +59,13 @@ namespace Veilstrike.Missions
         void OnTriggerEnter(Collider other)
         {
             if (done || !other.CompareTag("Player")) return;
+            // a prisoner to bring out (Mission 3): no extraction without him
+            if (type == ObjectiveType.Extract && !World.Hostage.AllWithAgent(other.transform.position, 18f))
+            {
+                var name = World.Hostage.All.Count > 0 ? World.Hostage.All[0].displayName : "the prisoner";
+                UI.HUD.ShowMessage($"Bring {name} with you before calling extraction.", 3f);
+                return;
+            }
             // Extraction with a helicopter: call it in, the sequence reports the objective when the agent is aboard.
             if (type == ObjectiveType.Extract && TryGetComponent<ExtractionSequence>(out var heli))
             {

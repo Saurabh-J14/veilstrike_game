@@ -5,7 +5,9 @@ Veilstrike - procedural rigged + animated soldiers (Blender 4.x).
 
 Exports into <output_root>/Characters/:
     Guard.fbx   enemy guard (Vanta Group PMC): masked, helmet + goggles, plate carrier, rifle
-    Agent.fbx   player avatar (Agent Kestrel) for menus / co-op, different colours
+    Agent.fbx   player avatar for menus / co-op, different colours
+    Prisoner.fbx  the informant held at Hollow Peak: plain clothes, no gear, no rifle, relaxed arms;
+                  extra clip "Captive" (kneeling, hands behind the back)
 Each file holds the mesh, a Unity-Humanoid-named skeleton and four clips:
     Idle, Walk, Run, Death        (all in place - the game moves the character)
 An empty named "Front" sits in front of the chest so Unity can face the model forward.
@@ -26,6 +28,7 @@ OUT = argv[0] if argv else os.path.join(os.path.dirname(__file__), "out")
 PREVIEW = argv[1] if len(argv) > 1 else None
 
 FPS = 30
+CIVILIAN = False   # set per character: unarmed body and arm poses
 # Character faces -Y. Its LEFT side is +X, RIGHT side is -X. Units: metres, feet at z=0.
 SKELETON = {
     # name: (head, tail, parent)
@@ -77,7 +80,50 @@ def part(parts, bone, size, loc, material, rot=(0, 0, 0)):
     return o
 
 
+def build_civilian_body(c):
+    p = []
+    for side, sx in (("Left", 1), ("Right", -1)):
+        part(p, f"{side}UpperLeg", (0.16, 0.17, 0.44), (sx * 0.11, 0, 0.71), c["uniform"])
+        part(p, f"{side}LowerLeg", (0.14, 0.15, 0.40), (sx * 0.11, 0.0, 0.30), c["uniform"])
+        part(p, f"{side}Foot", (0.12, 0.26, 0.1), (sx * 0.11, -0.05, 0.05), c["boots"])
+    part(p, "Hips", (0.33, 0.21, 0.20), (0, 0, 0.95), c["uniform"])
+    part(p, "Hips", (0.34, 0.22, 0.04), (0, 0, 1.03), c["black"])                               # belt
+    part(p, "Spine", (0.31, 0.2, 0.22), (0, 0, 1.13), c["vest"])                                 # shirt
+    part(p, "Chest", (0.38, 0.22, 0.27), (0, 0, 1.33), c["vest"])
+    part(p, "Chest", (0.16, 0.012, 0.2), (0.0, -0.112, 1.36), c["gear"])                         # torn, dirty front
+    part(p, "Neck", (0.1, 0.1, 0.12), (0, 0, 1.49), c["skin"])
+    part(p, "Chest", (0.2, 0.2, 0.04), (0, 0, 1.46), c["vest"])                                  # collar
+    part(p, "Head", (0.19, 0.21, 0.23), (0, -0.005, 1.65), c["skin"])
+    part(p, "Head", (0.2, 0.22, 0.07), (0, 0.01, 1.76), c["mask"])                                # hair
+    part(p, "Head", (0.2, 0.06, 0.16), (0, 0.09, 1.7), c["mask"])                                 # back of the head
+    part(p, "Head", (0.17, 0.05, 0.09), (0, -0.095, 1.57), c["mask"])                            # beard
+    part(p, "Head", (0.04, 0.03, 0.05), (0, -0.115, 1.64), c["skin"])                            # nose
+    part(p, "Head", (0.03, 0.02, 0.02), (-0.045, -0.11, 1.68), c["eyes"])
+    part(p, "Head", (0.03, 0.02, 0.02), (0.045, -0.11, 1.68), c["eyes"])
+    part(p, "Head", (0.05, 0.015, 0.012), (-0.045, -0.112, 1.705), c["mask"])                     # brows
+    part(p, "Head", (0.05, 0.015, 0.012), (0.045, -0.112, 1.705), c["mask"])
+    part(p, "Head", (0.05, 0.012, 0.03), (0.06, -0.105, 1.62), c["gear"])                        # bruise
+    for side, sx in (("Left", 1), ("Right", -1)):
+        part(p, f"{side}Shoulder", (0.13, 0.16, 0.13), (sx * 0.15, 0, 1.40), c["vest"])
+        part(p, f"{side}UpperArm", (0.28, 0.12, 0.12), (sx * 0.325, 0, 1.40), c["vest"])
+        part(p, f"{side}LowerArm", (0.25, 0.095, 0.095), (sx * 0.58, 0, 1.40), c["skin"])         # rolled sleeves
+        part(p, f"{side}LowerArm", (0.06, 0.115, 0.115), (sx * 0.47, 0, 1.40), c["vest"])
+        part(p, f"{side}Hand", (0.1, 0.07, 0.09), (sx * 0.75, 0, 1.40), c["skin"])
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in p:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = p[0]
+    bpy.ops.object.join()
+    body = bpy.context.active_object
+    body.name = "Body"
+    body.data.name = "Body"
+    bpy.ops.object.shade_flat()
+    return body
+
+
 def build_body(c):
+    if CIVILIAN:
+        return build_civilian_body(c)
     p = []
     # legs + boots
     for side, sx in (("Left", 1), ("Right", -1)):
@@ -199,6 +245,15 @@ def key_all(arm, frame):
 
 # Low-ready rifle hold, shared by idle / walk / run (arm rotations only).
 def hold(lean=0.0, sway=0.0):
+    if CIVILIAN:   # empty hands: arms down by the sides, swinging with the stride (sway = forward swing)
+        return {
+            "RightUpperArm": [("Y", -76), ("X", -sway)],
+            "RightLowerArm": [("Z", 14 + max(0.0, sway) * 0.6)],
+            "LeftUpperArm": [("Y", 76), ("X", sway)],
+            "LeftLowerArm": [("Z", -14 - max(0.0, -sway) * 0.6)],
+            "Spine": [("X", lean * 0.5)],
+            "Chest": [("X", lean * 0.5)],
+        }
     # Rotations are RELATIVE to the parent bone, using T-pose axes:
     #   upper arm: Y lowers the arm to the side, X swings it forward (negative = forward)
     #   lower arm: Z bends the elbow forward (right arm +, left arm -)
@@ -260,7 +315,7 @@ def idle_pose(t):
 
 def walk_pose(t):
     bob = abs(math.cos(t * math.tau)) * 0.035
-    p = merge(hold(lean=6, sway=math.sin(t * math.tau * 2) * 2), legs(t, 24, 40, 6),
+    p = merge(hold(lean=6, sway=(math.sin(t * math.tau) * 22 if CIVILIAN else math.sin(t * math.tau * 2) * 2)), legs(t, 24, 40, 6),
               {"Hips": [("Z", math.sin(t * math.tau) * 5)], "Chest": [("Z", -math.sin(t * math.tau) * 6)]})
     p["_hips_offset"] = (0, 0, bob - 0.03)
     return p
@@ -268,7 +323,7 @@ def walk_pose(t):
 
 def run_pose(t):
     bob = abs(math.cos(t * math.tau)) * 0.07
-    p = merge(hold(lean=16, sway=math.sin(t * math.tau * 2) * 5), legs(t, 42, 85, 22),
+    p = merge(hold(lean=16, sway=(math.sin(t * math.tau) * 40 if CIVILIAN else math.sin(t * math.tau * 2) * 5)), legs(t, 42, 85, 22),
               {"Hips": [("Z", math.sin(t * math.tau) * 8)], "Chest": [("Z", -math.sin(t * math.tau) * 10)]})
     p["_hips_offset"] = (0, 0, bob - 0.07)
     return p
@@ -286,8 +341,26 @@ def death_pose(t):
     return p
 
 
+def captive_pose(t):
+    """Kneeling on both knees, head down, hands tied behind the back; slow breathing."""
+    breathe = math.sin(t * math.tau)
+    p = {
+        "LeftUpperLeg": [("X", 4)], "RightUpperLeg": [("X", 4)],
+        "LeftLowerLeg": [("X", 92)], "RightLowerLeg": [("X", 92)],
+        "LeftFoot": [("X", 40)], "RightFoot": [("X", 40)],
+        "Spine": [("X", 8 + breathe)], "Chest": [("X", 6 + breathe)],
+        "Head": [("X", 22 + breathe * 2), ("Z", math.sin(t * math.tau * 0.5) * 4)],
+        "RightUpperArm": [("Y", -70), ("X", 34), ("Z", -10)], "RightLowerArm": [("Z", 70), ("Y", 30)],
+        "LeftUpperArm": [("Y", 70), ("X", 34), ("Z", 10)], "LeftLowerArm": [("Z", -70), ("Y", -30)],
+    }
+    p["_hips_offset"] = (0, 0.04, -0.44 + breathe * 0.004)
+    return p
+
+
 # ------------------------------------------------------------------ assemble one character
-def build_character(file_name, colours):
+def build_character(file_name, colours, civilian=False):
+    global CIVILIAN
+    CIVILIAN = civilian
     reset_scene()
     bpy.context.scene.render.fps = FPS
     c = {k: mat(f"{file_name}_{k}", *v) for k, v in colours.items()}
@@ -299,18 +372,21 @@ def build_character(file_name, colours):
 
     # place the rifle in the hold pose, then pin it to the right hand
     set_pose(arm, hold(lean=2))
-    bpy.context.view_layer.update()
-    rifle = build_rifle(c)
-    hand = arm.pose.bones["RightHand"]
-    grip = arm.matrix_world @ hand.head.lerp(hand.tail, 0.5)     # middle of the right hand, posed
-    target = Matrix.Translation(grip + Vector((0.03, 0.0, 0.02))) @ Matrix.Rotation(math.radians(-10), 4, "X") \
-        @ Matrix.Rotation(math.radians(-6), 4, "Z")
-    rifle.matrix_world = target
-    rifle.parent = arm
-    rifle.parent_type = "BONE"
-    rifle.parent_bone = "RightHand"
-    bpy.context.view_layer.update()
-    rifle.matrix_world = target   # keep the world placement relative to the posed hand
+    if civilian:
+        rifle = None
+    else:
+        bpy.context.view_layer.update()
+        rifle = build_rifle(c)
+        hand = arm.pose.bones["RightHand"]
+        grip = arm.matrix_world @ hand.head.lerp(hand.tail, 0.5)     # middle of the right hand, posed
+        target = Matrix.Translation(grip + Vector((0.03, 0.0, 0.02))) @ Matrix.Rotation(math.radians(-10), 4, "X") \
+            @ Matrix.Rotation(math.radians(-6), 4, "Z")
+        rifle.matrix_world = target
+        rifle.parent = arm
+        rifle.parent_type = "BONE"
+        rifle.parent_bone = "RightHand"
+        bpy.context.view_layer.update()
+        rifle.matrix_world = target   # keep the world placement relative to the posed hand
 
     front = bpy.data.objects.new("Front", None)
     bpy.context.collection.objects.link(front)
@@ -322,8 +398,10 @@ def build_character(file_name, colours):
 
     acts = [make_action(arm, "Idle", 60, idle_pose), make_action(arm, "Walk", 30, walk_pose),
             make_action(arm, "Run", 20, run_pose), make_action(arm, "Death", 24, death_pose, loop=False)]
+    if civilian:
+        acts.append(make_action(arm, "Captive", 80, captive_pose))
 
-    if PREVIEW and file_name == "Guard":
+    if PREVIEW and PREVIEW != "--only-prisoner" and file_name in ("Guard", "Prisoner"):
         render_preview(arm, acts, os.path.join(PREVIEW, f"{file_name}_poses.png"))
 
     # rest pose for export (Unity builds the avatar from it - it must be a T-pose)
@@ -359,6 +437,8 @@ def render_preview(arm, acts, out_png):
     cam.data.type = "ORTHO"
     cam.data.ortho_scale = 2.3
     frames = [("Idle", 1), ("Walk", 8), ("Run", 6), ("Death", 25)]
+    if "Captive" in bpy.data.actions:
+        frames.append(("Captive", 20))
     views = [("front", (0, -5, 0.95), (90, 0, 0)), ("side", (5, 0, 0.95), (90, 0, 90)),
              ("threeq", (3.5, -3.5, 1.6), (78, 0, 45))]
     tiles = []
@@ -387,7 +467,17 @@ AGENT = dict(GUARD,
              uniform=((0.13, 0.14, 0.16), 0.9), vest=((0.20, 0.22, 0.24), 0.8), gear=((0.09, 0.10, 0.11), 0.9),
              mask=((0.10, 0.11, 0.12), 0.9), helmet=((0.14, 0.15, 0.17), 0.7), lens=((0.10, 0.45, 0.30), 0.15, 0.4))
 
+PRISONER = dict(GUARD,
+                uniform=((0.15, 0.17, 0.22), 0.9),     # dark work trousers
+                vest=((0.6, 0.57, 0.5), 0.95),         # dirty off-white shirt
+                gear=((0.38, 0.3, 0.22), 1.0),         # grime / dried blood
+                boots=((0.16, 0.11, 0.08), 0.8),       # worn leather shoes
+                mask=((0.1, 0.075, 0.06), 0.9),        # hair and beard
+                skin=((0.6, 0.45, 0.36), 0.7))
+
 if __name__ == "__main__":
-    build_character("Guard", GUARD)
-    build_character("Agent", AGENT)
+    if "--only-prisoner" not in sys.argv:
+        build_character("Guard", GUARD)
+        build_character("Agent", AGENT)
+    build_character("Prisoner", PRISONER, civilian=True)
     print("[Veilstrike] characters built ->", OUT)

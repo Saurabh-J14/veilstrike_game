@@ -274,3 +274,28 @@ Run: `"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe" -b --factory
   there. URP shaders still ship through the materials that use them.
 - The APK builder clears `Library/PlayerDataCache` before building and retries once clean.
 - Access panel keyboard input uses the new Input System (Android builds switch input to new-only).
+
+## Mission 3 - The Informant (branch `Saurabh`)
+New scene **M03_MountainBase**. The build menu is now **Veilstrike → Build Starter Scenes (Boot, MainMenu, Missions 1-3)**.
+- **Hollow Peak at 02:15:** night, snow on the ground and falling around you, moonlight, sodium lamps, dark fog.
+  The terrain has a new snow mode (snow, patchy snow, dark rock, slush roads; pines only).
+- **The base:**
+  - A 64 x 62 m fenced compound. The main gate is a locked sliding gate (hack its panel), with a boom barrier and
+    booth outside.
+  - A **cut in the west fence**, hidden by bushes, is the quiet way in.
+  - Four watchtowers with **sweeping searchlights**. Stand in a beam for about a second and the base is alerted.
+  - Also inside: barracks, motor pool, command post, generator, water tower, and 10 guards (one patrols the clearing
+    outside the north gate).
+- **Cell block B:**
+  - A concrete building with a steel security door. Its keypad takes **2086**, the code from the Mission 2 terminal,
+    or you can hack it.
+  - Inside: a corridor with a guard, the guard office (medkits, ammo, helmet) and three barred cells.
+- **Kestrel** (new character, `build_characters.py` → `Prisoner.fbx`) wears plain clothes and has a bruised face. He kneels in his cell with his hands behind his back
+  (a new *Captive* clip).
+  - **[E] FREE KESTREL** frees him. He then follows you: he walks, runs to catch up, and waits when you stop.
+  - He has little health. If he dies, the mission fails.
+  - Extraction won't start until he's with you. When the helicopter lands he runs to the door and gets in with you.
+- Exit through the rear gate (release panel inside) to the helicopter landing zone in the clearing, marked by green landing
+  lights.
+- New props (`build_prison.py`): barred cell fronts and doors, bunks, searchlight heads, steel security door.
+- The OPERATE prompt now also works for other actions (`AccessTerminalUI.OfferAction`).

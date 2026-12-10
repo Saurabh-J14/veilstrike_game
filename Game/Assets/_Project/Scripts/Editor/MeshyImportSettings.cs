@@ -7,7 +7,7 @@ namespace Veilstrike.EditorTools
 {
     /// <summary>
     /// Automatic import settings for everything dropped into Assets/_Project/Art/Models/Meshy/.
-    ///   Characters/  -> Humanoid rig; clips named *idle*, *walk*, *run* loop and play in place.
+    ///   Characters/  -> Humanoid rig; clips named *idle*, *walk*, *run*, *captive* loop and play in place.
     ///   everything else (Weapons/, Props/) -> static mesh, no rig, no animation.
     /// </summary>
     public class MeshyImportSettings : AssetPostprocessor
@@ -55,7 +55,7 @@ namespace Veilstrike.EditorTools
                 // One clip per file (Meshy) -> name it after the file; many clips per file (Quaternius) -> keep clip names.
                 if (clips.Length == 1) c.name = file;
                 string n = (c.name + " " + file).ToLowerInvariant();
-                bool loop = (n.Contains("idle") || n.Contains("walk") || n.Contains("run")) && !n.Contains("death");
+                bool loop = (n.Contains("idle") || n.Contains("walk") || n.Contains("run") || n.Contains("captive")) && !n.Contains("death");
                 c.loopTime = loop;
                 c.loopPose = loop;
                 // Play in place: the NavMeshAgent moves the guard, not the animation.

@@ -37,7 +37,7 @@ namespace Veilstrike.EditorTools
         const string UiPrefabDir = "Assets/_Project/Prefabs/UI";
         const string DbPath = "Assets/_Project/Data/MissionDatabase.asset";
 
-        [MenuItem("Veilstrike/Build Starter Scenes (Boot, MainMenu, Missions 1-2)")]
+        [MenuItem("Veilstrike/Build Starter Scenes (Boot, MainMenu, Missions 1-3)")]
         public static void BuildAll()
         {
             if (EditorApplication.isPlaying)
@@ -71,6 +71,7 @@ namespace Veilstrike.EditorTools
             string menu = BuildMainMenu(db);
             string m01 = BuildMission01(db);
             string m02 = BuildMission02(db);
+            string m03 = BuildMission03(db);
 
             EditorBuildSettings.scenes = new[]
             {
@@ -78,14 +79,16 @@ namespace Veilstrike.EditorTools
                 new EditorBuildSettingsScene(menu, true),
                 new EditorBuildSettingsScene(m01, true),
                 new EditorBuildSettingsScene(m02, true),
+                new EditorBuildSettingsScene(m03, true),
             };
             AssetDatabase.SaveAssets();
             EditorSceneManager.OpenScene(m01);
             UnityEditorInternal.InternalEditorUtility.RepaintAllViews();   // Game view would keep showing the old frame
 
             EditorUtility.DisplayDialog("Veilstrike",
-                "Scenes created: Boot, MainMenu, M01_RadarOutpost, M02_Bridge.\n\n" +
-                "M01_RadarOutpost is open - press Play to test it directly. To test Silent Bridge, open Scenes/M02_Bridge and press Play.\n" +
+                "Scenes created: Boot, MainMenu, M01_RadarOutpost, M02_Bridge, M03_MountainBase.\n\n" +
+                "M01_RadarOutpost is open - press Play to test it directly. To test another mission, open Scenes/M02_Bridge or " +
+                "Scenes/M03_MountainBase and press Play.\n" +
                 "Controls in Editor: WASD move, mouse look, Left click fire, Right click aim, " +
                 "Shift sprint, Space jump, C crouch, R reload, Q switch weapon, V first/third person, Esc pause menu.\n\n" +
                 "To test the full flow, open Scenes/Boot and press Play.\n\n" +
