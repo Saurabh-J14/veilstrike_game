@@ -6,7 +6,7 @@ Veilstrike - procedural sound effects, v3 (no downloads, all original).
 Writes 16-bit mono 44.1 kHz WAVs. Techniques: band-limited noise bursts, pitch-dropping body
 "boom", tanh saturation, synthetic outdoor reverb (convolution with a decaying noise impulse)
 and a slap-back echo. Footsteps are heel + toe hits with gravel grains.
-Swap any file for a real recording later - keep the same name.
+Swap any file for a real recording later - keep the same name. The gunshots already are: see import_firearm_sfx.py.
 """
 import os
 import sys
@@ -98,7 +98,15 @@ def fade_out(x, sec=0.05):
     return x
 
 
+# Gunshots now come from real CC0 recordings (import_firearm_sfx.py). Pass --synth-shots to write the
+# procedural versions over them anyway.
+REAL_SHOTS = {"Rifle_Shot", "Guard_Shot", "Carbine_Shot", "SMG_Shot", "Shotgun_Shot", "Sniper_Shot", "Pistol_Suppressed"}
+
+
 def save(out, name, x, peak=0.95):
+    if name in REAL_SHOTS and "--synth-shots" not in sys.argv:
+        print(f"  {name}.wav  skipped (real recording)")
+        return
     x = fade_out(normalize(x, peak))
     data = (np.clip(x, -1, 1) * 32767).astype(np.int16)
     with wave.open(os.path.join(out, name + ".wav"), "wb") as w:

@@ -448,3 +448,26 @@ New scene **M05_BlackSite**. The build menu is now **Veilstrike → Build Starte
 - **Hit locations:** head ×2 (was ×3), chest ×1, arms ×0.9, legs ×0.8.
 - **Guns:** more detail on all six models (rivets, sights, rings, bipod, shell saddle and more) and machined bevelled edges. The guns are now rendered lit for the bag and details screens, plus white silhouettes for the HUD.
 - **`Docs/09_Arsenal.md`:** a new balance sheet and level-by-level unlock plan for the guns, throwables, melee and attachments still to come.
+
+## Real gunshots and background music
+
+- **Gunshots are now real recordings.** They come from "The Free Firearm Sound Library", which is CC0 (free for commercial use, no credit required). It was recorded by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney: https://opengameart.org/content/the-free-firearm-sound-library
+  - `Tools/Audio/import_firearm_sfx.py` finds each shot in the library's 96 kHz takes, trims it with its natural tail, and writes the game's existing file names. The guns needed no code changes.
+
+  | Game file | Recording |
+  |---|---|
+  | Rifle_Shot | 7.62×39 rifle, near |
+  | Guard_Shot | Same rifle, mid distance |
+  | Carbine_Shot | 5.56 carbine |
+  | SMG_Shot | 9mm SMG |
+  | Shotgun_Shot | 12 gauge pump |
+  | Sniper_Shot | 7.62×54R bolt-action rifle |
+  | Pistol_Suppressed | 9mm pistol, filtered to sound suppressed |
+
+  - The library has no reload recordings, so reloads stay code-made. `make_sfx.py` now skips the shot files unless you pass `--synth-shots`.
+- **Background music** (`Tools/Audio/make_music.py`, original, composed in code). The loops are in `Resources/Music`:
+  - **Menu theme:** dark cinematic D minor strings, an arpeggio and low hits. Plays in the main menu.
+  - **Stealth:** tense drone, ticking pulse, heartbeat sub and dissonant swells. Plays during missions, quiet enough to hear footsteps.
+  - **Combat:** a 128 BPM drum and bass ostinato with string stabs. It fades in while guards are fighting you or the alarm is up, and fades out 6 s after the fighting stops.
+  - **`Core/MusicPlayer.cs`** starts automatically and carries across scenes. It follows Settings → Master × Music volume, ducks while paused and fades out when a mission ends.
+  - **`Editor/MusicImportSettings.cs`:** the music streams as compressed Vorbis, so it isn't unpacked into memory.
