@@ -81,6 +81,7 @@ namespace Veilstrike.EditorTools
             };
             AssetDatabase.SaveAssets();
             EditorSceneManager.OpenScene(m01);
+            UnityEditorInternal.InternalEditorUtility.RepaintAllViews();   // Game view would keep showing the old frame
 
             EditorUtility.DisplayDialog("Veilstrike",
                 "Scenes created: Boot, MainMenu, M01_RadarOutpost, M02_Bridge.\n\n" +

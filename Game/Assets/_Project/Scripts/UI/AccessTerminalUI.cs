@@ -391,11 +391,39 @@ namespace Veilstrike.UI
             GameInput.ResetAll();   // no walking or shooting while your hands are on the keypad
             if (Player && (Player.position - panel.transform.position).sqrMagnitude > 9f) { CloseScreen(); return; }
             if (!panel.NeedsCode || busy) return;
+            // physical keyboard: digits, Enter, Backspace (new Input System, or the old one if that is active)
+#if ENABLE_INPUT_SYSTEM
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb == null) return;
+            for (int d = 0; d <= 9; d++)
+                if (kb[TopDigits[d]].wasPressedThisFrame || kb[PadDigits[d]].wasPressedThisFrame) Key(d.ToString());
+            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) Key("OK");
+            if (kb.backspaceKey.wasPressedThisFrame) Key("CLR");
+#elif ENABLE_LEGACY_INPUT_MANAGER
             for (int d = 0; d <= 9; d++)
                 if (Input.GetKeyDown(KeyCode.Alpha0 + d) || Input.GetKeyDown(KeyCode.Keypad0 + d)) Key(d.ToString());
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) Key("OK");
             if (Input.GetKeyDown(KeyCode.Backspace)) Key("CLR");
+#endif
         }
+
+#if ENABLE_INPUT_SYSTEM
+        // spelled out: in the Input System's Key enum Digit0 comes after Digit9
+        static readonly UnityEngine.InputSystem.Key[] TopDigits =
+        {
+            UnityEngine.InputSystem.Key.Digit0, UnityEngine.InputSystem.Key.Digit1, UnityEngine.InputSystem.Key.Digit2,
+            UnityEngine.InputSystem.Key.Digit3, UnityEngine.InputSystem.Key.Digit4, UnityEngine.InputSystem.Key.Digit5,
+            UnityEngine.InputSystem.Key.Digit6, UnityEngine.InputSystem.Key.Digit7, UnityEngine.InputSystem.Key.Digit8,
+            UnityEngine.InputSystem.Key.Digit9,
+        };
+        static readonly UnityEngine.InputSystem.Key[] PadDigits =
+        {
+            UnityEngine.InputSystem.Key.Numpad0, UnityEngine.InputSystem.Key.Numpad1, UnityEngine.InputSystem.Key.Numpad2,
+            UnityEngine.InputSystem.Key.Numpad3, UnityEngine.InputSystem.Key.Numpad4, UnityEngine.InputSystem.Key.Numpad5,
+            UnityEngine.InputSystem.Key.Numpad6, UnityEngine.InputSystem.Key.Numpad7, UnityEngine.InputSystem.Key.Numpad8,
+            UnityEngine.InputSystem.Key.Numpad9,
+        };
+#endif
 
         void OnDestroy() { if (instance == this) instance = null; }
     }
