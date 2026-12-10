@@ -80,9 +80,9 @@ namespace Veilstrike.EditorTools
             Find("Characters", "Guard") ?? Find("Characters", "Guard_Idle") ?? Find("Characters", "Guard_Walk") ?? Find("Characters", "Guard_Run");
 
         /// <summary>Puts the soldier model on a guard capsule. Returns false if there is no model.</summary>
-        public static bool DressGuard(GameObject capsule, float height = 1.85f)
+        public static bool DressGuard(GameObject capsule, float height = 1.85f, string file = null)
         {
-            var src = GuardSource();
+            var src = (string.IsNullOrEmpty(file) ? null : Find("Characters", file)) ?? GuardSource();
             if (!src) return false;
 
             var model = (GameObject)PrefabUtility.InstantiatePrefab(src);

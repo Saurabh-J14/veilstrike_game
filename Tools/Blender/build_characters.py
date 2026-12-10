@@ -401,7 +401,7 @@ def build_character(file_name, colours, civilian=False):
     if civilian:
         acts.append(make_action(arm, "Captive", 80, captive_pose))
 
-    if PREVIEW and PREVIEW != "--only-prisoner" and file_name in ("Guard", "Prisoner"):
+    if PREVIEW and not PREVIEW.startswith("--only-") and file_name in ("Guard", "Prisoner", "Commander"):
         render_preview(arm, acts, os.path.join(PREVIEW, f"{file_name}_poses.png"))
 
     # rest pose for export (Unity builds the avatar from it - it must be a T-pose)
@@ -475,9 +475,19 @@ PRISONER = dict(GUARD,
                 mask=((0.1, 0.075, 0.06), 0.9),        # hair and beard
                 skin=((0.6, 0.45, 0.36), 0.7))
 
+# Grey Hand commander (Mission 5): black fatigues, charcoal plate carrier, maroon helmet - easy to pick out
+COMMANDER = dict(GUARD,
+                 uniform=((0.05, 0.05, 0.06), 0.85), vest=((0.16, 0.16, 0.17), 0.8), gear=((0.09, 0.09, 0.1), 0.85),
+                 helmet=((0.36, 0.06, 0.06), 0.6), mask=((0.04, 0.04, 0.045), 0.9),
+                 lens=((0.45, 0.1, 0.08), 0.15, 0.4))
+
 if __name__ == "__main__":
-    if "--only-prisoner" not in sys.argv:
+    only = [a for a in sys.argv if a.startswith("--only-")]
+    if not only:
         build_character("Guard", GUARD)
         build_character("Agent", AGENT)
-    build_character("Prisoner", PRISONER, civilian=True)
+    if not only or "--only-prisoner" in only:
+        build_character("Prisoner", PRISONER, civilian=True)
+    if not only or "--only-commander" in only:
+        build_character("Commander", COMMANDER)
     print("[Veilstrike] characters built ->", OUT)

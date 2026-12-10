@@ -779,12 +779,25 @@ def train_horn(dur=2.6):
     return reverb(x, 2.4, 3000, 0.35)
 
 
+def siren_loop(seconds=4.0):
+    """Base air-raid style siren: a slow rising and falling wail (one cycle per 2 s), loops seamlessly."""
+    t = np.arange(n(seconds)) / SR
+    f = 620 + 380 * (0.5 - 0.5 * np.cos(2 * np.pi * t / 2.0))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = sum(np.sin(ph * k) / k ** 1.6 for k in range(1, 6))
+    x = sat(x * 0.5, 1.4)
+    return fft_filter(x, lo=250, hi=6000)
+
+
 if __name__ == "__main__":
     if "--only" in sys.argv:
         out = sys.argv[1]
         names = sys.argv[sys.argv.index("--only") + 1:]
+        if "Siren_Loop" in names:
+            save_loop(out, "Siren_Loop", siren_loop(), peak=0.7)
         if "Train_Horn" in names:
             save(out, "Train_Horn", train_horn(), peak=0.9)
     else:
         main_v3(sys.argv[1] if len(sys.argv) > 1 else "out")
         save(sys.argv[1] if len(sys.argv) > 1 else "out", "Train_Horn", train_horn(), peak=0.9)
+        save_loop(sys.argv[1] if len(sys.argv) > 1 else "out", "Siren_Loop", siren_loop(), peak=0.7)

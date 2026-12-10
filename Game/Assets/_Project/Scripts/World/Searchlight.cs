@@ -10,6 +10,7 @@ namespace Veilstrike.World
     /// Tower searchlight: sweeps back and forth across its arc. If the agent stands in the beam (in range, inside
     /// the cone, nothing in between) for <see cref="spotSeconds"/>, the tower raises the alarm and every guard
     /// in earshot comes running. Duck behind cover or keep moving through the edge of the beam.
+    /// With a <see cref="controlPanel"/> set, granting that panel switches it off.
     /// </summary>
     public class Searchlight : MonoBehaviour
     {
@@ -23,6 +24,8 @@ namespace Veilstrike.World
         public float pitch = 22f;
         public float spotSeconds = 1.2f;
         public LayerMask blockers = ~0;
+        [Tooltip("Optional: when this panel is granted (perimeter control) the searchlight goes dark.")]
+        public AccessPanel controlPanel;
 
         float seen, phase;
         bool alarmed;
@@ -32,6 +35,11 @@ namespace Veilstrike.World
         void Update()
         {
             if (!head) return;
+            if (controlPanel && controlPanel.Granted)
+            {
+                if (beam && beam.enabled) beam.enabled = false;
+                return;
+            }
             float yaw = centerYaw + Mathf.Sin(phase + Time.time * Mathf.PI * 2f / sweepSeconds) * sweepAngle;
             head.rotation = Quaternion.Euler(pitch, yaw, 0f);
             if (!beam || alarmed) return;

@@ -321,3 +321,23 @@ New scene **M04_RailYard**. The build menu is now **Veilstrike → Build Starter
 - New props (`build_rail.py`): track, locomotive, box/tank/flat wagons, buffer stop, signal box, signal post,
   camera pole and head.
 - New sound: `Train_Horn` (`make_sfx.py --only Train_Horn`).
+
+## Mission 5 - Black Site, chapter finale (branch `Saurabh`)
+New scene **M05_BlackSite**. The build menu is now **Veilstrike → Build Starter Scenes (Boot, MainMenu, Missions 1-5)**.
+- **Sorrow Valley at 04:00:** cold grey-blue before dawn, heavy valley fog, lamps across the site.
+- **Outer fence:**
+  - Two ways in: hack the locked south gate, or slip through the **landslide gap** in the east fence.
+  - Four corner towers have sweeping searchlights.
+- **Perimeter control** (a hut in the south-west corner, server racks inside): hack it (18 s). This opens the inner
+  blast gate and switches off the searchlights and the five cameras on the inner walls.
+- **Inner compound:** concrete walls, HQ, barracks, radar dish, generator, the Grey Hand's helipad and the vault.
+- **The commander** (new character `Commander.fbx`: black fatigues, maroon helmet) patrols with two bodyguards.
+  - He wears a plate carrier (180 HP), so aim for the head.
+  - The vault is keyed to him: kill him and the vault door rolls open.
+- **The warhead** sits on its transport cradle in the vault. Lift it and the **base sirens** go off: every guard comes
+  looking. This doesn't count as being detected.
+- Extraction: the helicopter lands on the Grey Hand's own helipad. The debrief shows **CHAPTER COMPLETE**.
+- New props (`build_blacksite.py`): warhead with cradle, vault door, server rack, radiation sign.
+- New sound: `Siren_Loop`.
+- Searchlights can now be wired to a control panel (`Searchlight.controlPanel`).
+- New scripts: `OpenOnDeath` (a death opens a gate) and `AlarmOnObjective` (an objective sets off the base alarm).

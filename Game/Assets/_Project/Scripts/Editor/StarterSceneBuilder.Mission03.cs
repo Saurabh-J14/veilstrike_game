@@ -384,7 +384,7 @@ namespace Veilstrike.EditorTools
         }
 
         /// <summary>Searchlight on a tower top, sweeping across <paramref name="face"/>.</summary>
-        static void SearchlightTower(Vector3 pos, Vector3 face)
+        static void SearchlightTower(Vector3 pos, Vector3 face, AccessPanel panel = null)
         {
             face.y = 0;
             var pivot = new GameObject("Searchlight").transform;
@@ -408,6 +408,7 @@ namespace Veilstrike.EditorTools
             sl.sweepAngle = 48f;
             sl.sweepSeconds = Random.Range(8f, 11f);
             sl.pitch = 16f;
+            sl.controlPanel = panel;
         }
 
         /// <summary>Lamp post with a real light (sodium orange) - the base is lit at night.</summary>
