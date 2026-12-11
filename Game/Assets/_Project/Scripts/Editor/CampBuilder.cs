@@ -164,7 +164,8 @@ namespace Veilstrike.EditorTools
             {
                 model = (GameObject)PrefabUtility.InstantiatePrefab(res);
                 model.transform.SetParent(go.transform, false);
-                model.transform.localScale *= 1.4f;
+                model.transform.localRotation = Quaternion.Euler(0f, (pos.x * 37f + pos.z * 53f) % 360f, 0f);   // real size, set down at an angle
+                p.animate = false;
             }
             else if (!string.IsNullOrEmpty(modelFile))
             {
@@ -174,34 +175,35 @@ namespace Veilstrike.EditorTools
                     model = (GameObject)PrefabUtility.InstantiatePrefab(src);
                     model.transform.SetParent(go.transform, false);
                     model.transform.localRotation = src.transform.rotation;
-                    model.transform.localScale = src.transform.localScale * 1.6f; // a bit bigger so it reads on a phone
+                    model.transform.localScale = src.transform.localScale;   // real size
                 }
             }
             else if (weapon && weapon.viewModelPrefab)
             {
                 model = (GameObject)PrefabUtility.InstantiatePrefab(weapon.viewModelPrefab);
                 model.transform.SetParent(go.transform, false);
-                model.transform.localRotation = Quaternion.Euler(0, 90, 0);
-                model.transform.localScale *= 1.3f;
+                // a gun lying on its side on the ground, real size
+                model.transform.localRotation = Quaternion.Euler(0, 90 + (pos.x * 29f) % 60f - 30f, 90);
             }
             if (model)
             {
                 foreach (var c in model.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
                 var holder = new GameObject("Visual").transform;
                 holder.SetParent(go.transform, false);
-                holder.localPosition = Vector3.up * height;
                 var b = Measure(model);
                 model.transform.SetParent(holder, true);
-                model.transform.position += holder.position - b.center;
+                // sit it on the ground (bottom of the model at the pickup's position), no floating
+                model.transform.position += holder.position - new Vector3(b.center.x, b.min.y, b.center.z);
                 p.visual = holder;
+                p.animate = false;
             }
             // soft glow light so it can be spotted in shadows
             var light = new GameObject("Glow").AddComponent<Light>();
             light.transform.SetParent(go.transform, false);
             light.transform.localPosition = Vector3.up * 0.8f;
             light.type = LightType.Point;
-            light.range = 2.5f;
-            light.intensity = 1.2f;
+            light.range = 1.6f;      // faint, just enough to spot it in the dark
+            light.intensity = 0.5f;
             light.color = kind == PickupKind.Health ? new Color(0.4f, 1f, 0.5f) : new Color(1f, 0.8f, 0.4f);
             light.shadows = LightShadows.None;
             return p;

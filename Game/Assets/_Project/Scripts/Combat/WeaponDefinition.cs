@@ -53,6 +53,10 @@ namespace Veilstrike.Combat
             WeaponClass.SMG => "Submachine gun", WeaponClass.AssaultRifle => "Assault rifle", WeaponClass.Marksman => "Marksman rifle",
             WeaponClass.Sniper => "Sniper rifle", WeaponClass.Shotgun => "Shotgun", WeaponClass.LMG => "Light machine gun", _ => "Pistol",
         };
+        /// <summary>Scope magnifications the zoom steps through (empty = iron sights / red dot, no zoom).</summary>
+        public float[] ScopeZooms => aimFov <= 20f ? new[] { 4f, 6f, 8f } : new float[0];
+        public bool HasScope => aimFov <= 20f;
+
         public string FireMode => pelletsPerShot > 1 ? "PUMP" : automatic ? "AUTO" : fireRateRpm < 100 ? "BOLT" : "SINGLE";
     }
 }

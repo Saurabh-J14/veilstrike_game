@@ -142,6 +142,7 @@ namespace Veilstrike.AI
             if (alert) closeness = 1f;
             var pc = player.GetComponent<Player.PlayerController>();
             if (pc && pc.IsCrouching) closeness *= 0.5f; // crouching is harder to spot
+            if (pc && pc.IsClimbing) closeness *= 1.7f;  // on a ladder against the sky: very easy to spot
             return true;
         }
 

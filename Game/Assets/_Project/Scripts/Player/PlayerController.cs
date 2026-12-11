@@ -53,6 +53,16 @@ namespace Veilstrike.Player
         public bool IsSprinting { get; private set; }
         public float NoiseMultiplier { get; set; } = 1f; // from outfit
 
+        [Header("Ladders")]
+        [SerializeField] float climbSpeed = 1.8f;      // metres per second up / down a ladder
+        World.Ladder nearLadder, climbing;
+        float nearLadderUntil, climbT, rungTimer;
+        /// <summary>On a ladder right now. Out in the open, so guards spot you faster.</summary>
+        public bool IsClimbing => climbing != null;
+
+        /// <summary>Called every physics step while the agent stands in a ladder's zone.</summary>
+        public void NearLadder(World.Ladder l) { nearLadder = l; nearLadderUntil = Time.time + 0.2f; }
+
         void Awake() => cc = GetComponent<CharacterController>();
 
         void Update()
@@ -61,10 +71,60 @@ namespace Veilstrike.Player
             Move();
         }
 
+        bool TryStartClimb(Vector2 input)
+        {
+            if (!nearLadder || Time.time > nearLadderUntil || input.y < 0.3f || GameInput.AimHeld) return false;
+            var l = nearLadder;
+            float y = transform.position.y;
+            bool atBottom = y < l.Top.y - 0.8f && Vector3.Dot(transform.forward, l.Facing) > 0.35f;
+            bool atTop = y > l.Top.y - 0.4f && Vector3.Dot(transform.forward, -l.Facing) > 0.35f;   // walking off the edge, through the gap
+            if (!atBottom && !atTop) return false;
+            climbing = l;
+            climbT = atTop ? 1f : l.Progress(transform.position);
+            IsCrouching = false;
+            IsSprinting = false;
+            GameInput.SprintLocked = false;
+            verticalVel = 0f;
+            cc.enabled = false;            // the ladder moves the agent; no collisions with the tower on the way
+            return true;
+        }
+
+        void Climb(Vector2 input)
+        {
+            var l = climbing;
+            IsCrouching = false;
+            float length = Mathf.Max(0.5f, Vector3.Distance(l.Bottom, l.Top));
+            // face the ladder
+            var face = Quaternion.LookRotation(l.Facing);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, face, 360f * Time.deltaTime);
+            climbT = Mathf.Clamp01(climbT + input.y * climbSpeed / length * Time.deltaTime);
+            transform.position = Vector3.MoveTowards(transform.position, l.PointAt(climbT), 4f * Time.deltaTime);
+            cc.height = Mathf.Lerp(cc.height, standHeight, Time.deltaTime * 10f);
+
+            if (Mathf.Abs(input.y) > 0.1f)
+            {
+                rungTimer -= Time.deltaTime;
+                if (rungTimer <= 0f) { rungTimer = 0.32f; PlayFootstep(); }
+            }
+            if (climbT >= 1f && input.y > 0.1f) LeaveLadder(l.exit.position);                 // step onto the platform
+            else if (climbT <= 0f && input.y < -0.1f) LeaveLadder(l.Bottom - l.Facing * 0.5f);   // back on the ground
+            else if (GameInput.ConsumeJump()) LeaveLadder(transform.position - l.Facing * 0.6f); // let go
+        }
+
+        void LeaveLadder(Vector3 at)
+        {
+            climbing = null;
+            transform.position = at;
+            cc.enabled = true;
+            verticalVel = -2f;
+            nearLadderUntil = Time.time + 0.6f;   // don't grab it again straight away
+            nearLadder = null;
+        }
+
         void Look()
         {
             var settings = GameSettings.V;
-            float sens = lookSpeed * settings.lookSensitivity * (GameInput.AimHeld ? settings.aimSensitivity : 1f);
+            float sens = lookSpeed * settings.lookSensitivity * (GameInput.AimHeld ? settings.aimSensitivity : 1f) * GameInput.ZoomLookScale;
             bool invert = settings.invertY;
             var d = GameInput.ConsumeLook() * sens;
             if (GameInput.FreeLookHeld && !GameInput.AimHeld)
@@ -100,6 +160,8 @@ namespace Veilstrike.Player
             }
 
             var input = Vector2.ClampMagnitude(GameInput.Move, 1f);
+            if (climbing) { Climb(input); return; }
+            if (TryStartClimb(input)) return;
             // sprint lock: keep running forward (steer with the stick); aiming, crouching or pulling back cancels it
             if (GameInput.SprintLocked && (IsCrouching || GameInput.AimHeld || input.y < -0.4f)) GameInput.SprintLocked = false;
             if (GameInput.SprintLocked) input = new Vector2(input.x * 0.6f, 1f);

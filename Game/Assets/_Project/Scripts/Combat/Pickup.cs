@@ -97,12 +97,13 @@ namespace Veilstrike.Combat
             var prefab = Resources.Load<GameObject>("Pickups/" + model);
             if (prefab)
             {
+                // real size, lying on the ground at a random angle - no floating or spinning
                 var holder = new GameObject("Visual").transform;
                 holder.SetParent(go.transform, false);
-                holder.localPosition = Vector3.up * 0.2f;
-                var m = Instantiate(prefab, holder, false);
-                m.transform.localScale *= 1.4f;
+                holder.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+                Instantiate(prefab, holder, false);
                 p.visual = holder;
+                p.animate = false;
             }
             return p;
         }

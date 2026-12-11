@@ -60,6 +60,7 @@ namespace Veilstrike.EditorTools
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             GunSkins.EnsureApplied();
+            EnvTextures.EnsureReady();   // Poly Haven surfaces on the world models
             // Load AFTER the refresh: a refresh can re-import the asset and invalidate an earlier reference.
             var db = AssetDatabase.LoadAssetAtPath<MissionDatabase>(DbPath);
             if (!db)
@@ -788,6 +789,7 @@ namespace Veilstrike.EditorTools
         // =====================================================================  HELPERS
         static string Save(Scene scene, string name)
         {
+            Atmosphere.Apply(scene);   // sky, light, fog and colour grading for the mission scenes
             string path = $"{ScenesDir}/{name}.unity";
             EditorSceneManager.SaveScene(scene, path);
             return path;
@@ -823,6 +825,7 @@ namespace Veilstrike.EditorTools
             }
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
             if (m.HasProperty("_Color")) m.SetColor("_Color", c);
+            EnvTextures.Apply(m, c, name);   // concrete, asphalt, metal, wood... get a real photo surface
             EditorUtility.SetDirty(m);
             return m;
         }
@@ -836,6 +839,7 @@ namespace Veilstrike.EditorTools
             g.transform.localScale = size;
             g.GetComponent<Renderer>().sharedMaterial = mat;
             g.isStatic = true;
+            if (mat && mat.HasProperty("_BaseMap") && mat.GetTexture("_BaseMap")) EnvTextures.WorldUv(g);   // texture at real size
             return g;
         }
 

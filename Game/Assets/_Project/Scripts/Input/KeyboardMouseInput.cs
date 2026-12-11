@@ -52,6 +52,8 @@ namespace Veilstrike.Controls
             }
             GameInput.FireHeld = m.leftButton.isPressed;
             GameInput.AimHeld = m.rightButton.isPressed;
+            float wheel = m.scroll.ReadValue().y;
+            if (wheel > 0.01f) GameInput.AddZoom(1); else if (wheel < -0.01f) GameInput.AddZoom(-1);
             if (Cursor.lockState == CursorLockMode.Locked)
                 GameInput.AddLook(m.delta.ReadValue() * mouseSensitivity);
 #else
@@ -74,6 +76,8 @@ namespace Veilstrike.Controls
             if (Input.GetMouseButtonDown(0)) Cursor.lockState = CursorLockMode.Locked;
             GameInput.FireHeld = Input.GetMouseButton(0);
             GameInput.AimHeld = Input.GetMouseButton(1);
+            float wheel = Input.mouseScrollDelta.y;
+            if (wheel > 0.01f) GameInput.AddZoom(1); else if (wheel < -0.01f) GameInput.AddZoom(-1);
             if (Cursor.lockState == CursorLockMode.Locked)
                 GameInput.AddLook(new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * mouseSensitivity * 20f);
 #endif

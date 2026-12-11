@@ -579,7 +579,60 @@ namespace Veilstrike.EditorTools
             box.transform.position = b.center;
             box.transform.localScale = b.size;
             box.GetComponent<MeshRenderer>().enabled = false;
+            if (file == "Watchtower") MakeTowerClimbable(box, model);
             return true;
+        }
+
+        /// <summary>
+        /// Replaces a watch tower's solid block with the real shape (legs, platform, railings with a gap at the ladder,
+        /// roof) and adds a climbable ladder, all placed from the model's PlatformTop / LadderBottom / LadderTop markers.
+        /// </summary>
+        static void MakeTowerClimbable(GameObject box, GameObject model)
+        {
+            Transform pt = null, lb = null, lt = null;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "PlatformTop") pt = t;
+                else if (t.name == "LadderBottom") lb = t;
+                else if (t.name == "LadderTop") lt = t;
+            }
+            if (!pt || !lb || !lt) { Debug.LogWarning($"[Veilstrike] {model.name}: no ladder markers - rebuild Watchtower.fbx"); return; }
+
+            Vector3 top = pt.position, ladTop = lt.position, ladBot = lb.position;
+            var fwd = top - ladTop; fwd.y = 0;
+            float dist = fwd.magnitude;
+            fwd /= dist;
+            var side = Vector3.Cross(Vector3.up, fwd);
+            float s = dist / 1.6f;                     // model scale (ladder top sits 1.6 m from the centre at full size)
+            float h = 1.5f * s;                        // half the platform width
+            var rot = Quaternion.LookRotation(fwd);
+            var root = new GameObject(box.name + "_Collision").transform;
+            root.SetParent(box.transform.parent, true);
+
+            void Part(string name, Vector3 centre, Vector3 size)
+            {
+                var c = new GameObject(name).AddComponent<BoxCollider>();
+                c.transform.SetParent(root, true);
+                c.transform.SetPositionAndRotation(centre, rot);
+                c.size = size;
+                c.gameObject.isStatic = true;
+            }
+            float rail = 1.0f * s, thick = 0.1f * s, ground = ladBot.y;
+            Part("Platform", top - Vector3.up * 0.08f * s, new Vector3(2 * h, 0.16f * s, 2 * h));
+            Part("RailFar", top + fwd * (h - thick / 2) + Vector3.up * rail / 2, new Vector3(2 * h, rail, thick));
+            Part("RailLeft", top - side * (h - thick / 2) + Vector3.up * rail / 2, new Vector3(thick, rail, 2 * h));
+            Part("RailRight", top + side * (h - thick / 2) + Vector3.up * rail / 2, new Vector3(thick, rail, 2 * h));
+            foreach (float k in new[] { -1f, 1f })   // the ladder side has a gap in the middle
+                Part("RailNear", top - fwd * (h - thick / 2) + side * k * 1.0f * s + Vector3.up * rail / 2, new Vector3(1.0f * s, rail, thick));
+            float legH = top.y - ground;
+            foreach (float a in new[] { -1f, 1f })
+            foreach (float c in new[] { -1f, 1f })
+                Part("Leg", top + side * a * (h - 0.2f * s) + fwd * c * (h - 0.2f * s) - Vector3.up * legH / 2, new Vector3(0.3f * s, legH, 0.3f * s));
+            Part("Roof", top + Vector3.up * 1.75f * s, new Vector3(2 * h + 0.4f * s, 0.14f * s, 2 * h + 0.4f * s));
+
+            box.GetComponent<Collider>().enabled = false;   // the solid block is gone: you can walk under and climb up
+            var exit = top - fwd * (h - 0.7f * s);
+            World.Ladder.Create(root, ladBot - fwd * 0.05f, ladTop, exit);
         }
 
         /// <summary>Puts a small Meshy model (e.g. the intel folder) under a parent, fitted inside a size.</summary>

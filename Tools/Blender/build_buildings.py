@@ -232,6 +232,10 @@ def build_watchtower():
         p.append(box("Rung", (0.5, 0.04, 0.04), (0, y, z), c["steel"]))
     t = join(p, "Watchtower")
     origin_to_bottom_center(t)
+    # markers the game uses to make the tower climbable (Unity builds colliders and the ladder from these)
+    empty("PlatformTop", (0, 0, plat_z + 0.15), t)
+    empty("LadderBottom", (0, -leg - 0.55, 0.0), t)
+    empty("LadderTop", (0, -leg - 0.3, plat_z + 0.15), t)
     export(OUT, "Buildings/Watchtower.fbx")
 
 

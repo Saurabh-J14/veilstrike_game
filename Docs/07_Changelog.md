@@ -471,3 +471,53 @@ New scene **M05_BlackSite**. The build menu is now **Veilstrike → Build Starte
   - **Combat:** a 128 BPM drum and bass ostinato with string stabs. It fades in while guards are fighting you or the alarm is up, and fades out 6 s after the fighting stops.
   - **`Core/MusicPlayer.cs`** starts automatically and carries across scenes. It follows Settings → Master × Music volume, ducks while paused and fades out when a mission ends.
   - **`Editor/MusicImportSettings.cs`:** the music streams as compressed Vorbis, so it isn't unpacked into memory.
+
+## Loader fix, real-size gear, scope zoom, climbable watch towers
+
+- **Loading screen stuck (8%) on phones:**
+  - The loader no longer holds the new scene back (`allowSceneActivation = false`), which could stall Android's loading queue. It also loads at high priority and logs `[SceneLoader]` progress every second, so if it ever sticks, the phone's log shows where.
+  - Music is now Vorbis-compressed in memory instead of streamed, so it doesn't compete with scene loading.
+  - Every progress bar (`UIKit.ProgressBar`) now has a sprite. Before, Unity ignored `fillAmount` on them and drew them full.
+- **Real-size gear:** helmets, vests, bags, medkits and guns lie on the ground at their true size and a random angle. They no longer float, spin or get enlarged (×1.3–1.6), and their glow is fainter.
+- **Scope zoom:**
+  - Scoped guns (the sniper) have 4×, 6× and 8× zoom: mouse wheel on PC, or the + / − buttons beside the scope on touch.
+  - The view shows a round lens with a mil-dot reticle, the zoom level and a rangefinder in metres. The gun model is hidden while you look through the scope.
+  - Aiming slows down as you zoom in.
+- **Climbable watch towers:**
+  - The tower model has PlatformTop / LadderBottom / LadderTop markers. The scene builder replaces the old solid block with real colliders: legs, platform, railings with a gap at the ladder, and the roof.
+  - Walk into the ladder and push forward to climb. At the top you step onto the platform. Walk back out through the gap to climb down; jump to let go.
+  - Guards spot you 1.7× faster while you're on a ladder.
+
+## Realistic look: photo surfaces, real sky, filmic colour
+
+- **Poly Haven photo-scanned textures** (CC0, https://polyhaven.com, no credit required). There are 15 surfaces, each with a 1K colour photo and a normal map, plus one HDRI sky, all in `Art/Textures/PolyHaven`.
+  - **Terrain** (`TerrainBuilder`):
+
+    | Layer | Texture |
+    |---|---|
+    | Grass | leafy_grass |
+    | Dry grass | withered_grass |
+    | Rock / snow rock | rock_face |
+    | Dirt | rocky_trail |
+    | Snow | snow_02 / snow_03 |
+    | Slush | brown_mud_02 |
+
+  - **World models** (`Editor/EnvTextures.cs`): every Blender model now has metre-scale UVs (`vs_common.join → world_uvs`), and on import its materials get a texture picked by material name:
+
+    | Material name | Texture |
+    |---|---|
+    | concrete | concrete_wall_008 |
+    | floor | concrete_floor_worn_001 |
+    | asphalt / road | asphalt_02 |
+    | corrugated / roof | rusty_corrugated_iron |
+    | wood / plank | weathered_planks |
+    | steel / metal / containers / hulls / vehicles | A grey copy of rusty_painted_metal, tinted with the object's paint colour, so a blue container stays blue with real wear and rust streaks |
+    | rock | rock_face |
+    | gravel / ballast | gravel_ground_01 |
+
+    Glass, lights, screens, foliage, cloth and characters stay as they were.
+  - **Scene boxes** (walls, yards, roads, containers): `Mat()` applies the same mapping, and `Box()` gives each box metre UVs so a 40 m wall shows 40 m of concrete instead of one stretched tile.
+- **Atmosphere** (`Editor/Atmosphere.cs`, run when each mission scene is saved):
+  - **Real photographed sky:** daylight in M1, warm golden hour in M2, dusk in M4, and a dim blue cloudy night in M3, M5, M6 and M7, all read from each mission's fog colour.
+  - Soft sun shadows.
+  - A post-processing volume per mission: ACES filmic tone mapping, contrast, muted colour, cool shadows, bloom on lamps and searchlights at night, a light vignette, and FXAA anti-aliasing.

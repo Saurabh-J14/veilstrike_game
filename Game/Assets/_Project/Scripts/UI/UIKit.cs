@@ -385,6 +385,11 @@ namespace Veilstrike.UI
             return t;
         }
 
+        static Sprite white;
+        /// <summary>Plain white sprite (for Filled images that have no art of their own).</summary>
+        public static Sprite WhiteSprite => white ? white : white = UnityEngine.Sprite.Create(Texture2D.whiteTexture,
+            new Rect(0, 0, Texture2D.whiteTexture.width, Texture2D.whiteTexture.height), new Vector2(0.5f, 0.5f));
+
         /// <summary>Thin progress bar; returns the fill image (set fillAmount).</summary>
         public static Image ProgressBar(RectTransform rt, Color fillColor)
         {
@@ -392,6 +397,7 @@ namespace Veilstrike.UI
             var fill = Stretch(Rect("Fill", rt));
             var img = fill.gameObject.AddComponent<Image>();
             img.color = fillColor;
+            img.sprite = WhiteSprite;   // a Filled image needs a sprite, or Unity ignores fillAmount and draws it full
             img.type = UnityEngine.UI.Image.Type.Filled;
             img.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
             img.fillAmount = 0;
