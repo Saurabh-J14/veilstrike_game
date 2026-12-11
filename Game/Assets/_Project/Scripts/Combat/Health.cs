@@ -31,6 +31,16 @@ namespace Veilstrike.Combat
 
         void Awake() => Current = maxHealth;
 
+        /// <summary>Change max health (Firebase tuning); current health keeps the same fraction.</summary>
+        public void SetMax(float max)
+        {
+            max = Mathf.Max(1f, max);
+            if (Mathf.Approximately(max, maxHealth)) return;
+            float frac = maxHealth > 0 ? Current / maxHealth : 1f;
+            maxHealth = max;
+            if (!IsDead) Current = Mathf.Max(1f, max * frac);
+        }
+
         void Update()
         {
             if (regenPerSecond <= 0f || IsDead || Current >= maxHealth) return;

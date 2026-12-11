@@ -521,3 +521,10 @@ New scene **M05_BlackSite**. The build menu is now **Veilstrike → Build Starte
   - **Real photographed sky:** daylight in M1, warm golden hour in M2, dusk in M4, and a dim blue cloudy night in M3, M5, M6 and M7, all read from each mission's fog colour.
   - Soft sun shadows.
   - A post-processing volume per mission: ACES filmic tone mapping, contrast, muted colour, cool shadows, bloom on lamps and searchlights at night, a light vignette, and FXAA anti-aliasing.
+
+## Live balance via Firebase Remote Config
+
+- **What you can tune:** gun stats (damage, fire rate, magazine, reserve, reload, range, spread, noise), guard difficulty multipliers, agent health, regen and speed, and the music volume. Change them in the Firebase console with no new build or reinstall. Setup is in `Docs/10_Remote_Config.md`.
+- **How it's built:** `Scripts/Core/RemoteTuning.cs` uses the Firebase REST API, with no SDK or plugins. It saves the last values on the phone and falls back to the built-in values when offline.
+- **Console template:** `Tools/Firebase/remote_config_template.json` holds all 67 parameters with the current values, ready to import into the console.
+- **Hooks into the game:** `Health.SetMax`, guard tuning in `EnemyAI.Start`, the player speed multiplier and the music volume multiplier.

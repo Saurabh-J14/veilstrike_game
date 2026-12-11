@@ -105,9 +105,10 @@ namespace Veilstrike.Core
             }
             bool combatOn = inMission && !missionEnded && Time.time < combatUntil;
 
-            float tMenu = inMission ? 0f : MenuLevel;
-            float tStealth = inMission && !missionEnded ? (combatOn ? StealthLevel * 0.35f : StealthLevel) : 0f;
-            float tCombat = combatOn ? CombatLevel : 0f;
+            float musicScale = RemoteTuning.Float("music_volume_multiplier", 1f);   // Firebase tuning
+            float tMenu = inMission ? 0f : MenuLevel * musicScale;
+            float tStealth = (inMission && !missionEnded ? (combatOn ? StealthLevel * 0.35f : StealthLevel) : 0f) * musicScale;
+            float tCombat = (combatOn ? CombatLevel : 0f) * musicScale;
             float dt = Time.unscaledDeltaTime;
             menuGain = Mathf.MoveTowards(menuGain, tMenu, dt / 2.0f);
             stealthGain = Mathf.MoveTowards(stealthGain, tStealth, dt / (combatOn ? 1.5f : 3f));

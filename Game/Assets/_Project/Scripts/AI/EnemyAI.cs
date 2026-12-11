@@ -94,6 +94,23 @@ namespace Veilstrike.AI
             var p = GameObject.FindGameObjectWithTag("Player");
             if (p) { player = p.transform; playerHealth = p.GetComponent<Health>(); }
             agent.speed = patrolSpeed;
+            ApplyTuning();
+        }
+
+        /// <summary>Guard difficulty from Firebase Remote Config (multipliers; 1 = as built).</summary>
+        void ApplyTuning()
+        {
+            float F(string k) => Core.RemoteTuning.Float(k, 1f);
+            damagePerShot *= F("guard_damage_multiplier");
+            accuracy = Mathf.Clamp01(accuracy * F("guard_accuracy_multiplier"));
+            viewDistance *= F("guard_view_distance_multiplier");
+            awarenessGainPerSecond *= F("guard_reaction_multiplier");
+            hearingMultiplier *= F("guard_hearing_multiplier");
+            shotsPerSecond *= F("guard_fire_rate_multiplier");
+            patrolSpeed *= F("guard_speed_multiplier");
+            runSpeed *= F("guard_speed_multiplier");
+            agent.speed = patrolSpeed;
+            if (health) health.SetMax(health.Max * F("guard_health_multiplier"));
         }
 
         void Update()
