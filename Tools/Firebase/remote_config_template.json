@@ -1,0 +1,489 @@
+{
+  "parameterGroups": {
+    "Weapons": {
+      "parameters": {
+        "wpn_carbine_damage": {
+          "defaultValue": {
+            "value": "41"
+          },
+          "description": "TR-5 Tactical Carbine: damage",
+          "valueType": "NUMBER"
+        },
+        "wpn_carbine_fire_rate": {
+          "defaultValue": {
+            "value": "625"
+          },
+          "description": "TR-5 Tactical Carbine: fire rate",
+          "valueType": "NUMBER"
+        },
+        "wpn_carbine_magazine": {
+          "defaultValue": {
+            "value": "30"
+          },
+          "description": "TR-5 Tactical Carbine: magazine",
+          "valueType": "NUMBER"
+        },
+        "wpn_carbine_reserve": {
+          "defaultValue": {
+            "value": "150"
+          },
+          "description": "TR-5 Tactical Carbine: reserve",
+          "valueType": "NUMBER"
+        },
+        "wpn_carbine_reload": {
+          "defaultValue": {
+            "value": "2.2"
+          },
+          "description": "TR-5 Tactical Carbine: reload",
+          "valueType": "NUMBER"
+        },
+        "wpn_carbine_range": {
+          "defaultValue": {
+            "value": "200"
+          },
+          "description": "TR-5 Tactical Carbine: range",
+          "valueType": "NUMBER"
+        },
+        "wpn_carbine_hip_spread": {
+          "defaultValue": {
+            "value": "2.6"
+          },
+          "description": "TR-5 Tactical Carbine: hip spread",
+          "valueType": "NUMBER"
+        },
+        "wpn_carbine_aim_spread": {
+          "defaultValue": {
+            "value": "0.4"
+          },
+          "description": "TR-5 Tactical Carbine: aim spread",
+          "valueType": "NUMBER"
+        },
+        "wpn_carbine_noise": {
+          "defaultValue": {
+            "value": "42"
+          },
+          "description": "TR-5 Tactical Carbine: metres guards hear a shot",
+          "valueType": "NUMBER"
+        },
+        "wpn_pistol_sd_damage": {
+          "defaultValue": {
+            "value": "26"
+          },
+          "description": "SD-9 Suppressed Pistol: damage",
+          "valueType": "NUMBER"
+        },
+        "wpn_pistol_sd_fire_rate": {
+          "defaultValue": {
+            "value": "400"
+          },
+          "description": "SD-9 Suppressed Pistol: fire rate",
+          "valueType": "NUMBER"
+        },
+        "wpn_pistol_sd_magazine": {
+          "defaultValue": {
+            "value": "15"
+          },
+          "description": "SD-9 Suppressed Pistol: magazine",
+          "valueType": "NUMBER"
+        },
+        "wpn_pistol_sd_reserve": {
+          "defaultValue": {
+            "value": "60"
+          },
+          "description": "SD-9 Suppressed Pistol: reserve",
+          "valueType": "NUMBER"
+        },
+        "wpn_pistol_sd_reload": {
+          "defaultValue": {
+            "value": "1.6"
+          },
+          "description": "SD-9 Suppressed Pistol: reload",
+          "valueType": "NUMBER"
+        },
+        "wpn_pistol_sd_range": {
+          "defaultValue": {
+            "value": "60"
+          },
+          "description": "SD-9 Suppressed Pistol: range",
+          "valueType": "NUMBER"
+        },
+        "wpn_pistol_sd_hip_spread": {
+          "defaultValue": {
+            "value": "1.4"
+          },
+          "description": "SD-9 Suppressed Pistol: hip spread",
+          "valueType": "NUMBER"
+        },
+        "wpn_pistol_sd_aim_spread": {
+          "defaultValue": {
+            "value": "0.35"
+          },
+          "description": "SD-9 Suppressed Pistol: aim spread",
+          "valueType": "NUMBER"
+        },
+        "wpn_pistol_sd_noise": {
+          "defaultValue": {
+            "value": "6"
+          },
+          "description": "SD-9 Suppressed Pistol: metres guards hear a shot",
+          "valueType": "NUMBER"
+        },
+        "wpn_rifle_damage": {
+          "defaultValue": {
+            "value": "48"
+          },
+          "description": "VK-47 Assault Rifle: damage",
+          "valueType": "NUMBER"
+        },
+        "wpn_rifle_fire_rate": {
+          "defaultValue": {
+            "value": "545"
+          },
+          "description": "VK-47 Assault Rifle: fire rate",
+          "valueType": "NUMBER"
+        },
+        "wpn_rifle_magazine": {
+          "defaultValue": {
+            "value": "30"
+          },
+          "description": "VK-47 Assault Rifle: magazine",
+          "valueType": "NUMBER"
+        },
+        "wpn_rifle_reserve": {
+          "defaultValue": {
+            "value": "120"
+          },
+          "description": "VK-47 Assault Rifle: reserve",
+          "valueType": "NUMBER"
+        },
+        "wpn_rifle_reload": {
+          "defaultValue": {
+            "value": "2.5"
+          },
+          "description": "VK-47 Assault Rifle: reload",
+          "valueType": "NUMBER"
+        },
+        "wpn_rifle_range": {
+          "defaultValue": {
+            "value": "200"
+          },
+          "description": "VK-47 Assault Rifle: range",
+          "valueType": "NUMBER"
+        },
+        "wpn_rifle_hip_spread": {
+          "defaultValue": {
+            "value": "3.2"
+          },
+          "description": "VK-47 Assault Rifle: hip spread",
+          "valueType": "NUMBER"
+        },
+        "wpn_rifle_aim_spread": {
+          "defaultValue": {
+            "value": "0.75"
+          },
+          "description": "VK-47 Assault Rifle: aim spread",
+          "valueType": "NUMBER"
+        },
+        "wpn_rifle_noise": {
+          "defaultValue": {
+            "value": "45"
+          },
+          "description": "VK-47 Assault Rifle: metres guards hear a shot",
+          "valueType": "NUMBER"
+        },
+        "wpn_shotgun_damage": {
+          "defaultValue": {
+            "value": "22"
+          },
+          "description": "P-12 Pump Shotgun: damage",
+          "valueType": "NUMBER"
+        },
+        "wpn_shotgun_fire_rate": {
+          "defaultValue": {
+            "value": "70"
+          },
+          "description": "P-12 Pump Shotgun: fire rate",
+          "valueType": "NUMBER"
+        },
+        "wpn_shotgun_magazine": {
+          "defaultValue": {
+            "value": "6"
+          },
+          "description": "P-12 Pump Shotgun: magazine",
+          "valueType": "NUMBER"
+        },
+        "wpn_shotgun_reserve": {
+          "defaultValue": {
+            "value": "30"
+          },
+          "description": "P-12 Pump Shotgun: reserve",
+          "valueType": "NUMBER"
+        },
+        "wpn_shotgun_reload": {
+          "defaultValue": {
+            "value": "3.2"
+          },
+          "description": "P-12 Pump Shotgun: reload",
+          "valueType": "NUMBER"
+        },
+        "wpn_shotgun_range": {
+          "defaultValue": {
+            "value": "35"
+          },
+          "description": "P-12 Pump Shotgun: range",
+          "valueType": "NUMBER"
+        },
+        "wpn_shotgun_hip_spread": {
+          "defaultValue": {
+            "value": "5"
+          },
+          "description": "P-12 Pump Shotgun: hip spread",
+          "valueType": "NUMBER"
+        },
+        "wpn_shotgun_aim_spread": {
+          "defaultValue": {
+            "value": "3.5"
+          },
+          "description": "P-12 Pump Shotgun: aim spread",
+          "valueType": "NUMBER"
+        },
+        "wpn_shotgun_noise": {
+          "defaultValue": {
+            "value": "48"
+          },
+          "description": "P-12 Pump Shotgun: metres guards hear a shot",
+          "valueType": "NUMBER"
+        },
+        "wpn_smg_damage": {
+          "defaultValue": {
+            "value": "33"
+          },
+          "description": "KV-9 Submachine Gun: damage",
+          "valueType": "NUMBER"
+        },
+        "wpn_smg_fire_rate": {
+          "defaultValue": {
+            "value": "900"
+          },
+          "description": "KV-9 Submachine Gun: fire rate",
+          "valueType": "NUMBER"
+        },
+        "wpn_smg_magazine": {
+          "defaultValue": {
+            "value": "30"
+          },
+          "description": "KV-9 Submachine Gun: magazine",
+          "valueType": "NUMBER"
+        },
+        "wpn_smg_reserve": {
+          "defaultValue": {
+            "value": "120"
+          },
+          "description": "KV-9 Submachine Gun: reserve",
+          "valueType": "NUMBER"
+        },
+        "wpn_smg_reload": {
+          "defaultValue": {
+            "value": "2"
+          },
+          "description": "KV-9 Submachine Gun: reload",
+          "valueType": "NUMBER"
+        },
+        "wpn_smg_range": {
+          "defaultValue": {
+            "value": "80"
+          },
+          "description": "KV-9 Submachine Gun: range",
+          "valueType": "NUMBER"
+        },
+        "wpn_smg_hip_spread": {
+          "defaultValue": {
+            "value": "1.8"
+          },
+          "description": "KV-9 Submachine Gun: hip spread",
+          "valueType": "NUMBER"
+        },
+        "wpn_smg_aim_spread": {
+          "defaultValue": {
+            "value": "0.9"
+          },
+          "description": "KV-9 Submachine Gun: aim spread",
+          "valueType": "NUMBER"
+        },
+        "wpn_smg_noise": {
+          "defaultValue": {
+            "value": "38"
+          },
+          "description": "KV-9 Submachine Gun: metres guards hear a shot",
+          "valueType": "NUMBER"
+        },
+        "wpn_sniper_damage": {
+          "defaultValue": {
+            "value": "88"
+          },
+          "description": "LR-88 Sniper Rifle: damage",
+          "valueType": "NUMBER"
+        },
+        "wpn_sniper_fire_rate": {
+          "defaultValue": {
+            "value": "45"
+          },
+          "description": "LR-88 Sniper Rifle: fire rate",
+          "valueType": "NUMBER"
+        },
+        "wpn_sniper_magazine": {
+          "defaultValue": {
+            "value": "5"
+          },
+          "description": "LR-88 Sniper Rifle: magazine",
+          "valueType": "NUMBER"
+        },
+        "wpn_sniper_reserve": {
+          "defaultValue": {
+            "value": "20"
+          },
+          "description": "LR-88 Sniper Rifle: reserve",
+          "valueType": "NUMBER"
+        },
+        "wpn_sniper_reload": {
+          "defaultValue": {
+            "value": "3.2"
+          },
+          "description": "LR-88 Sniper Rifle: reload",
+          "valueType": "NUMBER"
+        },
+        "wpn_sniper_range": {
+          "defaultValue": {
+            "value": "400"
+          },
+          "description": "LR-88 Sniper Rifle: range",
+          "valueType": "NUMBER"
+        },
+        "wpn_sniper_hip_spread": {
+          "defaultValue": {
+            "value": "6"
+          },
+          "description": "LR-88 Sniper Rifle: hip spread",
+          "valueType": "NUMBER"
+        },
+        "wpn_sniper_aim_spread": {
+          "defaultValue": {
+            "value": "0.05"
+          },
+          "description": "LR-88 Sniper Rifle: aim spread",
+          "valueType": "NUMBER"
+        },
+        "wpn_sniper_noise": {
+          "defaultValue": {
+            "value": "60"
+          },
+          "description": "LR-88 Sniper Rifle: metres guards hear a shot",
+          "valueType": "NUMBER"
+        }
+      }
+    },
+    "Guards": {
+      "parameters": {
+        "guard_damage_multiplier": {
+          "defaultValue": {
+            "value": "1"
+          },
+          "description": "Guard bullet damage (1 = as built, 1.2 = 20% more)",
+          "valueType": "NUMBER"
+        },
+        "guard_accuracy_multiplier": {
+          "defaultValue": {
+            "value": "1"
+          },
+          "description": "Guard aim (1 = as built, 1.2 = 20% more)",
+          "valueType": "NUMBER"
+        },
+        "guard_view_distance_multiplier": {
+          "defaultValue": {
+            "value": "1"
+          },
+          "description": "How far guards see (1 = as built, 1.2 = 20% more)",
+          "valueType": "NUMBER"
+        },
+        "guard_reaction_multiplier": {
+          "defaultValue": {
+            "value": "1"
+          },
+          "description": "How fast guards notice you (1 = as built, 1.2 = 20% more)",
+          "valueType": "NUMBER"
+        },
+        "guard_hearing_multiplier": {
+          "defaultValue": {
+            "value": "1"
+          },
+          "description": "How far guards hear (1 = as built, 1.2 = 20% more)",
+          "valueType": "NUMBER"
+        },
+        "guard_fire_rate_multiplier": {
+          "defaultValue": {
+            "value": "1"
+          },
+          "description": "Guard shots per second (1 = as built, 1.2 = 20% more)",
+          "valueType": "NUMBER"
+        },
+        "guard_speed_multiplier": {
+          "defaultValue": {
+            "value": "1"
+          },
+          "description": "Guard walk/run speed (1 = as built, 1.2 = 20% more)",
+          "valueType": "NUMBER"
+        },
+        "guard_health_multiplier": {
+          "defaultValue": {
+            "value": "1"
+          },
+          "description": "Guard health (1 = as built, 1.2 = 20% more)",
+          "valueType": "NUMBER"
+        }
+      }
+    },
+    "Agent": {
+      "parameters": {
+        "player_max_health": {
+          "defaultValue": {
+            "value": "100"
+          },
+          "description": "Agent max health",
+          "valueType": "NUMBER"
+        },
+        "player_regen_per_second": {
+          "defaultValue": {
+            "value": "12"
+          },
+          "description": "Health regained per second after not being hit (12 = as built)",
+          "valueType": "NUMBER"
+        },
+        "player_regen_delay": {
+          "defaultValue": {
+            "value": "5"
+          },
+          "description": "Seconds without a hit before regen starts",
+          "valueType": "NUMBER"
+        },
+        "player_speed_multiplier": {
+          "defaultValue": {
+            "value": "1"
+          },
+          "description": "Agent movement speed",
+          "valueType": "NUMBER"
+        }
+      }
+    },
+    "Audio": {
+      "parameters": {
+        "music_volume_multiplier": {
+          "defaultValue": {
+            "value": "1"
+          },
+          "description": "Background music loudness",
+          "valueType": "NUMBER"
+        }
+      }
+    }
+  }
+}

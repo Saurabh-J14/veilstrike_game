@@ -167,6 +167,7 @@ namespace Veilstrike.Player
             if (GameInput.SprintLocked) input = new Vector2(input.x * 0.6f, 1f);
             IsSprinting = (GameInput.SprintHeld || GameInput.SprintLocked) && !IsCrouching && !GameInput.AimHeld && input.y > 0.3f;
             float speed = IsCrouching ? crouchSpeed : IsSprinting ? sprintSpeed : walkSpeed;
+            speed *= Core.RemoteTuning.Float("player_speed_multiplier", 1f);   // Firebase tuning
             if (GameInput.AimHeld) speed *= aimSpeedMultiplier;
 
             var move = (transform.right * input.x + transform.forward * input.y) * speed;
