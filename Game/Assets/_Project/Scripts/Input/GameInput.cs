@@ -45,6 +45,13 @@ namespace Veilstrike.Controls
         public static void RequestSlot(int slot) => slotRequested = slot;
         public static void ToggleSprintLock() => SprintLocked = !SprintLocked;
 
+        // scope zoom: +1 = zoom in one step, -1 = out (mouse wheel or the scope's + / - buttons)
+        static int zoomSteps;
+        public static void AddZoom(int steps) => zoomSteps += steps;
+        public static int ConsumeZoom() { var v = zoomSteps; zoomSteps = 0; return v; }
+        /// <summary>Look speed multiplier while zoomed in (set by PlayerWeapons): aiming gets finer as the scope zooms.</summary>
+        public static float ZoomLookScale = 1f;
+
         public static bool ConsumeCrouch()   { var v = crouchPressed;   crouchPressed = false;   return v; }
         public static bool ConsumeReload()   { var v = reloadPressed;   reloadPressed = false;   return v; }
         public static bool ConsumeInteract() { var v = interactPressed; interactPressed = false; return v; }
@@ -63,6 +70,7 @@ namespace Veilstrike.Controls
             FireHeld = AimHeld = SprintHeld = SprintLocked = FreeLookHeld = false;
             crouchPressed = reloadPressed = interactPressed = switchWeaponPressed = toggleViewPressed = jumpPressed = pausePressed = inventoryPressed = holsterPressed = false;
             slotRequested = -1;
+            zoomSteps = 0;
         }
     }
 }

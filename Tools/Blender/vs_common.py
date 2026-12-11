@@ -74,6 +74,20 @@ def beam(name, a, b, thickness, material):
     return _finish(o, name, material, 0)
 
 
+def world_uvs(o):
+    """Box-projected UVs in metres (each face on its own axis plane). Unity's EnvTextures sets the texture tiling as
+    repeats per metre, so concrete, metal and planks show at real size on every model."""
+    me = o.data
+    uv = me.uv_layers.active or me.uv_layers.new(name="UVMap")
+    mw = o.matrix_world
+    for poly in me.polygons:
+        n = poly.normal
+        ax = max(range(3), key=lambda i: abs(n[i]))
+        for li in poly.loop_indices:
+            co = mw @ me.vertices[me.loops[li].vertex_index].co
+            uv.data[li].uv = (co.y, co.z) if ax == 0 else (co.x, co.z) if ax == 1 else (co.x, co.y)
+
+
 def join(objs, name):
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
@@ -87,6 +101,7 @@ def join(objs, name):
     o.name = name
     o.data.name = name
     bpy.ops.object.shade_flat()
+    world_uvs(o)
     return o
 
 

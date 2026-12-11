@@ -68,24 +68,38 @@ namespace Veilstrike.UI
             for (float a = 0; a < 1f; a += Time.unscaledDeltaTime * 4f) { group.alpha = a; yield return null; }
             group.alpha = 1;
 
+            // Load at full speed and let the scene start as soon as it's ready. (Holding it back with
+            // allowSceneActivation = false can stall the whole loading queue on Android.)
+            var oldPriority = Application.backgroundLoadingPriority;
+            Application.backgroundLoadingPriority = ThreadPriority.High;
             var op = SceneManager.LoadSceneAsync(sceneName);
-            if (op == null) { Debug.LogError($"[SceneLoader] Scene '{sceneName}' is not in the build."); Finish(); yield break; }
-            op.allowSceneActivation = false;
-            float shown = 0, minTime = 1.2f, start = Time.unscaledTime;
-            while (true)
+            if (op == null) { Debug.LogError($"[SceneLoader] Scene '{sceneName}' is not in the build."); Application.backgroundLoadingPriority = oldPriority; Finish(); yield break; }
+            float shown = 0, start = Time.unscaledTime, nextLog = 0;
+            while (!op.isDone)
             {
-                float real = Mathf.Clamp01(op.progress / 0.9f);
-                float timeCap = Mathf.Clamp01((Time.unscaledTime - start) / minTime);
-                shown = Mathf.MoveTowards(shown, Mathf.Min(real, timeCap), Time.unscaledDeltaTime * 2f);
+                shown = Mathf.MoveTowards(shown, Mathf.Clamp01(op.progress / 0.9f) * 0.95f, Time.unscaledDeltaTime * 1.5f);
                 bar.fillAmount = shown;
                 pct.text = Mathf.RoundToInt(shown * 100) + "%";
                 emblem.localScale = Vector3.one * (1f + Mathf.Sin(Time.unscaledTime * 3f) * 0.02f);
-                if (shown >= 1f && op.progress >= 0.9f) break;
+                if (Time.unscaledTime >= nextLog)
+                {
+                    nextLog = Time.unscaledTime + 1f;
+                    Debug.Log($"[SceneLoader] {sceneName}: {op.progress * 100:0}% after {Time.unscaledTime - start:0.0}s");
+                }
                 yield return null;
             }
-            op.allowSceneActivation = true;
-            while (!op.isDone) yield return null;
+            Application.backgroundLoadingPriority = oldPriority;
+            Debug.Log($"[SceneLoader] {sceneName} loaded in {Time.unscaledTime - start:0.0}s");
             yield return null; // let the new scene run Start()
+            // finish the bar so it never jumps away half-full
+            for (; shown < 1f; shown = Mathf.MoveTowards(shown, 1f, Time.unscaledDeltaTime * 4f))
+            {
+                bar.fillAmount = shown;
+                pct.text = Mathf.RoundToInt(shown * 100) + "%";
+                yield return null;
+            }
+            bar.fillAmount = 1f;
+            pct.text = "100%";
 
             for (float a = 1; a > 0f; a -= Time.unscaledDeltaTime * 3f) { group.alpha = a; yield return null; }
             Finish();

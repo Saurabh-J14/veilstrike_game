@@ -39,6 +39,13 @@ namespace Veilstrike.Combat
         public int Reserve => slots.Count > 0 ? slots[current].reserve : 0;
         public bool IsReloading => reloading;
         public bool IsAiming => GameInput.AimHeld && !Holstered;
+
+        int zoomIndex = 1;
+        /// <summary>Looking through a scope right now (zoomed in far enough that the scope picture shows).</summary>
+        public bool Scoped { get; private set; }
+        /// <summary>Current scope magnification (4x / 6x / 8x), 0 when not scoped.</summary>
+        public float ZoomMagnification => Scoped && Current && Current.HasScope ? Current.ScopeZooms[Mathf.Clamp(zoomIndex, 0, Current.ScopeZooms.Length - 1)] : 0f;
+        float ScopeFov(float magnification) => 2f * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(defaultFov * 0.5f * Mathf.Deg2Rad) / magnification);
         /// <summary>Gun put away (H / HOLSTER): no shooting, hands free, quieter-looking. Fire or a weapon key draws it.</summary>
         public bool Holstered { get; private set; }
         public int CurrentIndex => current;
@@ -112,7 +119,24 @@ namespace Veilstrike.Combat
             var def = Current;
 
             float targetFov = IsAiming ? def.aimFov : defaultFov;
+            int zoom = GameInput.ConsumeZoom();
+            var zooms = def.ScopeZooms;
+            if (IsAiming && zooms.Length > 0)
+            {
+                if (zoom != 0)
+                {
+                    int was = zoomIndex;
+                    zoomIndex = Mathf.Clamp(zoomIndex + zoom, 0, zooms.Length - 1);
+                    if (was != zoomIndex && audioSource && switchSound) audioSource.PlayOneShot(switchSound, 0.25f);   // scope click
+                }
+                zoomIndex = Mathf.Clamp(zoomIndex, 0, zooms.Length - 1);
+                targetFov = ScopeFov(zooms[zoomIndex]);
+            }
             aimCamera.fieldOfView = Mathf.Lerp(aimCamera.fieldOfView, targetFov, Time.deltaTime * aimFovLerp);
+            Scoped = IsAiming && def.HasScope && aimCamera.fieldOfView < defaultFov * 0.45f;
+            GameInput.ZoomLookScale = IsAiming ? Mathf.Clamp(aimCamera.fieldOfView / defaultFov, 0.12f, 1f) * (Scoped ? 1.6f : 1f) : 1f;
+            var held = slots[current].model;
+            if (held && !Holstered && held.activeSelf == Scoped) held.SetActive(!Scoped);   // looking through the scope hides the gun
 
             if (GameInput.ConsumeHolster()) SetHolstered(!Holstered);
             int slot = GameInput.ConsumeSlot();

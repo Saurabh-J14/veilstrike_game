@@ -448,3 +448,76 @@ New scene **M05_BlackSite**. The build menu is now **Veilstrike → Build Starte
 - **Hit locations:** head ×2 (was ×3), chest ×1, arms ×0.9, legs ×0.8.
 - **Guns:** more detail on all six models (rivets, sights, rings, bipod, shell saddle and more) and machined bevelled edges. The guns are now rendered lit for the bag and details screens, plus white silhouettes for the HUD.
 - **`Docs/09_Arsenal.md`:** a new balance sheet and level-by-level unlock plan for the guns, throwables, melee and attachments still to come.
+
+## Real gunshots and background music
+
+- **Gunshots are now real recordings.** They come from "The Free Firearm Sound Library", which is CC0 (free for commercial use, no credit required). It was recorded by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney: https://opengameart.org/content/the-free-firearm-sound-library
+  - `Tools/Audio/import_firearm_sfx.py` finds each shot in the library's 96 kHz takes, trims it with its natural tail, and writes the game's existing file names. The guns needed no code changes.
+
+  | Game file | Recording |
+  |---|---|
+  | Rifle_Shot | 7.62×39 rifle, near |
+  | Guard_Shot | Same rifle, mid distance |
+  | Carbine_Shot | 5.56 carbine |
+  | SMG_Shot | 9mm SMG |
+  | Shotgun_Shot | 12 gauge pump |
+  | Sniper_Shot | 7.62×54R bolt-action rifle |
+  | Pistol_Suppressed | 9mm pistol, filtered to sound suppressed |
+
+  - The library has no reload recordings, so reloads stay code-made. `make_sfx.py` now skips the shot files unless you pass `--synth-shots`.
+- **Background music** (`Tools/Audio/make_music.py`, original, composed in code). The loops are in `Resources/Music`:
+  - **Menu theme:** dark cinematic D minor strings, an arpeggio and low hits. Plays in the main menu.
+  - **Stealth:** tense drone, ticking pulse, heartbeat sub and dissonant swells. Plays during missions, quiet enough to hear footsteps.
+  - **Combat:** a 128 BPM drum and bass ostinato with string stabs. It fades in while guards are fighting you or the alarm is up, and fades out 6 s after the fighting stops.
+  - **`Core/MusicPlayer.cs`** starts automatically and carries across scenes. It follows Settings → Master × Music volume, ducks while paused and fades out when a mission ends.
+  - **`Editor/MusicImportSettings.cs`:** the music streams as compressed Vorbis, so it isn't unpacked into memory.
+
+## Loader fix, real-size gear, scope zoom, climbable watch towers
+
+- **Loading screen stuck (8%) on phones:**
+  - The loader no longer holds the new scene back (`allowSceneActivation = false`), which could stall Android's loading queue. It also loads at high priority and logs `[SceneLoader]` progress every second, so if it ever sticks, the phone's log shows where.
+  - Music is now Vorbis-compressed in memory instead of streamed, so it doesn't compete with scene loading.
+  - Every progress bar (`UIKit.ProgressBar`) now has a sprite. Before, Unity ignored `fillAmount` on them and drew them full.
+- **Real-size gear:** helmets, vests, bags, medkits and guns lie on the ground at their true size and a random angle. They no longer float, spin or get enlarged (×1.3–1.6), and their glow is fainter.
+- **Scope zoom:**
+  - Scoped guns (the sniper) have 4×, 6× and 8× zoom: mouse wheel on PC, or the + / − buttons beside the scope on touch.
+  - The view shows a round lens with a mil-dot reticle, the zoom level and a rangefinder in metres. The gun model is hidden while you look through the scope.
+  - Aiming slows down as you zoom in.
+- **Climbable watch towers:**
+  - The tower model has PlatformTop / LadderBottom / LadderTop markers. The scene builder replaces the old solid block with real colliders: legs, platform, railings with a gap at the ladder, and the roof.
+  - Walk into the ladder and push forward to climb. At the top you step onto the platform. Walk back out through the gap to climb down; jump to let go.
+  - Guards spot you 1.7× faster while you're on a ladder.
+
+## Realistic look: photo surfaces, real sky, filmic colour
+
+- **Poly Haven photo-scanned textures** (CC0, https://polyhaven.com, no credit required). There are 15 surfaces, each with a 1K colour photo and a normal map, plus one HDRI sky, all in `Art/Textures/PolyHaven`.
+  - **Terrain** (`TerrainBuilder`):
+
+    | Layer | Texture |
+    |---|---|
+    | Grass | leafy_grass |
+    | Dry grass | withered_grass |
+    | Rock / snow rock | rock_face |
+    | Dirt | rocky_trail |
+    | Snow | snow_02 / snow_03 |
+    | Slush | brown_mud_02 |
+
+  - **World models** (`Editor/EnvTextures.cs`): every Blender model now has metre-scale UVs (`vs_common.join → world_uvs`), and on import its materials get a texture picked by material name:
+
+    | Material name | Texture |
+    |---|---|
+    | concrete | concrete_wall_008 |
+    | floor | concrete_floor_worn_001 |
+    | asphalt / road | asphalt_02 |
+    | corrugated / roof | rusty_corrugated_iron |
+    | wood / plank | weathered_planks |
+    | steel / metal / containers / hulls / vehicles | A grey copy of rusty_painted_metal, tinted with the object's paint colour, so a blue container stays blue with real wear and rust streaks |
+    | rock | rock_face |
+    | gravel / ballast | gravel_ground_01 |
+
+    Glass, lights, screens, foliage, cloth and characters stay as they were.
+  - **Scene boxes** (walls, yards, roads, containers): `Mat()` applies the same mapping, and `Box()` gives each box metre UVs so a 40 m wall shows 40 m of concrete instead of one stretched tile.
+- **Atmosphere** (`Editor/Atmosphere.cs`, run when each mission scene is saved):
+  - **Real photographed sky:** daylight in M1, warm golden hour in M2, dusk in M4, and a dim blue cloudy night in M3, M5, M6 and M7, all read from each mission's fog colour.
+  - Soft sun shadows.
+  - A post-processing volume per mission: ACES filmic tone mapping, contrast, muted colour, cool shadows, bloom on lamps and searchlights at night, a light vignette, and FXAA anti-aliasing.

@@ -173,8 +173,34 @@ namespace Veilstrike.EditorTools
         }
 
         // ---------------------------------------------------------------- textures
+        // photo-scanned ground (Poly Haven, CC0): layer name -> texture set and metres per repeat
+        static readonly System.Collections.Generic.Dictionary<string, (string id, float metres)> Photo = new()
+        {
+            { "Grass", ("leafy_grass", 3.5f) }, { "DryGrass", ("withered_grass", 3.5f) }, { "Rock", ("rock_face", 7f) },
+            { "Dirt", ("rocky_trail", 3f) }, { "Snow", ("snow_02", 4f) }, { "SnowPatchy", ("snow_03", 4f) },
+            { "SnowRock", ("rock_face", 7f) }, { "Slush", ("brown_mud_02", 3f) },
+        };
+
         static TerrainLayer Layer(string name, Color a, Color b, float tile, float grain, int seed)
         {
+            if (Photo.TryGetValue(name, out var photo))
+            {
+                var diff = EnvTextures.Albedo(photo.id);
+                if (diff)
+                {
+                    string photoPath = $"{Dir}/TL_{name}_Photo.terrainlayer";
+                    var pl = AssetDatabase.LoadAssetAtPath<TerrainLayer>(photoPath);
+                    if (!pl) { pl = new TerrainLayer(); AssetDatabase.CreateAsset(pl, photoPath); }
+                    pl.diffuseTexture = diff;
+                    pl.normalMapTexture = EnvTextures.Normal(photo.id);
+                    pl.normalScale = 1f;
+                    pl.tileSize = new Vector2(photo.metres, photo.metres);
+                    pl.smoothness = name.StartsWith("Snow") ? 0.25f : 0f;
+                    pl.metallic = 0f;
+                    EditorUtility.SetDirty(pl);
+                    return pl;
+                }
+            }
             string texPath = $"{Dir}/T_{name}.png", layerPath = $"{Dir}/TL_{name}.terrainlayer";
             if (!File.Exists(texPath))
             {

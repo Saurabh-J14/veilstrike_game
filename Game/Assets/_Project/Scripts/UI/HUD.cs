@@ -78,6 +78,7 @@ namespace Veilstrike.UI
             if (healthBar && healthBar.fillRect) healthFill = healthBar.fillRect.GetComponent<Image>();
             BuildWeaponIcon();
             WeaponBar.Create(transform, weapons);
+            ScopeOverlay.Create(transform, weapons);
             // the loadout bar (bottom centre) now carries health and ammo: retire the old top corner panels
             if (healthBar && healthBar.transform.parent != transform) healthBar.transform.parent.gameObject.SetActive(false);
             if (ammoText && ammoText.transform.parent != transform) ammoText.transform.parent.gameObject.SetActive(false);
