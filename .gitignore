@@ -42,3 +42,21 @@ crashlytics-build.properties
 Builds/
 Game/.utmp/
 Game/.vs/
+*.slnx
+
+# Made by the Veilstrike editor menus (Create Mission Content / Build Starter Scenes) - rebuilt from the code,
+# so they are not committed. Files of these kinds that are already in the repo stay tracked.
+Game/Assets/_Project/**/*.meta
+Game/Assets/_Project.meta
+Game/Assets/_Project/Scenes/*.unity
+Game/Assets/_Project/Scenes/*_NavMesh.asset
+Game/Assets/_Project/Data/Missions/*.asset
+Game/Assets/_Project/Data/Weapons/*.asset
+Game/Assets/_Project/Prefabs/Weapons/VM_*.prefab
+Game/Assets/_Project/Resources/WeaponCatalog.asset
+Game/Assets/_Project/Settings/PostProcess/
+Game/Assets/_Project/Art/Materials/
+Game/Assets/_Project/Art/Terrain/
+Game/Assets/_Project/Art/Maps/
+Game/Assets/_Project/Art/Animations/Prisoner.controller
+Game/Assets/_Project/Art/Textures/PolyHaven/painted_metal_grey.png
