@@ -504,7 +504,7 @@ namespace Veilstrike.EditorTools
                     "wpn_smg" => ("SMG_Shot", "Reload_SMG"),
                     "wpn_sniper" => ("Sniper_Shot", "Reload_Sniper"),
                     "wpn_shotgun" => ("Shotgun_Shot", "Reload_Shotgun"),
-                    "wpn_carbine" => ("Carbine_Shot", "Reload_Rifle"),
+                    "wpn_carbine" => ("Carbine_Shot", Sfx("Reload_Carbine") ? "Reload_Carbine" : "Reload_Rifle"),
                     _ => (w.suppressed ? "Pistol_Suppressed" : "Rifle_Shot", "Reload_Rifle"),
                 };
                 w.fireSound = Sfx(shot) ? Sfx(shot) : Sfx("Rifle_Shot");

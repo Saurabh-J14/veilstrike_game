@@ -665,3 +665,23 @@ Four parallel audits (player and controls, AI and missions, UI and core, builder
   - show as a red diamond over their head, through walls;
   - stay tagged for 90 s, and the diamond blinks for the last 3 s.
 - The new BINOS button sits under SWITCH. Saved custom layouts get it at its default place.
+
+## Real reload sounds (CC0)
+
+- **Sources:** the reloads are now real recordings instead of synthetic ones. Both are CC0, credited in `Tools/Audio/import_reload_sfx.py`:
+  - [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds) by SpringySpringo: rifle reload, slap and shotgun pump.
+  - [Handgun Reload Sound Effect](https://opengameart.org/content/handgun-reload-sound-effect) by zer0_sol: magazine drop, magazine in and slide rack.
+- **How they fit:** the tool cuts the recordings into parts (magazine out, magazine in, charging handle or bolt) and lays them out so each gun's last click lands just before its magazine refills.
+
+  | Gun | Reload | Sound |
+  |---|---|---|
+  | Pistol | 1.6 s | the real handgun take |
+  | SMG | 2.0 s | higher and snappier |
+  | Carbine | 2.2 s | its own file, `Reload_Carbine.wav` (it used to share the rifle's) |
+  | Rifle | 2.5 s | pitched down for the heavier AK |
+  | Shotgun | 3.2 s | four shells pushed in, then the pump |
+  | Sniper | 3.2 s | bolt back, magazine in, bolt home |
+- **Mixing:** a little room ambience matches them to the gunshots, and a soft limiter tames peaks that were clipped in the source recordings.
+- **Re-running:** keep the 4 source WAVs outside the repo (`D:\VeilStrikeAudioSources\reloads_cc0`), then run
+  `python Tools/Audio/import_reload_sfx.py D:/VeilStrikeAudioSources/reloads_cc0 Game/Assets/_Project/Art/Audio`.
+- The PUBG AKM video wasn't used: it is Krafton's copyrighted game audio.
