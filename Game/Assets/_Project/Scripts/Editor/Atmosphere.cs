@@ -24,6 +24,16 @@ namespace Veilstrike.EditorTools
         const string SettingsDir = "Assets/_Project/Settings/PostProcess";
         const string MatDir = "Assets/_Project/Art/Materials";
 
+        /// <summary>Same hue, scaled up until its brightness is at least <paramref name="lum"/>.</summary>
+        static Color AtLeast(Color c, float lum)
+        {
+            float l = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
+            if (l >= lum) return c;
+            if (l < 0.001f) return new Color(lum, lum, lum * 1.15f);
+            var k = c * (lum / l);
+            return new Color(Mathf.Min(1, k.r), Mathf.Min(1, k.g), Mathf.Min(1, k.b), 1);
+        }
+
         public static void Apply(Scene scene)
         {
             if (Object.FindAnyObjectByType<Terrain>() == null) return;   // menus and boot: nothing to do
@@ -57,10 +67,20 @@ namespace Veilstrike.EditorTools
                 if (day) RenderSettings.fogColor = new Color(0.66f, 0.71f, 0.76f);
             }
 
-            // ---- sun
+            // ---- night missions: bright moonlit night, not pitch black (phones show dark scenes even darker)
+            if (!day)
+            {
+                RenderSettings.ambientSkyColor = AtLeast(RenderSettings.ambientSkyColor, 0.42f);
+                RenderSettings.ambientEquatorColor = AtLeast(RenderSettings.ambientEquatorColor, 0.3f);
+                RenderSettings.ambientGroundColor = AtLeast(RenderSettings.ambientGroundColor, 0.16f);
+                RenderSettings.fogColor = AtLeast(RenderSettings.fogColor, 0.16f);
+            }
+
+            // ---- sun / moon
             foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
             {
                 if (l.type != LightType.Directional) continue;
+                if (!day) l.intensity = Mathf.Max(l.intensity, 0.85f);
                 l.shadows = LightShadows.Soft;
                 l.shadowStrength = day ? 0.9f : 0.8f;
                 l.shadowBias = 0.04f;
@@ -77,9 +97,9 @@ namespace Veilstrike.EditorTools
             var tone = profile.Add<Tonemapping>(true);
             tone.mode.Override(TonemappingMode.ACES);
             var grade = profile.Add<ColorAdjustments>(true);
-            grade.postExposure.Override(day ? 0.35f : 0.55f);   // ACES darkens; win it back
+            grade.postExposure.Override(day ? 0.35f : 0.9f);    // ACES darkens; win it back (more at night)
             grade.contrast.Override(12f);
-            grade.saturation.Override(day ? -6f : -14f);
+            grade.saturation.Override(day ? -6f : -10f);
             var bloom = profile.Add<Bloom>(true);
             bloom.threshold.Override(1.05f);
             bloom.intensity.Override(day ? 0.25f : 0.55f);      // lamps and searchlights glow at night

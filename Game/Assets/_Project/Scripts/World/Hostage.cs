@@ -49,7 +49,7 @@ namespace Veilstrike.World
             agent = GetComponent<NavMeshAgent>();
             animator = GetComponentInChildren<Animator>();
             health = GetComponent<Health>();
-            agent.isStopped = true;
+            if (agent.isOnNavMesh) agent.isStopped = true;
             agent.speed = walkSpeed;
             agent.stoppingDistance = 0.4f;
         }
@@ -84,6 +84,11 @@ namespace Veilstrike.World
                 case State.Following:
                     if (!player) return;
                     float dist = Vector3.Distance(Flat(player.position), Flat(transform.position));
+                    if (!agent.isOnNavMesh)
+                    {
+                        if (NavMesh.SamplePosition(transform.position, out var back, 3f, NavMesh.AllAreas)) agent.Warp(back.position);
+                        break;
+                    }
                     if ((repath -= Time.deltaTime) <= 0f)
                     {
                         repath = 0.25f;
@@ -114,7 +119,10 @@ namespace Veilstrike.World
             Current = State.Following;
             AccessTerminalUI.WithdrawAction(this);
             SetAnim(0f, captive: false);
-            agent.isStopped = false;
+            // kneeling in a tight cell he can start just off the walkable area: put him on it before he moves
+            if (!agent.isOnNavMesh && NavMesh.SamplePosition(transform.position, out var navHit, 3f, NavMesh.AllAreas))
+                agent.Warp(navHit.position);
+            if (agent.isOnNavMesh) agent.isStopped = false;
             Debug.Log($"[Hostage] {displayName} freed");
             if (!string.IsNullOrEmpty(freedLine)) Broadcast.Say(freedLine);
             if (!string.IsNullOrEmpty(objectiveId) && Services.TryGet<MissionManager>(out var m)) m.ReportProgress(objectiveId);

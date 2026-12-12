@@ -24,6 +24,10 @@ namespace Veilstrike.Controls
 
         public static void AddLook(Vector2 delta) => lookAccum += delta;
 
+        static Vector2 gyroAccum;             // degrees since last read (x = turn right, y = look up)
+        public static void AddGyro(Vector2 degrees) => gyroAccum += degrees;
+        public static Vector2 ConsumeGyro() { var v = gyroAccum; gyroAccum = Vector2.zero; return v; }
+
         public static Vector2 ConsumeLook()
         {
             var v = lookAccum;
@@ -66,7 +70,7 @@ namespace Veilstrike.Controls
 
         public static void ResetAll()
         {
-            Move = Vector2.zero; lookAccum = Vector2.zero;
+            Move = Vector2.zero; lookAccum = Vector2.zero; gyroAccum = Vector2.zero;
             FireHeld = AimHeld = SprintHeld = SprintLocked = FreeLookHeld = false;
             crouchPressed = reloadPressed = interactPressed = switchWeaponPressed = toggleViewPressed = jumpPressed = pausePressed = inventoryPressed = holsterPressed = false;
             slotRequested = -1;

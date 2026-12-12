@@ -248,6 +248,7 @@ namespace Veilstrike.UI
                                     new Vector2(900, 60), UIKit.Text, TextAlignmentOptions.Left, FontStyles.Bold);
             title.characterSpacing = 8;
             var close = UIKit.IconButton(root, "Icon_Back", Close, 90, new Color(1, 1, 1, 0.08f));
+            close.gameObject.AddComponent<Controls.BackAction>();   // Android Back presses it
             var crt = (RectTransform)close.transform;
             crt.anchorMin = crt.anchorMax = new Vector2(0, 1);
             crt.anchoredPosition = new Vector2(80, -70);

@@ -216,6 +216,7 @@ namespace Veilstrike.UI
         {
             var s = NewScreen("Missions");
             var back = UIKit.IconButton(s, "Icon_Back", ShowHome, 90, new Color(1, 1, 1, 0.08f));
+            back.gameObject.AddComponent<Controls.BackAction>();   // Android Back presses it
             var brt = (RectTransform)back.transform;
             brt.anchorMin = brt.anchorMax = new Vector2(0, 1);
             brt.anchoredPosition = new Vector2(90, -80);

@@ -299,7 +299,10 @@ namespace Veilstrike.EditorTools
         public static GameObject DressPlayer(GameObject player, out Transform muzzle, float height = 1.8f)
         {
             muzzle = null;
-            var src = Find("Characters", "Agent") ?? GuardSource();
+            // the look: the detailed soldier (Characters/AgentSkin.fbx, Mixamo-rigged); the moves: the clips in
+            // Characters/Agent.fbx. Both are Humanoid, so Unity retargets the clips onto the soldier.
+            var clipSource = Find("Characters", "Agent");
+            var src = Find("Characters", "AgentSkin") ?? clipSource ?? GuardSource();
             if (!src) return null;
             var body = new GameObject("Body");
             body.transform.SetParent(player.transform, false);
@@ -322,7 +325,7 @@ namespace Veilstrike.EditorTools
             var animator = model.GetComponent<Animator>();
             if (!animator) animator = model.AddComponent<Animator>();
             animator.applyRootMotion = false;
-            var agentCtrl = AgentController(src);
+            var agentCtrl = clipSource ? AgentController(clipSource) : null;
             if (agentCtrl)
             {
                 // unarmed model with rifle / pistol / holstered clips: the carried gun is put in its hands at runtime
@@ -470,7 +473,7 @@ namespace Veilstrike.EditorTools
         /// to a folder next to the model; after a reimport the materials pick them up by name.</summary>
         static void PrepareCharacterTextures()
         {
-            foreach (var name in new[] { "Guard", "Agent" })
+            foreach (var name in new[] { "Guard", "Agent", "AgentSkin" })
             {
                 var src = Find("Characters", name);
                 if (!src) continue;
