@@ -528,3 +528,21 @@ New scene **M05_BlackSite**. The build menu is now **Veilstrike → Build Starte
 - **How it's built:** `Scripts/Core/RemoteTuning.cs` uses the Firebase REST API, with no SDK or plugins. It saves the last values on the phone and falls back to the built-in values when offline.
 - **Console template:** `Tools/Firebase/remote_config_template.json` holds all 67 parameters with the current values, ready to import into the console.
 - **Hooks into the game:** `Health.SetMax`, guard tuning in `EnemyAI.Start`, the player speed multiplier and the music volume multiplier.
+
+## Night visibility, real agent model, gyro, Android Back, no pause on notifications
+
+- **Night missions (M3, M5, M6, M7):**
+  - The night now has a floor: a minimum moonlight strength and minimum ambient light, plus more exposure in the night colour grading, all in `Atmosphere.cs`. It reads as a bright moonlit night, not black.
+  - New **Settings → Graphics → Brightness** slider (−0.5 to +1.5), applied on top of every mission's grading.
+- **Agent model:** the third-person agent now wears the supplied soldier, `Characters/AgentSkin.fbx` (the Mixamo Ch15 model, about 25k polygons), instead of the blocky Blender stand-in. The existing agent animations (`Agent.fbx`, Humanoid) retarget onto it.
+- **Gyro aiming:** **Settings → Controls → Gyroscope** has three modes (Off / When aiming / Always), a sensitivity setting (1 = 1:1 degrees) and invert up/down. The code is in `Input/GyroLook.cs` and uses the Input System gyroscope.
+- **Android Back button / gesture** (it did nothing before, because only the PC keyboard script listened for it). Back now:
+  - closes the top screen: settings, map, bag, terminal, gun details or arsenal;
+  - otherwise pauses or resumes the mission;
+  - on the main menu, sends the app to the background.
+  - The code is `Input/MobileSystemInput.cs`, plus `BackAction` markers on the close buttons.
+- **Pulling down the notification shade no longer pauses the game:** run-in-background is now on, both at runtime and in the Android build settings.
+- **Objectives panel:**
+  - Folded, it shows one small line with the current objective in the top-left corner. Tap it to see the full list.
+  - It opens by itself for a few seconds at mission start and when an objective changes.
+- **Kestrel (Mission 3):** on phones the action prompt ("FREE KESTREL", "OPERATE ...") is now a visible button. Kestrel also snaps onto the walkable area when freed, so he always follows.

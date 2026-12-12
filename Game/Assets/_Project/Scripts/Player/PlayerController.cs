@@ -127,6 +127,7 @@ namespace Veilstrike.Player
             float sens = lookSpeed * settings.lookSensitivity * (GameInput.AimHeld ? settings.aimSensitivity : 1f) * GameInput.ZoomLookScale;
             bool invert = settings.invertY;
             var d = GameInput.ConsumeLook() * sens;
+            d += GameInput.ConsumeGyro();   // phone tilt (Settings > Controls > Gyroscope), already in degrees
             if (GameInput.FreeLookHeld && !GameInput.AimHeld)
             {
                 // free look: the camera orbits round the agent (all the way round in third person); the body keeps its heading

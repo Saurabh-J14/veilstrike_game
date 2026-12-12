@@ -30,6 +30,7 @@ namespace Veilstrike.Core
         public bool hdr = false;
         public bool showFps = false;
         public bool batterySaver = false;  // caps at 30 fps and lowers resolution
+        public float brightness = 0f;      // -0.5 .. +1.5 exposure stops on top of the mission's own look
 
         // ---- controls
         public float lookSensitivity = 1f;
@@ -39,6 +40,9 @@ namespace Veilstrike.Core
         public bool vibration = true;
         public float controlsOpacity = 0.6f;
         public float controlsScale = 1f;
+        public int gyroMode = 0;           // 0 off, 1 while aiming / scoped, 2 always
+        public float gyroSensitivity = 1f; // 1 = turn the phone 10 degrees, the view turns 10 degrees
+        public bool gyroInvertY = false;
         public List<ControlLayoutEntry> layout = new List<ControlLayoutEntry>();
 
         // ---- audio
@@ -120,8 +124,28 @@ namespace Veilstrike.Core
             }
         }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void HookScenes()
+        {
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => ApplyBrightness();
+            ApplyBrightness();
+        }
+
+        /// <summary>Brightness slider: adds exposure on top of the scene's colour grading (its "PostProcess" volume).</summary>
+        public static void ApplyBrightness()
+        {
+            foreach (var vol in UnityEngine.Object.FindObjectsByType<Volume>(FindObjectsSortMode.None))
+            {
+                if (!vol.isGlobal || !vol.sharedProfile) continue;
+                if (!vol.sharedProfile.TryGet<ColorAdjustments>(out var baseGrade)) continue;
+                if (!vol.profile.TryGet<ColorAdjustments>(out var grade)) continue;   // .profile = this scene's own copy
+                grade.postExposure.Override(baseGrade.postExposure.value + V.brightness);
+            }
+        }
+
         public static void ApplyGraphics()
         {
+            ApplyBrightness();
             var s = V;
             int fps = s.batterySaver ? 30 : s.fps;
             QualitySettings.vSyncCount = 0;

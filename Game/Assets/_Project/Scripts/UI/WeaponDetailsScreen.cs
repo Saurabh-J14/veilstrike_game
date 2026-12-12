@@ -55,6 +55,7 @@ namespace Veilstrike.UI
             var panel = UIKit.Rect("Panel", root, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1400, 800));
             UIKit.Panel(panel, new Color(0.06f, 0.08f, 0.1f, 0.97f));
             var close = UIKit.IconButton(panel, "Icon_Back", Close, 80, new Color(1, 1, 1, 0.08f));
+            close.gameObject.AddComponent<Controls.BackAction>();   // Android Back presses it
             var crt = (RectTransform)close.transform;
             crt.anchorMin = crt.anchorMax = new Vector2(1, 1);
             crt.anchoredPosition = new Vector2(-56, -52);

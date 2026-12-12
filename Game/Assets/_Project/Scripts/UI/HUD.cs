@@ -82,8 +82,7 @@ namespace Veilstrike.UI
             // the loadout bar (bottom centre) now carries health and ammo: retire the old top corner panels
             if (healthBar && healthBar.transform.parent != transform) healthBar.transform.parent.gameObject.SetActive(false);
             if (ammoText && ammoText.transform.parent != transform) ammoText.transform.parent.gameObject.SetActive(false);
-            var objectives = transform.Find("ObjectivesPanel") as RectTransform;
-            if (objectives) objectives.anchoredPosition += new Vector2(0, 150);
+            CompactObjectives(transform.Find("ObjectivesPanel") as RectTransform);
             RefreshAmmo();
         }
 
@@ -98,8 +97,43 @@ namespace Veilstrike.UI
             missions.MissionFailed -= OnMissionFailed;
         }
 
-        void OnObjectiveProgressed(ObjectiveDefinition o, int n) => RefreshObjectives();
-        void OnObjectiveCompleted(ObjectiveDefinition o) => RefreshObjectives();
+        void OnObjectiveProgressed(ObjectiveDefinition o, int n) { objExpandUntil = Time.time + 4f; RefreshObjectives(); }
+        void OnObjectiveCompleted(ObjectiveDefinition o) { objExpandUntil = Time.time + 4f; RefreshObjectives(); }
+
+        // ---- objectives: one small line (the current task) in the top-left corner; tap it for the full list.
+        //      It opens by itself for a few seconds when an objective changes, then folds back.
+        RectTransform objPanel;
+        TMP_Text objTitle;
+        bool objPinned;
+        float objExpandUntil;
+
+        void CompactObjectives(RectTransform panel)
+        {
+            if (!panel || !objectivesText) return;
+            objPanel = panel;
+            panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0, 1);
+            panel.anchoredPosition = new Vector2(24, -20);
+            var bg = panel.GetComponent<Image>();
+            if (bg) { bg.raycastTarget = true; bg.color = new Color(0.03f, 0.05f, 0.07f, 0.5f); }
+            var btn = panel.gameObject.AddComponent<Button>();
+            btn.transition = Selectable.Transition.None;
+            btn.onClick.AddListener(() => { objPinned = !objPinned; objExpandUntil = 0; RefreshObjectives(); });
+            var title = panel.Find("Title");
+            objTitle = title ? title.GetComponent<TMP_Text>() : null;
+            if (objTitle) objTitle.gameObject.SetActive(false);
+            var t = (RectTransform)objectivesText.transform;
+            t.anchorMin = Vector2.zero; t.anchorMax = Vector2.one; t.pivot = new Vector2(0, 1);
+            t.offsetMin = new Vector2(16, 8); t.offsetMax = new Vector2(-16, -8);
+            objectivesText.fontSize = 20;
+            objectivesText.textWrappingMode = TextWrappingModes.Normal;
+            objExpandUntil = Time.time + 6f;   // show the whole briefing list at the start
+        }
+
+        void SizeObjectives(int lines)
+        {
+            if (!objPanel) return;
+            objPanel.sizeDelta = new Vector2(420, Mathf.Max(48, objectivesText.GetPreferredValues(objectivesText.text, 388, 0).y + 18));
+        }
         void OnAlarm() { if (alarmBanner) alarmBanner.SetActive(true); RefreshObjectives(); }
         void OnMissionCompleted(MissionDefinition m, int stars)
         {
@@ -111,6 +145,7 @@ namespace Veilstrike.UI
 
         void Update()
         {
+            if (objExpandUntil > 0 && Time.time >= objExpandUntil) { objExpandUntil = 0; RefreshObjectives(); }   // fold back
             if (healthBar && playerHealth)
             {
                 float hp = playerHealth.Current / playerHealth.Max;
@@ -160,8 +195,20 @@ namespace Veilstrike.UI
         {
             if (!objectivesText || missions.Active == null) return;
             var sb = new StringBuilder();
+            bool expanded = !objPanel || objPinned || Time.time < objExpandUntil;
+            string current = null;
+            int lines = 0;
             foreach (var o in missions.Active.objectives)
             {
+                if (!expanded)
+                {
+                    // folded: only the first open, required objective
+                    if (current != null || o.optional || missions.IsDone(o) || missions.IsFailed(o)) continue;
+                    string c = o.requiredCount > 1 ? $" ({missions.GetProgress(o)}/{o.requiredCount})" : "";
+                    current = $"<color=#E8A33D>></color>  {o.description}{c}";
+                    continue;
+                }
+                lines++;
                 bool done = missions.IsDone(o), failed = missions.IsFailed(o);
                 string mark = failed ? "<color=#E04A3A>X</color>" : done ? "<color=#5BCC73>+</color>" : "<color=#E8A33D>></color>";
                 string count = o.requiredCount > 1 ? $" ({missions.GetProgress(o)}/{o.requiredCount})" : "";
@@ -170,7 +217,8 @@ namespace Veilstrike.UI
                 if (failed) text = $"<color=#9AA6B0>{text}</color>";
                 sb.AppendLine($"{mark}  {text}");
             }
-            objectivesText.text = sb.ToString();
+            objectivesText.text = expanded ? sb.ToString().TrimEnd() : (current ?? "<color=#5BCC73>+</color>  All objectives complete") + "  <color=#9AA6B0><size=80%>[+]</size></color>";
+            SizeObjectives(lines);
         }
 
         void ShowResult(string title, string sub, int stars, Color color)

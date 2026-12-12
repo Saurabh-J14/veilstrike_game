@@ -44,6 +44,7 @@ namespace Veilstrike.UI
                                     UIKit.Text, TextAlignmentOptions.Left, FontStyles.Bold);
             title.characterSpacing = 8;
             var close = UIKit.IconButton(win, "Icon_Back", Close, 90, new Color(1, 1, 1, 0.08f));
+            close.gameObject.AddComponent<Controls.BackAction>();   // Android Back presses it
             var crt = (RectTransform)close.transform;
             crt.anchorMin = crt.anchorMax = new Vector2(0, 1);
             crt.anchoredPosition = new Vector2(80, -70);
@@ -113,6 +114,8 @@ namespace Veilstrike.UI
             UIKit.OptionRow(content, "Anti-aliasing", new[] { "Off", "2x MSAA", "4x MSAA" }, s.antiAliasing, i => { s.antiAliasing = i; Custom(); });
             UIKit.OptionRow(content, "Texture quality", new[] { "Full", "Half" }, s.textureQuality, i => { s.textureQuality = i; Custom(); });
             UIKit.ToggleRow(content, "HDR lighting", s.hdr, v => { s.hdr = v; Custom(); });
+            UIKit.SliderRow(content, "Brightness", -0.5f, 1.5f, s.brightness, v => (v >= 0 ? "+" : "") + v.ToString("0.0"),
+                v => { s.brightness = v; GameSettings.ApplyBrightness(); });
 
             UIKit.Header(content, "Performance");
             UIKit.ToggleRow(content, "Battery saver (30 FPS)", s.batterySaver, v => { s.batterySaver = v; GameSettings.ApplyGraphics(); });
@@ -130,6 +133,13 @@ namespace Veilstrike.UI
             UIKit.SliderRow(content, "Look sensitivity", 0.2f, 3f, s.lookSensitivity, v => v.ToString("0.0"), v => s.lookSensitivity = v);
             UIKit.SliderRow(content, "Aim sensitivity", 0.2f, 1.5f, s.aimSensitivity, v => v.ToString("0.0"), v => s.aimSensitivity = v);
             UIKit.ToggleRow(content, "Invert look up/down", s.invertY, v => s.invertY = v);
+
+            UIKit.Header(content, "Gyroscope");
+            UIKit.OptionRow(content, "Gyro aiming", new[] { "Off", "When aiming", "Always" }, s.gyroMode, i => s.gyroMode = i);
+            UIKit.SliderRow(content, "Gyro sensitivity", 0.3f, 3f, s.gyroSensitivity, v => v.ToString("0.0"), v => s.gyroSensitivity = v);
+            UIKit.ToggleRow(content, "Invert gyro up/down", s.gyroInvertY, v => s.gyroInvertY = v);
+            if (!Controls.GyroLook.Available)
+                UIKit.Layout(UIKit.Label(content, "This device has no gyroscope.", 24, UIKit.TextDim), 40);
 
             UIKit.Header(content, "Buttons");
             UIKit.OptionRow(content, "Aim button", new[] { "Tap to toggle", "Hold to aim" }, s.aimToggle ? 0 : 1, i => s.aimToggle = i == 0);

@@ -115,9 +115,11 @@ namespace Veilstrike.UI
         {
             // prompt: transparent strip (still tappable) with a key badge and outlined text, nothing behind the words
             var pr = UIKit.Rect("OperatePrompt", root, new Vector2(0.5f, 0), new Vector2(0, 400), new Vector2(640, 90));
-            var hit = UIKit.Image(pr, new Color(0, 0, 0, 0), null, true);
+            // on phones it is the only way to act (there is no USE button), so it looks like a button there
+            var hit = UIKit.Image(pr, Application.isMobilePlatform ? new Color(0.04f, 0.06f, 0.08f, 0.85f) : new Color(0, 0, 0, 0), null, true);
             var pb = pr.gameObject.AddComponent<Button>();
             pb.targetGraphic = hit;
+            pr.gameObject.AddComponent<PressScale>();
             pb.onClick.AddListener(() => { if (offered) Open(offered); else if (actionOwner) UseAction(); });
             var badge = UIKit.Rect("Key", pr, new Vector2(0, 0.5f), new Vector2(40, 0), new Vector2(64, 64));
             UIKit.Image(badge, new Color(0, 0, 0, 0), "Icon_Settings");
@@ -200,6 +202,7 @@ namespace Veilstrike.UI
             brt.sizeDelta = new Vector2(400, 86);
             bypassButton = bypass.gameObject;
             var exit = UIKit.Button(face, "EXIT", CloseScreen, UIKit.Style.Ghost, "Icon_Back", 28);
+            exit.gameObject.AddComponent<Controls.BackAction>();   // Android Back presses it
             var ert = (RectTransform)exit.transform;
             ert.anchorMin = ert.anchorMax = new Vector2(0.5f, 0);
             ert.anchoredPosition = new Vector2(300, 70);

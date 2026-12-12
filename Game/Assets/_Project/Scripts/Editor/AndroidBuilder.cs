@@ -153,6 +153,7 @@ namespace Veilstrike.EditorTools
             if (string.IsNullOrEmpty(PlayerSettings.bundleVersion) || PlayerSettings.bundleVersion == "1.0")
                 PlayerSettings.bundleVersion = "0.1.0";
             PlayerSettings.Android.bundleVersionCode = Mathf.Max(1, PlayerSettings.Android.bundleVersionCode);
+            PlayerSettings.runInBackground = true;   // pulling the notification shade down must not freeze the game
 
             // 64-bit IL2CPP is required by Google Play
             PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
