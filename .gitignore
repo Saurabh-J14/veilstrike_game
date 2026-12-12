@@ -60,3 +60,8 @@ Game/Assets/_Project/Art/Terrain/
 Game/Assets/_Project/Art/Maps/
 Game/Assets/_Project/Art/Animations/Prisoner.controller
 Game/Assets/_Project/Art/Textures/PolyHaven/painted_metal_grey.png
+
+# Error reports (generated) and Firebase admin keys - never commit
+Tools/ErrorReports/ErrorReport.md
+*firebase-adminsdk*.json
+*service-account*.json

@@ -546,3 +546,19 @@ New scene **M05_BlackSite**. The build menu is now **Veilstrike → Build Starte
   - Folded, it shows one small line with the current objective in the top-left corner. Tap it to see the full list.
   - It opens by itself for a few seconds at mission start and when an objective changes.
 - **Kestrel (Mission 3):** on phones the action prompt ("FREE KESTREL", "OPERATE ...") is now a visible button. Kestrel also snaps onto the walkable area when freed, so he always follows.
+
+## Mission music by type, automatic error reporting
+
+- **Five new original tracks** (`Tools/Audio/make_music.py`, in `Resources/Music`):
+
+  | Track | Used for | Sound |
+  |---|---|---|
+  | Music_OpsDay | Daylight missions | Cello ostinato, muted war drum, brass swells |
+  | Music_OpsNight | Night missions | Drone, sonar pings, heartbeat, low piano |
+  | Music_Extract | The final escape | Urgent pulse, climbing strings |
+  | Music_Victory / Music_Failure | Mission end | Short stings |
+
+  - `MusicPlayer` picks the day or night theme for each mission (from its fog), switches to the extraction theme once only extraction objectives are left, still crossfades to combat when guards fight, and plays the sting when the mission ends.
+- **Error reporting** (`Scripts/Core/ErrorReporter.cs`): every exception or error on a phone is grouped by kind, saved, and sent to the Firebase Realtime Database with the scene, mission, version, device and the last 25 log lines.
+  - `Tools/ErrorReports/error_report.py` ranks the errors and maps each one to its file and line in our code. The output is `ErrorReport.md`.
+  - The database rules are in `Tools/ErrorReports/database.rules.json`. Setup is in `Docs/11_Error_Reporting.md`.
