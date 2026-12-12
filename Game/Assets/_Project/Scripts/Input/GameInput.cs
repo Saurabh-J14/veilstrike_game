@@ -13,6 +13,8 @@ namespace Veilstrike.Controls
 
         public static bool FireHeld;
         public static bool AimHeld;
+        /// <summary>Binoculars up (toggle). Firing or aiming puts them away.</summary>
+        public static bool BinocularsOn;
         public static bool SprintHeld;
         /// <summary>Auto-run: keep sprinting forward without holding the stick (Caps Lock, or slide the stick up onto the lock).</summary>
         public static bool SprintLocked;
@@ -78,7 +80,7 @@ namespace Veilstrike.Controls
         public static void ResetAll()
         {
             Move = Vector2.zero; lookAccum = Vector2.zero; gyroAccum = Vector2.zero;
-            FireHeld = AimHeld = SprintHeld = SprintLocked = FreeLookHeld = false;
+            FireHeld = AimHeld = SprintHeld = SprintLocked = FreeLookHeld = BinocularsOn = false;
             crouchPressed = reloadPressed = interactPressed = switchWeaponPressed = toggleViewPressed = jumpPressed = pausePressed = inventoryPressed = holsterPressed = false;
             slotRequested = -1;
             zoomSteps = 0;

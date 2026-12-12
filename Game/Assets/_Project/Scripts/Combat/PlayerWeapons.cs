@@ -113,10 +113,26 @@ namespace Veilstrike.Combat
             WeaponChanged?.Invoke();
         }
 
+        /// <summary>About 7x: guards at 150 m look like they are 20 m away.</summary>
+        public const float BinocularsFov = 9f;
+
         void Update()
         {
             if (slots.Count == 0) return;
             var def = Current;
+
+            // binoculars up: zoomed view, gun lowered out of sight, no shooting (fire or aim puts them away)
+            if (GameInput.BinocularsOn && (GameInput.FireHeld || GameInput.AimHeld)) { GameInput.BinocularsOn = false; GameInput.AimHeld = false; triggerReleased = false; }
+            if (GameInput.BinocularsOn)
+            {
+                aimCamera.fieldOfView = Mathf.Lerp(aimCamera.fieldOfView, BinocularsFov, Time.deltaTime * aimFovLerp);
+                Scoped = false;
+                GameInput.ZoomLookScale = Mathf.Clamp(aimCamera.fieldOfView / defaultFov, 0.12f, 1f) * 1.6f;
+                var hidden = slots[current].model;
+                if (hidden && hidden.activeSelf) hidden.SetActive(false);
+                GameInput.ConsumeReload(); GameInput.ConsumeSwitchWeapon(); GameInput.ConsumeSlot(); GameInput.ConsumeHolster();
+                return;
+            }
 
             float targetFov = IsAiming ? def.aimFov : defaultFov;
             int zoom = GameInput.ConsumeZoom();
@@ -189,8 +205,16 @@ namespace Veilstrike.Combat
             return false;
         }
 
+        /// <summary>A shot of ours hit someone: (headshot, killed). HUD hit marker, mission stats.</summary>
+        public static event Action<bool, bool> PlayerHit;
+        /// <summary>Every trigger pull that fired (mission stats: accuracy).</summary>
+        public static event Action<WeaponDefinition> PlayerFired;
+        Player.PlayerController kickTarget;
+
         void Fire(WeaponDefinition def)
         {
+            PlayerFired?.Invoke(def);
+            bool anyHit = false, anyHead = false, anyKill = false;
             nextShotTime = Time.time + def.SecondsBetweenShots;
             slots[current].mag--;
             AmmoChanged?.Invoke();
@@ -229,8 +253,13 @@ namespace Veilstrike.Combat
                     if (dmg != null && !hit.collider.transform.IsChildOf(transform))
                     {
                         float zone = dmg is Hitbox ? 1f : Hitbox.BodyMultiplier(hit.collider, hit.point);   // legs / arms take less
+                        var victim = hit.collider.GetComponentInParent<Health>();
+                        bool wasAlive = victim && !victim.IsDead;
                         dmg.TakeDamage(def.damage * zone, gameObject, hit.point);
                         HitTarget?.Invoke(dmg);
+                        anyHit = true;
+                        if (hit.collider.TryGetComponent<Hitbox>(out var zoneBox) && zoneBox.damageMultiplier > 1f) anyHead = true;
+                        if (wasAlive && victim.IsDead) anyKill = true;
                     }
                     if (dmg != null) CombatAudio.PlayAt(CombatAudio.Instance ? CombatAudio.Instance.hitFlesh : null, hit.point, 0.9f, 0.5f);
                     else CombatAudio.Impact(hit.point, hit.collider);
@@ -245,6 +274,21 @@ namespace Veilstrike.Combat
                 if (!def.suppressed && muzzle && ++shotCount % 4 == 0) ShotFX.Tracer(muzzle.position, end);
             }
             recoil = Mathf.Min(recoil + (def.suppressed ? 0.6f : 1f), 2.5f);
+            if (anyHit) PlayerHit?.Invoke(anyHead, anyKill);
+
+            // camera kick: heavier guns kick harder, aiming steadies it
+            if (!kickTarget) kickTarget = GetComponent<Player.PlayerController>();
+            if (kickTarget)
+            {
+                float kick = Mathf.Clamp(def.damage * Mathf.Max(1, def.pelletsPerShot) / 40f, 0.25f, 2.2f) * (IsAiming ? 0.5f : 1f) * (def.suppressed ? 0.7f : 1f);
+                kickTarget.AddRecoil(kick, UnityEngine.Random.Range(-0.25f, 0.25f) * kick);
+            }
+            // brass out of the ejection port (first person only, where you can see it)
+            if (muzzle && muzzle.gameObject.activeInHierarchy && !Scoped)
+            {
+                var cam = aimCamera.transform;
+                ShotFX.Shell(muzzle.position - cam.forward * 0.3f + cam.right * 0.04f, cam.right, cam.up);
+            }
         }
 
         // ---- first-person gun motion: recoil, walk bob, sway, sprint, aim, reload, switch

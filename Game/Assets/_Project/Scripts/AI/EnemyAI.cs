@@ -75,8 +75,34 @@ namespace Veilstrike.AI
             if (!muzzle) muzzle = eyes;
         }
 
+        /// <summary>Every live guard in the loaded scenes (for the hunt marker, binoculars, maps).</summary>
+        public static readonly System.Collections.Generic.List<EnemyAI> All = new System.Collections.Generic.List<EnemyAI>();
+
+        /// <summary>Where a hunting guard last saw the agent, and when (Time.time). The "last known position" marker.</summary>
+        public static Vector3 HuntLastSeen { get; private set; }
+        public static float HuntSeenAt { get; private set; } = -100f;
+
+        /// <summary>Is any guard hunting (combat or searching)?</summary>
+        public static bool AnyHunting
+        {
+            get
+            {
+                foreach (var g in All)
+                    if (g && (g.State == GuardState.Combat || g.State == GuardState.Search)) return true;
+                return false;
+            }
+        }
+
+        /// <summary>Tagged through the binoculars: shown on the minimap and through walls until this time.</summary>
+        public float TaggedUntil { get; set; } = -1f;
+        public bool Tagged => Time.time < TaggedUntil && State != GuardState.Dead;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { All.Clear(); HuntSeenAt = -100f; }
+
         void OnEnable()
         {
+            if (!All.Contains(this)) All.Add(this);
             NoiseSystem.NoiseEmitted += OnNoise;
             health.Damaged += OnDamaged;
             health.Died += OnDied;
@@ -84,6 +110,7 @@ namespace Veilstrike.AI
 
         void OnDisable()
         {
+            All.Remove(this);
             NoiseSystem.NoiseEmitted -= OnNoise;
             health.Damaged -= OnDamaged;
             health.Died -= OnDied;
@@ -122,6 +149,7 @@ namespace Veilstrike.AI
             if (sees)
             {
                 lastKnownPos = player.position;
+                if (State == GuardState.Combat) { HuntLastSeen = player.position; HuntSeenAt = Time.time; }
                 Awareness = Mathf.Min(1f, Awareness + awarenessGainPerSecond * (0.4f + closeness) * Time.deltaTime);
                 if (Awareness >= 1f) EnterCombat();
                 else if (State == GuardState.Patrol && Awareness > 0.35f) SetState(GuardState.Suspicious);
@@ -231,6 +259,8 @@ namespace Veilstrike.AI
             Awareness = 1f;
             SetState(GuardState.Combat);
             agent.speed = runSpeed;
+            if (player && CanSeePlayer(out _)) { HuntLastSeen = player.position; HuntSeenAt = Time.time; }
+            else if (HuntSeenAt < Time.time - 30f) { HuntLastSeen = lastKnownPos; HuntSeenAt = Time.time; }
             if (report && Services.TryGet<MissionManager>(out var m)) m.ReportAlarm();
             if (CombatAudio.Instance)   // shout: "Hey!"
                 CombatAudio.PlayAt(CombatAudio.Pick(CombatAudio.Instance.guardAlert), transform.position + Vector3.up * 0.7f, 1f, 1f, 70f, 0.1f);

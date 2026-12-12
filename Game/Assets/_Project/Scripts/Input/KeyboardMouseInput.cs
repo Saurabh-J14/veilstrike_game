@@ -36,6 +36,7 @@ namespace Veilstrike.Controls
             if (k.qKey.wasPressedThisFrame) GameInput.PressSwitchWeapon();
             if (k.vKey.wasPressedThisFrame) GameInput.PressToggleView();
             if (k.hKey.wasPressedThisFrame) GameInput.PressHolster();
+            if (k.bKey.wasPressedThisFrame) GameInput.BinocularsOn = !GameInput.BinocularsOn;
             if (k.capsLockKey.wasPressedThisFrame) GameInput.ToggleSprintLock();
             GameInput.FreeLookHeld = k.leftAltKey.isPressed;
             if (k.digit1Key.wasPressedThisFrame) GameInput.RequestSlot(0);

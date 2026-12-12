@@ -129,8 +129,24 @@ namespace Veilstrike.Player
             nearLadder = null;
         }
 
+        float recoilPitch;
+
+        /// <summary>Gun kick from a shot: the view jumps up (and a little sideways) and mostly settles back.</summary>
+        public void AddRecoil(float upDegrees, float sideDegrees)
+        {
+            pitch = Mathf.Clamp(pitch - upDegrees, minPitch, maxPitch);
+            recoilPitch += upDegrees * 0.7f;   // 70% comes back down by itself
+            transform.Rotate(0f, sideDegrees, 0f);
+        }
+
         void Look()
         {
+            if (recoilPitch > 0f)
+            {
+                float back = Mathf.Min(recoilPitch, recoilPitch * 10f * Time.deltaTime + 0.02f);
+                recoilPitch -= back;
+                pitch = Mathf.Clamp(pitch + back, minPitch, maxPitch);
+            }
             var settings = GameSettings.V;
             float sens = lookSpeed * settings.lookSensitivity * (Aiming ? settings.aimSensitivity : 1f) * GameInput.ZoomLookScale;
             bool invert = settings.invertY;

@@ -94,15 +94,20 @@ namespace Veilstrike.UI
             {
                 if (!g || g.State == GuardState.Dead) continue;
                 if (guardRange > 0 && player && (g.transform.position - player.position).sqrMagnitude > guardRange * guardRange
-                    && g.State != GuardState.Combat) continue;
+                    && g.State != GuardState.Combat && !g.Tagged) continue;   // tagged guards show at any range
                 var c = g.State == GuardState.Combat ? GuardCombat
                       : g.State == GuardState.Patrol ? GuardCalm : GuardSuspicious;
+                if (g.Tagged) into.Add(new Marker { position = g.transform.position, icon = "Ring", color = new Color(1f, 0.2f, 0.15f, 0.8f), size = 40 });
                 into.Add(new Marker
                 {
                     position = g.transform.position, icon = "Icon_Arrow", color = c, size = 26,
                     rotation = g.transform.eulerAngles.y, rotates = true,
                 });
             }
+
+            // where the hunting guards last saw you (they search around it)
+            if (EnemyAI.AnyHunting && Time.time - EnemyAI.HuntSeenAt > 1.2f)
+                into.Add(new Marker { position = EnemyAI.HuntLastSeen, icon = "Icon_Eye", color = new Color(1f, 0.82f, 0.3f, 0.9f), size = 30 });
 
             if (player)
                 into.Add(new Marker

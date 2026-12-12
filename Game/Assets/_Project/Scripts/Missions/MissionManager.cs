@@ -24,6 +24,8 @@ namespace Veilstrike.Missions
         /// <summary>The last mission started (still set after it ends) - used by Retry.</summary>
         public MissionDefinition LastPlayed { get; private set; }
         public bool AlarmRaised { get; private set; }
+        /// <summary>Rating of the mission just completed (for the debrief card).</summary>
+        public MissionStats LastStats { get; private set; }
         float startTime;
         readonly Dictionary<string, int> progress = new Dictionary<string, int>();
         readonly HashSet<string> failedObjectives = new HashSet<string>();
@@ -95,6 +97,7 @@ namespace Veilstrike.Missions
             failedObjectives.Clear();
             foreach (var o in m.objectives) progress[o.objectiveId] = 0;
             startTime = Time.time;
+            MissionStats.Reset();
             if (loadScene && !string.IsNullOrEmpty(m.sceneName)) UI.SceneLoader.Load(m.sceneName, m.title);
             MissionStarted?.Invoke(m);
             return true;
@@ -168,8 +171,12 @@ namespace Veilstrike.Missions
                 progress[o.objectiveId] = o.requiredCount;
 
             int stars = 1;
-            if (m.objectives.Where(o => o.optional).All(IsDone)) stars++;
+            bool bonus = m.objectives.Where(o => o.optional).All(IsDone);
+            if (bonus) stars++;
             if (time <= m.parTimeSeconds && !AlarmRaised) stars++;
+            var stats = MissionStats.Current;
+            stats.Rate(time, m.parTimeSeconds, AlarmRaised, bonus);
+            LastStats = stats;
 
             var p = session.Profile;
             bool firstTime = !p.completedMissions.Contains(m.missionId);
@@ -191,6 +198,8 @@ namespace Veilstrike.Missions
             if (r == null) p.missionResults.Add(r = new MissionResult { missionId = m.missionId, bestTimeSeconds = time });
             r.bestStars = Mathf.Max(r.bestStars, stars);
             r.bestTimeSeconds = Mathf.Min(r.bestTimeSeconds, time);
+            stats.newBest = stats.score > r.bestScore;
+            r.bestScore = Mathf.Max(r.bestScore, stats.score);
 
             session.SaveAll();
             Active = null;

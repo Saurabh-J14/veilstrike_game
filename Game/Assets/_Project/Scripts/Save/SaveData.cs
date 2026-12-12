@@ -38,6 +38,7 @@ namespace Veilstrike.Save
         public string missionId;
         public int bestStars;
         public float bestTimeSeconds;
+        public int bestScore;   // 0-100 mission rating (grade S/A/B/C/D)
     }
 
     [Serializable]
