@@ -37,10 +37,28 @@ namespace Veilstrike.Combat
                 sparks = MakeSystem("Sparks", MakeMaterial("FX/FX_Additive", softTex, new Color(1f, 0.7f, 0.35f)), gravity: 1.5f, life: 0.25f);
                 bloodMist = MakeSystem("BloodMist", MakeMaterial("FX/FX_Alpha", softTex, Color.white), gravity: -0.02f, life: 0.5f);
                 bloodDrops = MakeSystem("BloodDrops", MakeMaterial("FX/FX_Alpha", softTex, Color.white), gravity: 2.2f, life: 0.6f);
+                shells = MakeSystem("Shells", MakeMaterial("FX/FX_Alpha", softTex, Color.white), gravity: 2.6f, life: 0.7f);
                 var splat = Resources.Load<Texture2D>("UI/BloodSplat");
                 decalMat = MakeMaterial("FX/FX_Alpha", splat ? splat : softTex, splat ? Color.white : new Color(0.4f, 0.02f, 0.02f));
                 return runner;
             }
+        }
+
+        static ParticleSystem shells;
+
+        /// <summary>A spent brass case flicked out of the ejection port to the right, tumbling down.</summary>
+        public static void Shell(Vector3 port, Vector3 right, Vector3 up)
+        {
+            var r = Runner;
+            var p = new ParticleSystem.EmitParams
+            {
+                position = port,
+                velocity = right * Random.Range(1.6f, 2.6f) + up * Random.Range(0.8f, 1.6f) + Random.insideUnitSphere * 0.3f,
+                startSize = Random.Range(0.018f, 0.026f),
+                startLifetime = Random.Range(0.5f, 0.7f),
+                startColor = new Color(0.86f, 0.66f, 0.3f, 1f),
+            };
+            shells.Emit(p, 1);
         }
 
         // ---------------------------------------------------------------- public API

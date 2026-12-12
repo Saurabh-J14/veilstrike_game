@@ -628,3 +628,40 @@ Four parallel audits (player and controls, AI and missions, UI and core, builder
 - **Loadout per agent:** each agent's loadout is saved in their own profile, not shared through PlayerPrefs. A locked or unknown gun is never handed out; the starter gun is used instead.
 - **Agents from before this change** keep everything their completed missions earned.
 - **Guns found in a mission:** you can still pick them up and use them during that mission.
+
+## Pro ideas, batch 1: hit feedback, last known position, mission rating, binoculars
+
+**Hit feedback** (`UI/HitMarker.cs`, `PlayerWeapons`, `PlayerController.AddRecoil`, `ShotFX.Shell`)
+- **Hit marker:** a white X on the crosshair when a shot lands. A headshot makes it gold and bigger; a kill makes it red.
+- **Hit sounds:** a short tick on every hit, a higher tick for a headshot and a low thud for a kill. The sounds are generated in code, so no audio files were added.
+- **Camera kick:** each gun kicks the view by its power. The sniper and shotgun kick hard, the silenced pistol barely moves it, and aiming halves the kick. About 70% of the kick settles back by itself.
+- **Brass casings:** spent cases fly out to the right in first person.
+
+**Last known position** (`UI/WorldMarkers.cs`, `EnemyAI.HuntLastSeen`)
+- When the hunting guards lose sight of the agent for more than 1.2 s, a pulsing gold "LAST KNOWN" marker appears where they last saw him. Off screen, it sticks to the screen edge.
+- The same spot shows on the minimap. Guards search around it, so you can flank them.
+- The marker disappears once they see you again or stop hunting.
+
+**Mission rating** (`Missions/MissionStats.cs`, debrief card in `HUD`)
+- Every win is scored out of 100:
+
+  | Part | Points |
+  |---|---|
+  | Finishing the mission | 40 |
+  | Never detected | +25 |
+  | Under par time | +15 (+8 within 1.5× par) |
+  | Accuracy | up to +10 (the full 10 if you never fired) |
+  | Bonus objectives | +10 |
+
+- **Grade:** S (90+), A (75+), B (60+), C (45+), otherwise D.
+- **Debrief card:** the grade badge pops in on the left and the score sits on the right, marked NEW BEST when it is your best. Under the stars is one line with time vs par, accuracy, headshots, kills and whether you stayed undetected.
+- The best score per mission is saved in `MissionResult.bestScore`.
+
+**Binoculars** (`UI/BinocularsView.cs`, BINOS button, B key on PC)
+- About 7× zoom through two lenses, with a rangefinder. The gun is lowered and can't fire; FIRE or AIM puts the binoculars away.
+- **Tagging:** hold a guard in the centre ring for 0.5 s to tag him. It needs a clear view and a range of 220 m or less.
+- **Tagged guards:**
+  - show on the minimap at any range, with a red ring;
+  - show as a red diamond over their head, through walls;
+  - stay tagged for 90 s, and the diamond blinks for the last 3 s.
+- The new BINOS button sits under SWITCH. Saved custom layouts get it at its default place.

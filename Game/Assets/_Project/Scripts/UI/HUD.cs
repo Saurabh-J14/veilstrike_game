@@ -44,6 +44,7 @@ namespace Veilstrike.UI
         /// <summary>Hide / show the touch controls and crosshair (cutscenes).</summary>
         public static void SetControlsVisible(bool visible)
         {
+            if (!visible) Controls.GameInput.BinocularsOn = false;   // cutscene / result card: put them away
             if (!instance) return;
             foreach (Transform child in instance.transform)
             {
@@ -73,12 +74,15 @@ namespace Veilstrike.UI
             FpsCounter.Create(transform);
             Minimap.Create(transform);
             DamageFeedback.Create(transform, playerHealth);
+            HitMarker.Create(transform);
+            WorldMarkers.Create(transform);
             Broadcast.Create(transform);
             if (playerHealth) InventoryScreen.Create(playerHealth.GetComponent<Player.PlayerInventory>());
             if (healthBar && healthBar.fillRect) healthFill = healthBar.fillRect.GetComponent<Image>();
             BuildWeaponIcon();
             WeaponBar.Create(transform, weapons);
             ScopeOverlay.Create(transform, weapons);
+            BinocularsView.Create();
             // the loadout bar (bottom centre) now carries health and ammo: retire the old top corner panels
             if (healthBar && healthBar.transform.parent != transform) healthBar.transform.parent.gameObject.SetActive(false);
             if (ammoText && ammoText.transform.parent != transform) ammoText.transform.parent.gameObject.SetActive(false);
@@ -276,7 +280,8 @@ namespace Veilstrike.UI
                 t.textWrappingMode = TextWrappingModes.Normal;
                 return t;
             }
-            Text("Debrief", m.debrief ?? "", 26, 110, 110, UIKit.TextDim);
+            Text("Debrief", m.debrief ?? "", 26, 95, 90, UIKit.TextDim);
+            Rating(card, missions.LastStats);
             if (m.intelGained != null && m.intelGained.Count > 0)
             {
                 Text("IntelHeader", "INTEL ACQUIRED", 22, 30, 34, UIKit.Accent, FontStyles.Bold).characterSpacing = 6;
@@ -308,6 +313,46 @@ namespace Veilstrike.UI
             var bar = UIKit.Rect("CountdownBar", card, new Vector2(0.5f, 0.5f), new Vector2(0, -215), new Vector2(700, 10));
             var fill = UIKit.ProgressBar(bar, UIKit.Accent);
             countdown = StartCoroutine(Countdown(next, timer, fill));
+        }
+
+        /// <summary>Grade badge beside the stars and one line of numbers under them.</summary>
+        void Rating(RectTransform card, MissionStats st)
+        {
+            if (st == null) return;
+            var col = MissionStats.GradeColor(st.grade);
+            var badge = UIKit.Rect("Grade", card, new Vector2(0.5f, 0.5f), new Vector2(-430, 255), new Vector2(150, 150));
+            UIKit.Image(badge, new Color(col.r, col.g, col.b, 0.9f), "Ring").raycastTarget = false;
+            var letter = UIKit.Label(badge, st.grade, 92, new Vector2(0.5f, 0.5f), new Vector2(0, 4), new Vector2(150, 120),
+                                     col, TextAlignmentOptions.Center, FontStyles.Bold);
+            letter.raycastTarget = false;
+            StartCoroutine(PopIn(badge));
+            // score on the other side of the stars, balancing the grade
+            var score = UIKit.Label(card, $"<size=22><color=#9AA6B0>SCORE</color></size>\n{st.score}" + (st.newBest ? "\n<size=20><color=#E8A33D>NEW BEST</color></size>" : ""),
+                                    64, new Vector2(0.5f, 0.5f), new Vector2(430, 255), new Vector2(240, 170), col, TextAlignmentOptions.Center, FontStyles.Bold);
+            score.name = "Score";
+            score.characterSpacing = 3;
+            score.raycastTarget = false;
+
+            string Clock(float s) => $"{(int)s / 60}:{(int)s % 60:00}";
+            string Tick(bool ok) => ok ? "<color=#6FE08A>YES</color>" : "<color=#E06A5A>NO</color>";
+            var line = $"TIME {Clock(st.timeSeconds)} <color=#9AA6B0>/ par {Clock(st.parSeconds)}</color>     " +
+                       $"ACCURACY {Mathf.RoundToInt(st.Accuracy * 100)}%     HEADSHOTS {st.headshots}     KILLS {st.kills}     " +
+                       $"UNDETECTED {Tick(!st.alarm)}";
+            var t = UIKit.Label(card, line, 22, new Vector2(0.5f, 0.5f), new Vector2(0, 172), new Vector2(1100, 34),
+                                UIKit.Text, TextAlignmentOptions.Center, FontStyles.Bold);
+            t.name = "Stats";
+            t.characterSpacing = 2;
+        }
+
+        static System.Collections.IEnumerator PopIn(RectTransform rt)
+        {
+            for (float t = 0; t < 1f; t += Time.unscaledDeltaTime / 0.45f)
+            {
+                float s = t < 0.7f ? Mathf.Lerp(2.2f, 0.9f, t / 0.7f) : Mathf.Lerp(0.9f, 1f, (t - 0.7f) / 0.3f);
+                rt.localScale = Vector3.one * s;
+                yield return null;
+            }
+            rt.localScale = Vector3.one;
         }
 
         System.Collections.IEnumerator Countdown(MissionDefinition next, TMP_Text label, Image fill)
