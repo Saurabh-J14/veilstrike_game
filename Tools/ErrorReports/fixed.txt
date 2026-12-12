@@ -1,0 +1,2 @@
+# One signature per line (from ErrorReport.md) for errors that are fixed in the latest build.
+# Then run: python error_report.py --clear-fixed

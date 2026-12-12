@@ -10,6 +10,11 @@ Writes three seamless stereo loops, 16-bit 44.1 kHz:
   Music_Combat   - fades in over the stealth layer when guards are fighting you or the alarm is up. Driving
                    16th-note bass ostinato, war drums, string stabs. Same key and tempo family as Stealth so the
                    crossfade is smooth.
+  Music_OpsDay   - daytime infiltration missions (M1, M2, M4): steady cello ostinato, muted war drum, brass swells.
+  Music_OpsNight - night missions (M3, M5, M6, M7): near-silent drone, sonar pings, heartbeat, low piano menace.
+  Music_Extract  - the last objective (extraction / escape): urgent 8th pulse, climbing strings, big drums.
+  Music_Victory, Music_Failure - short stings when a mission ends (not looped).
+  (Music_Stealth stays as the fallback mission layer.)
 Loops wrap their reverb tail back onto the start, so they repeat without a seam.
 """
 import os
@@ -358,6 +363,132 @@ def combat_theme():
     return finish(buf, 0.82)
 
 
+def ops_day_theme():
+    """Daytime infiltration (M1, M2, M4): C minor, 84 BPM. Low cello ostinato, a muted war drum every bar,
+    slow brass-like swells and a lonely high motif. Serious and steady - you are working, not panicking."""
+    bpm = 84
+    beat = 60 / bpm
+    bars = 16
+    L = int(bars * 4 * beat * SR)
+    buf = np.zeros((L, 2))
+    bar = 4 * beat
+    roots = [36, 36, 32, 34, 36, 36, 31, 34] * 2          # C  C  Ab Bb  C  C  G  Bb
+    chords = {36: [60, 63, 67], 32: [60, 63, 68], 34: [62, 65, 70], 31: [62, 67, 71]}
+    for i, r in enumerate(roots):
+        at = i * bar
+        # cello ostinato: root-root-fifth-root in 8ths, short and dry
+        for k, m in enumerate([r, r, r + 7, r, r + 12, r, r + 7, r + 3]):
+            add(buf, pan(strings(m + 12, beat * 0.42, 0.07 if k % 2 else 0.1, 900, 0.02, 0.12), -0.15), at + k * beat / 2)
+        add(buf, sub(r, bar * 0.98, 0.12), at)
+        # muted war drum: 1 and the "and" of 3
+        add(buf, taiko(0.32, 95, 0.5), at)
+        add(buf, taiko(0.2, 110, 0.4), at + 2.5 * beat)
+        if i % 4 == 0:
+            add(buf, boom(0.4, 60, 32, 1.2), at)
+        # brass-like swell on the chord, every 2 bars from bar 2
+        if i >= 2 and i % 2 == 0:
+            add(buf, pan(swell(chords[r], 2 * bar, 0.1, 1500), 0.2), at)
+        # clock ticks, quiet
+        for s8 in range(8):
+            add(buf, pan(tick(0.04 if s8 % 2 else 0.06, 6500), 0.35), at + s8 * beat / 2)
+    # lonely motif: G - Ab - G - Eb (high, sparse)
+    for i, m in ((4, 79), (5, 80), (8, 79), (9, 75), (12, 79), (13, 80), (14, 84), (15, 79)):
+        add(buf, pan(strings(m, bar * 0.9, 0.035, 3000, 0.6, 1.2), -0.35), i * bar)
+    buf = delay(buf, beat * 0.75, 0.3, 0.15)
+    buf = reverb(buf, 3.5, 0.38, 3000)
+    return finish(buf, 0.62)
+
+
+def ops_night_theme():
+    """Night operations (M3, M5, M6, M7): Bb minor, 70 BPM, very sparse. Deep drone, distant sonar-like pings,
+    a slow heartbeat, a low piano figure and dissonant clusters that never resolve. Cold and dangerous."""
+    bpm = 70
+    beat = 60 / bpm
+    bars = 12
+    L = int(bars * 4 * beat * SR)
+    buf = np.zeros((L, 2))
+    bar = 4 * beat
+    for i in range(0, bars, 4):
+        add(buf, strings(34, 4 * bar, 0.08, 300, 3.0, 3.0), i * bar)      # Bb drone
+        add(buf, strings(41, 4 * bar, 0.035, 380, 3.5, 3.0), i * bar)     # F
+    rumble = lowpass(rng.standard_normal(L), 70)
+    rumble = rumble / np.abs(rumble).max() * 0.02
+    buf += np.stack([rumble, np.roll(rumble, 5000)], axis=1)
+    for i in range(bars):
+        at = i * bar
+        add(buf, heartbeat(0.38), at)
+        add(buf, heartbeat(0.22), at + 2 * beat)
+        # low piano figure: Bb - Db - C - Gb (half-step menace)
+        for k, m in enumerate([46, 49, 48, 42] if i % 2 == 0 else [46, 49, 51, 45]):
+            add(buf, pan(pluck(m, 2.2, 0.09, 1500), -0.2), at + k * beat)
+    # sonar pings far away
+    for i, m in ((1, 94), (3, 93), (6, 94), (9, 89), (11, 94)):
+        ping = pluck(m, 3.0, 0.035, 9000)
+        add(buf, pan(ping, 0.7 if i % 2 else -0.7), i * bar + 1.5 * beat)
+    for i, cl in ((2, [58, 59]), (5, [65, 66]), (8, [58, 59, 64]), (10, [53, 54, 61])):
+        add(buf, pan(swell(cl, 2 * bar, 0.12, 1600), 0.3 if i % 2 else -0.3), i * bar)
+    buf = delay(buf, beat * 1.5, 0.45, 0.25)
+    buf = reverb(buf, 5.0, 0.55, 2200)
+    return finish(buf, 0.58)
+
+
+def extract_theme():
+    """Extraction / escape - the last objective: F minor, 112 BPM. Driving 8th pulse, rising string line,
+    big drums every bar, a riser every 4 bars. Urgent but not full combat."""
+    bpm = 112
+    beat = 60 / bpm
+    bars = 16
+    L = int(bars * 4 * beat * SR)
+    buf = np.zeros((L, 2))
+    bar = 4 * beat
+    roots = [41, 41, 37, 39, 41, 41, 36, 39] * 2            # F F Db Eb F F C Eb
+    chords = {41: [65, 68, 72], 37: [65, 68, 73], 39: [63, 67, 70], 36: [64, 67, 72]}
+    for i, r in enumerate(roots):
+        at = i * bar
+        for k in range(8):
+            add(buf, bass_pluck(r + (12 if k % 4 == 2 else 0), 0.2, 0.15 if k % 2 == 0 else 0.1, 1100), at + k * beat / 2)
+        add(buf, sub(r - 12 if r > 37 else r, bar * 0.98, 0.13), at)
+        add(buf, taiko(0.5, 115), at)
+        add(buf, taiko(0.32, 130), at + 1.5 * beat)
+        add(buf, taiko(0.42, 115), at + 2 * beat)
+        add(buf, pan(snare(0.22), 0.1), at + 3 * beat)
+        for s16 in range(16):
+            add(buf, pan(tick(0.04 if s16 % 2 else 0.06, 7500), -0.3), at + s16 * beat / 4)
+        # rising sustained strings: the top note climbs every 4 bars
+        lift = (i // 4) * 2
+        add(buf, pan(strings(chords[r][1] + lift, bar, 0.06, 2600, 0.4, 0.5), 0.3), at)
+        add(buf, pan(strings(chords[r][0], bar, 0.05, 1800, 0.4, 0.5), -0.3), at)
+        if i % 4 == 3:
+            add(buf, riser(bar, 0.09), at)
+    buf = reverb(buf, 2.6, 0.3, 4000)
+    return finish(buf, 0.78)
+
+
+def victory_sting():
+    """Mission complete: 7 s, Ab major lift out of the minor world - low boom, warm chord, a rising fifth."""
+    L = int(7.5 * SR)
+    buf = np.zeros((L, 2))
+    add(buf, boom(0.6, 70, 34, 1.6), 0)
+    for k, m in enumerate([56, 63, 68, 72, 75]):
+        add(buf, pan(strings(m, 5.5, 0.09, 2600, 0.25 + k * 0.05, 2.0), (k - 2) * 0.3), 0.05 * k)
+    add(buf, pan(strings(80, 4.0, 0.06, 3500, 0.5, 2.0), 0.0), 1.4)
+    add(buf, pan(strings(87, 3.0, 0.04, 4000, 0.6, 2.0), 0.0), 2.4)
+    buf = reverb(buf, 3.5, 0.4, 3500)
+    return finish(buf, 0.75)
+
+
+def failure_sting():
+    """Mission failed: 6 s, falling low cluster with a dull hit."""
+    L = int(6.5 * SR)
+    buf = np.zeros((L, 2))
+    add(buf, boom(0.7, 55, 28, 2.0), 0)
+    for k, m in enumerate([38, 44, 45, 51]):
+        add(buf, pan(strings(m, 4.5, 0.09, 700, 0.05, 2.5), (k - 1.5) * 0.3), 0)
+    add(buf, pan(swell([62, 63], 3.0, 0.08, 1200), 0.2), 1.0)
+    buf = reverb(buf, 4.0, 0.45, 2000)
+    return finish(buf, 0.7)
+
+
 def save(out, name, buf):
     data = (np.clip(buf, -1, 1) * 32767).astype(np.int16)
     with wave.open(os.path.join(out, name + ".wav"), "wb") as w:
@@ -377,3 +508,8 @@ if __name__ == "__main__":
     save(out, "Music_Menu", menu_theme())
     save(out, "Music_Stealth", stealth_theme())
     save(out, "Music_Combat", combat_theme())
+    save(out, "Music_OpsDay", ops_day_theme())
+    save(out, "Music_OpsNight", ops_night_theme())
+    save(out, "Music_Extract", extract_theme())
+    save(out, "Music_Victory", victory_sting())
+    save(out, "Music_Failure", failure_sting())
