@@ -83,8 +83,10 @@ namespace Veilstrike.Player
             for (int i = list.Count - 1; i >= 0; i--)
             {
                 var p = list[i];
-                if (!p || !p.Armed) continue;
+                if (!p) continue;
                 float d = (p.Position - pos).sqrMagnitude;
+                if (p.WaitForLeave && d > p.radius * p.radius * 1.2f) p.WaitForLeave = false;   // walked away: fair game again
+                if (!p.Armed) continue;
                 if (d > p.radius * p.radius) continue;
                 if (TryAutoCollect(p)) continue;
                 if ((p.kind == PickupKind.Weapon || p.kind == PickupKind.Gear) && d < best) { best = d; nearest = p; }
@@ -173,7 +175,7 @@ namespace Veilstrike.Player
             if (weapons.IsFull)
             {
                 var old = weapons.RemoveForSwap(out int m, out int r);
-                Pickup.SpawnWeapon(old, m, r, transform.position + transform.forward * 0.8f + Vector3.up * 0.1f);
+                Pickup.SpawnWeapon(old, m, r, transform.position + transform.forward * 0.8f + Vector3.up * 0.1f).Rearm();
                 Toast($"SWAPPED {old.displayName.ToUpper()} FOR {p.weapon.displayName.ToUpper()}");
             }
             else Toast($"TOOK {p.weapon.displayName.ToUpper()}");

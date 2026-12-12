@@ -38,7 +38,13 @@ namespace Veilstrike.Controls
         void OnApplicationFocus(bool focus)
         {
             // pulling the status bar down: Unity may drop the audio when focus goes; keep everything going
-            if (!focus) AudioListener.pause = false;
+            if (!focus && !UI.PauseMenu.IsOpen) AudioListener.pause = false;
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            // really leaving the app (home, phone call, app switch): come back to the pause menu, not mid-fight
+            if (paused && UI.TouchControlsHUD.Instance && !UI.PauseMenu.IsOpen) UI.PauseMenu.Open();
         }
 
         public static void Back()

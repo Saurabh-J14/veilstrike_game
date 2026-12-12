@@ -26,6 +26,7 @@ namespace Veilstrike.UI
         public static void Open()
         {
             if (instance) return;
+            if (TouchControlsHUD.Instance && TouchControlsHUD.Instance.HiddenByHud) return;   // cutscene / result card
             if (Services.TryGet<MissionManager>(out var mm) && mm.Active == null && Object.FindAnyObjectByType<HUD>()) return; // result screen showing
             var canvas = UIKit.Canvas("PauseMenu", 150);
             instance = canvas.gameObject.AddComponent<PauseMenu>();

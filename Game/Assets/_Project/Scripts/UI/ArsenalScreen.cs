@@ -120,16 +120,24 @@ namespace Veilstrike.UI
                         24, new Vector2(0, 0), new Vector2(330, 70), new Vector2(560, 40), UIKit.TextDim, TextAlignmentOptions.Left, FontStyles.Bold);
 
             bool equipped = side ? Loadout.SidearmId == sel.weaponId : Loadout.PrimaryId == sel.weaponId;
-            var equip = UIKit.Button(st.detail, equipped ? "EQUIPPED" : "EQUIP", () =>
+            bool owned = Loadout.IsOwned(sel.weaponId);
+            if (!owned)
             {
+                var by = Loadout.UnlockedBy(sel.weaponId);
+                UIKit.Label(st.detail, by ? $"LOCKED  -  complete  <color=#FFFFFF>{by.title.ToUpper()}</color>  to unlock" : "LOCKED",
+                            24, new Vector2(0, 0), new Vector2(330, 30), new Vector2(560, 40), UIKit.Danger, TextAlignmentOptions.Left, FontStyles.Bold);
+            }
+            var equip = UIKit.Button(st.detail, !owned ? "LOCKED" : equipped ? "EQUIPPED" : "EQUIP", () =>
+            {
+                if (!Loadout.IsOwned(sel.weaponId)) return;
                 if (side) Loadout.SidearmId = sel.weaponId; else Loadout.PrimaryId = sel.weaponId;
                 Refresh(st);
-            }, equipped ? UIKit.Style.Ghost : UIKit.Style.Primary, equipped ? "Icon_Star" : "Icon_Weapon", 32);
+            }, equipped || !owned ? UIKit.Style.Ghost : UIKit.Style.Primary, !owned ? "Icon_Lock" : equipped ? "Icon_Star" : "Icon_Weapon", 32);
             var ert = (RectTransform)equip.transform;
             ert.anchorMin = ert.anchorMax = new Vector2(1, 0);
             ert.anchoredPosition = new Vector2(-190, 70);
             ert.sizeDelta = new Vector2(300, 96);
-            equip.interactable = !equipped;
+            equip.interactable = !equipped && owned;
         }
 
         static void Section(RectTransform list, string text)
@@ -156,6 +164,12 @@ namespace Veilstrike.UI
             if (equipped)
                 UIKit.Label(b.transform, "EQUIPPED", 18, new Vector2(1, 0.5f), new Vector2(-150, -24), new Vector2(260, 30),
                             UIKit.Success, TextAlignmentOptions.Right, FontStyles.Bold).characterSpacing = 4;
+            else if (!Loadout.IsOwned(w.weaponId))
+            {
+                UIKit.Label(b.transform, "LOCKED", 18, new Vector2(1, 0.5f), new Vector2(-150, -24), new Vector2(260, 30),
+                            UIKit.Danger, TextAlignmentOptions.Right, FontStyles.Bold).characterSpacing = 4;
+                gi.color = new Color(1, 1, 1, 0.3f);   // greyed-out picture
+            }
         }
 
         static void Stat(RectTransform parent, string name, float value, string note)

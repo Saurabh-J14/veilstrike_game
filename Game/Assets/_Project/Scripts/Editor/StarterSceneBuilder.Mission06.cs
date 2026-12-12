@@ -341,9 +341,10 @@ namespace Veilstrike.EditorTools
             Box("Wall_W", root, c + new Vector3(-4.25f, H / 2, 0), new Vector3(0.5f, H, 6f), concrete);
             Box("Wall_N", root, c + new Vector3(0, H / 2, 2.75f), new Vector3(9f, H, 0.5f), concrete);
             Box("Wall_S", root, c + new Vector3(0, H / 2, -2.75f), new Vector3(9f, H, 0.5f), concrete);
-            Box("Wall_E_N", root, c + new Vector3(4.25f, H / 2, 1.68f), new Vector3(0.5f, H, 2.65f), concrete);
-            Box("Wall_E_S", root, c + new Vector3(4.25f, H / 2, -1.68f), new Vector3(0.5f, H, 2.65f), concrete);
-            Box("Lintel", root, c + new Vector3(4.25f, 2.6f, 0), new Vector3(0.5f, 0.8f, 0.8f), concrete);
+            // east wall with a 1.5 m doorway (the agent's capsule needs ~0.9 m)
+            Box("Wall_E_N", root, c + new Vector3(4.25f, H / 2, 1.875f), new Vector3(0.5f, H, 2.25f), concrete);
+            Box("Wall_E_S", root, c + new Vector3(4.25f, H / 2, -1.875f), new Vector3(0.5f, H, 2.25f), concrete);
+            Box("Lintel", root, c + new Vector3(4.25f, 2.6f, 0), new Vector3(0.5f, 0.8f, 1.5f), concrete);
             Box("Roof", root, c + new Vector3(0, H + 0.12f, 0), new Vector3(9.6f, 0.24f, 6.6f), concrete);
             MeshyArt.DressProp(Box("Desk", root, c + new Vector3(-2.2f, 0.5f, 1.2f), new Vector3(1.6f, 1, 1), concrete), "IntelTable", "Buildings");
             CampBuilder.Place("Crate", root, c + new Vector3(2.8f, 0.1f, -1.6f), 20, 1, CampBuilder.Col.Box, "Props");

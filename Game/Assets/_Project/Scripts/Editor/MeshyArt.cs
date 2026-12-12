@@ -167,8 +167,11 @@ namespace Veilstrike.EditorTools
         /// with the clips sped up to match - borrowing the guard controller (walk 1.6) made the agent run-lean at walking
         /// pace. Null if the model has no hold clips (old Agent.fbx).
         /// </summary>
+        static AnimatorController cachedAgentController;
+
         static AnimatorController AgentController(GameObject src)
         {
+            if (cachedAgentController) return cachedAgentController;   // every mission shares one: never delete it mid-build
             var clips = AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(src)).OfType<AnimationClip>()
                 .Where(c => !c.name.StartsWith("__preview__")).ToList();
             AnimationClip Get(string n) => clips.FirstOrDefault(c => Short(c.name).Equals(n, System.StringComparison.OrdinalIgnoreCase));
@@ -466,6 +469,7 @@ namespace Veilstrike.EditorTools
         {
             cachedController = null;
             cachedPrisonerController = null;
+            cachedAgentController = null;
             PrepareCharacterTextures();
         }
 

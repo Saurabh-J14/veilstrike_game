@@ -76,14 +76,29 @@ namespace Veilstrike.Save
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var tmp = path + ".tmp";
-            File.WriteAllText(tmp, JsonUtility.ToJson(data, true));
+            var bytes = System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(data, true));
+            using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                fs.Write(bytes, 0, bytes.Length);
+                fs.Flush(true);   // really on the flash storage before we swap files
+            }
             if (File.Exists(path))
             {
                 var bak = path + ".bak";
-                if (File.Exists(bak)) File.Delete(bak);
-                File.Move(path, bak);
+                if (IsReadable<T>(path))   // only a good file becomes the backup
+                {
+                    if (File.Exists(bak)) File.Delete(bak);
+                    File.Move(path, bak);
+                }
+                else File.Delete(path);
             }
             File.Move(tmp, path);
+        }
+
+        static bool IsReadable<T>(string file)
+        {
+            try { return JsonUtility.FromJson<T>(File.ReadAllText(file)) != null; }
+            catch (Exception) { return false; }
         }
     }
 }

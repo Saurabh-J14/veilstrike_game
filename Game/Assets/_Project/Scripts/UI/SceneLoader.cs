@@ -33,7 +33,8 @@ namespace Veilstrike.UI
         {
             if (loading) return;
             loading = true;
-            Time.timeScale = 1f;
+            // freeze the scene we're leaving: its guards, cameras and timers must not act on the new run while it loads
+            Time.timeScale = 0f;
             AudioListener.pause = false;
             Controls.GameInput.ResetAll();
             var canvas = UIKit.Canvas("LoadingScreen", 1000, dontDestroy: true);
@@ -89,6 +90,7 @@ namespace Veilstrike.UI
                 yield return null;
             }
             Application.backgroundLoadingPriority = oldPriority;
+            Time.timeScale = 1f;
             Debug.Log($"[SceneLoader] {sceneName} loaded in {Time.unscaledTime - start:0.0}s");
             yield return null; // let the new scene run Start()
             // finish the bar so it never jumps away half-full

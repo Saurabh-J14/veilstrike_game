@@ -305,9 +305,10 @@ namespace Veilstrike.EditorTools
             Box("Wall_W", root, c + new Vector3(-3.25f, H / 2, 0), new Vector3(0.5f, H, 5f), concrete);
             Box("Wall_N", root, c + new Vector3(0, H / 2, 2.25f), new Vector3(7f, H, 0.5f), concrete);
             Box("Wall_S", root, c + new Vector3(0, H / 2, -2.25f), new Vector3(7f, H, 0.5f), concrete);
-            Box("Wall_E_N", root, c + new Vector3(3.25f, H / 2, 1.43f), new Vector3(0.5f, H, 2.15f), concrete);
-            Box("Wall_E_S", root, c + new Vector3(3.25f, H / 2, -1.43f), new Vector3(0.5f, H, 2.15f), concrete);
-            Box("Lintel", root, c + new Vector3(3.25f, 2.6f, 0), new Vector3(0.5f, 0.8f, 0.8f), concrete);
+            // east wall with a 1.4 m doorway (the agent's capsule needs ~0.9 m)
+            Box("Wall_E_N", root, c + new Vector3(3.25f, H / 2, 1.6f), new Vector3(0.5f, H, 1.8f), concrete);
+            Box("Wall_E_S", root, c + new Vector3(3.25f, H / 2, -1.6f), new Vector3(0.5f, H, 1.8f), concrete);
+            Box("Lintel", root, c + new Vector3(3.25f, 2.6f, 0), new Vector3(0.5f, 0.8f, 1.4f), concrete);
             Box("Roof", root, c + new Vector3(0, H + 0.12f, 0), new Vector3(7.6f, 0.24f, 5.6f), concrete);
             foreach (var z in new[] { -1.4f, 1.4f })
                 CampBuilder.PlaceFacing("ServerRack", root, c + new Vector3(-2.5f, 0.06f, z), Vector3.right, 1, CampBuilder.Col.Box, "BlackSite");

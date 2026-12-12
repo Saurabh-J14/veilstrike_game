@@ -51,8 +51,8 @@ namespace Veilstrike.UI
                     || child.name == "Crosshair" || child.name == "Minimap" || child.name == "WeaponBar")
                     child.gameObject.SetActive(visible);
             }
-            if (TouchControlsHUD.Instance) TouchControlsHUD.Instance.SetVisible(visible);
             if (InventoryScreen.Instance) InventoryScreen.Instance.SetVisible(visible);
+            if (TouchControlsHUD.Instance) TouchControlsHUD.Instance.SetHiddenByHud(!visible);   // last: closing the bag can't undo it
         }
 
         void Start()
@@ -117,7 +117,13 @@ namespace Veilstrike.UI
             if (bg) { bg.raycastTarget = true; bg.color = new Color(0.03f, 0.05f, 0.07f, 0.5f); }
             var btn = panel.gameObject.AddComponent<Button>();
             btn.transition = Selectable.Transition.None;
-            btn.onClick.AddListener(() => { objPinned = !objPinned; objExpandUntil = 0; RefreshObjectives(); });
+            btn.onClick.AddListener(() =>
+            {
+                bool wasOpen = objPinned || Time.time < objExpandUntil;
+                objPinned = !wasOpen;
+                objExpandUntil = 0;
+                RefreshObjectives();
+            });
             var title = panel.Find("Title");
             objTitle = title ? title.GetComponent<TMP_Text>() : null;
             if (objTitle) objTitle.gameObject.SetActive(false);
@@ -127,6 +133,7 @@ namespace Veilstrike.UI
             objectivesText.fontSize = 20;
             objectivesText.textWrappingMode = TextWrappingModes.Normal;
             objExpandUntil = Time.time + 6f;   // show the whole briefing list at the start
+            RefreshObjectives();
         }
 
         void SizeObjectives(int lines)
@@ -224,6 +231,8 @@ namespace Veilstrike.UI
         void ShowResult(string title, string sub, int stars, Color color)
         {
             if (PauseMenu.IsOpen) PauseMenu.Toggle();
+            AccessTerminalUI.Close();
+            WeaponDetailsScreen.Close();
             SetControlsVisible(false);
             if (resultPanel) resultPanel.SetActive(true);
             if (resultText) { resultText.text = title; resultText.color = color; }

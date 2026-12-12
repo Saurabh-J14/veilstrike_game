@@ -562,3 +562,69 @@ New scene **M05_BlackSite**. The build menu is now **Veilstrike → Build Starte
 - **Error reporting** (`Scripts/Core/ErrorReporter.cs`): every exception or error on a phone is grouped by kind, saved, and sent to the Firebase Realtime Database with the scene, mission, version, device and the last 25 log lines.
   - `Tools/ErrorReports/error_report.py` ranks the errors and maps each one to its file and line in our code. The output is `ErrorReport.md`.
   - The database rules are in `Tools/ErrorReports/database.rules.json`. Setup is in `Docs/11_Error_Reporting.md`.
+
+## Full systems check: 33 bugs fixed
+
+Four parallel audits (player and controls, AI and missions, UI and core, builders and saves). Every finding was checked against the code before fixing.
+
+**Mission blockers**
+- Missions 5 and 6: the hut and office doorways were 0.71 m wide and the agent couldn't fit through, so obj_1 couldn't be reached. They are now 1.4 m and 1.5 m.
+- Missions 5 and 7: the start points were below the hills. The builder now lifts the player onto the ground.
+- Restart, Retry and Next mission: the old scene kept running during loading, so guards could kill you or raise the alarm for the new run, and the mission could soft-lock. The old scene is now frozen while the next one loads.
+- Kestrel boarding the helicopter can no longer crash the extraction if he is off the NavMesh.
+
+**Stealth**
+- A silent kill no longer raises the alarm. The killing shot used to make the dying guard call it in, so you lost the stealth star every time.
+- Guards that hear an alarm join the fight without counting as a new detection. This fixes the scripted M5 warhead alarm costing the star.
+- While the agent is hidden in the helicopter cutscene, guards, cameras and searchlights can no longer see him.
+- Guards walk to their first patrol point at the start.
+
+**Player and controls**
+- **Ladders:** you can climb down from the top (pushing toward the gap used to bounce you back onto the platform), and jumping off a ladder no longer grabs it again at once.
+- **Pickups:**
+  - Dropped items and gear aren't picked straight back up; they wait until you step away.
+  - A swapped-out gun isn't offered back instantly.
+  - An Interact press nobody used expires after 0.2 s, so it can't cause a surprise swap later.
+- **Aim:** holding AIM with the gun holstered no longer slows you or blocks sprint and climbing.
+- **Gyro:** the axes now match the Input System's screen-orientation handling.
+- **Android Back:** it now closes the control-layout editor.
+- **Leaving the app:** going to the background opens the pause menu. Pulling down the notification shade no longer turns game sound back on while paused.
+
+**Screens**
+- Touch controls and the pause button stay hidden over the result card and the extraction cutscene. Before, the bag, terminal, settings or gun details could bring them back.
+- The result card closes any open terminal or gun details screen.
+- The objectives line has the right size from the start, and one tap always opens or folds it.
+- The scope's zoom buttons moved to the top right, so they no longer cover CROUCH.
+- The radio box moved beside the minimap instead of on top of it.
+- Extraction without a helicopter now says "complete your objectives" if you arrive early.
+- Radio hints wait for HQ's opening line.
+
+**Music and services**
+- The win and fail stings follow the remote volume, and the mission music clears quickly for them.
+- Music works when you press Play directly in a mission scene in the editor.
+- ErrorReporter reads device info on the main thread and can't get stuck "sending".
+- RemoteTuning restores weapon numbers after a recompile during Play.
+
+**Saves and builds**
+- Saves are flushed to storage before the file swap, and a broken save file never overwrites the good backup.
+- One agent animation controller is now shared by all missions. Before, each scene build deleted the previous one, leaving the agent in a T-pose in earlier missions.
+- The Android version code goes up on every build, which Google Play requires.
+
+**Not changed, needs a decision:** weapons aren't locked by mission rewards. The Arsenal lets any agent equip any gun, and the loadout is shared between agents.
+
+## Weapons unlock through missions
+
+- **Starting guns:** every new agent owns the VK rifle and the silenced pistol.
+
+  | Mission completed | Unlocks |
+  |---|---|
+  | M1 | Carbine |
+  | M2 | SMG |
+  | M3 | Shotgun |
+  | M4 | Sniper |
+
+  These come from `unlockWeaponIds` in `SampleContentCreator`. Run **Create Mission Content** (or Build Starter Scenes) to update the mission data.
+- **Arsenal:** locked guns are greyed out and marked LOCKED, with "complete <mission> to unlock". They can't be equipped.
+- **Loadout per agent:** each agent's loadout is saved in their own profile, not shared through PlayerPrefs. A locked or unknown gun is never handed out; the starter gun is used instead.
+- **Agents from before this change** keep everything their completed missions earned.
+- **Guns found in a mission:** you can still pick them up and use them during that mission.

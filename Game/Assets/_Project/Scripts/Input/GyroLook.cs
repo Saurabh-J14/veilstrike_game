@@ -53,9 +53,18 @@ namespace Veilstrike.Controls
             // rotation speed in the phone's own axes (rad/s): x along the long edge's normal... mapped for landscape:
             // in landscape-left the screen's "up" is the phone's +x and the screen's "right" is the phone's -y.
             Vector3 w = gyro.angularVelocity.ReadValue() * Mathf.Rad2Deg * Time.unscaledDeltaTime;
-            float yawRight = -w.x, pitchUp = -w.y;
-            if (Screen.orientation == ScreenOrientation.LandscapeRight) { yawRight = -yawRight; pitchUp = -pitchUp; }
-            else if (Screen.orientation == ScreenOrientation.Portrait) { yawRight = -w.y; pitchUp = w.x; }
+            float yawRight, pitchUp;
+            if (InputSystem.settings.compensateForScreenOrientation)
+            {
+                // the Input System already turned the values into screen axes (x right, y up, z out of the screen)
+                yawRight = -w.y; pitchUp = w.x;
+            }
+            else
+            {
+                yawRight = -w.x; pitchUp = -w.y;   // raw phone axes, landscape-left
+                if (Screen.orientation == ScreenOrientation.LandscapeRight) { yawRight = -yawRight; pitchUp = -pitchUp; }
+                else if (Screen.orientation == ScreenOrientation.Portrait) { yawRight = -w.y; pitchUp = w.x; }
+            }
             if (s.gyroInvertY) pitchUp = -pitchUp;
             var deg = new Vector2(yawRight, pitchUp) * s.gyroSensitivity;
             if (deg.sqrMagnitude < 0.0004f) return;   // ignore sensor noise when the phone is held still

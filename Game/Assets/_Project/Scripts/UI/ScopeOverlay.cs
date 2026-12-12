@@ -64,12 +64,13 @@ namespace Veilstrike.UI
                 bar.gameObject.AddComponent<ScopeBar>().Init(lensRt, side == 0);
             }
 
-            zoomText = UIKit.Label(top, "", 34, new Vector2(1, 0.5f), new Vector2(-330, 120), new Vector2(160, 46),
+            zoomText = UIKit.Label(top, "", 34, new Vector2(1, 1), new Vector2(-400, -170), new Vector2(160, 46),
                                    UIKit.Accent, TextAlignmentOptions.Center, FontStyles.Bold);
-            rangeText = UIKit.Label(top, "", 22, new Vector2(1, 0.5f), new Vector2(-330, 80), new Vector2(200, 30),
+            rangeText = UIKit.Label(top, "", 22, new Vector2(1, 1), new Vector2(-400, -210), new Vector2(200, 30),
                                     UIKit.TextDim, TextAlignmentOptions.Center, FontStyles.Bold);
-            ZoomButton(top, "+", 1, new Vector2(-330, 0));
-            ZoomButton(top, "−", -1, new Vector2(-330, -110));
+            // top right under the pause button, clear of CROUCH / RELOAD on the right edge
+            ZoomButton(top, "−", -1, new Vector2(-460, -300));
+            ZoomButton(top, "+", 1, new Vector2(-340, -300));
         }
 
         void ZoomButton(RectTransform root, string label, int step, Vector2 pos)

@@ -148,6 +148,8 @@ namespace Veilstrike.World
                 if (h.Current != State.Following) continue;
                 h.Current = State.Boarding;
                 h.boardPoint = door;
+                if (!h.agent.isOnNavMesh && NavMesh.SamplePosition(h.transform.position, out var near, 4f, NavMesh.AllAreas)) h.agent.Warp(near.position);
+                if (!h.agent.isOnNavMesh) { h.transform.position = door; continue; }   // last resort: he's at the door
                 h.agent.isStopped = false;
                 h.agent.SetDestination(NavMesh.SamplePosition(door, out var hit, 4f, NavMesh.AllAreas) ? hit.position : door);
             }
