@@ -685,3 +685,35 @@ Four parallel audits (player and controls, AI and missions, UI and core, builder
 - **Re-running:** keep the 4 source WAVs outside the repo (`D:\VeilStrikeAudioSources\reloads_cc0`), then run
   `python Tools/Audio/import_reload_sfx.py D:/VeilStrikeAudioSources/reloads_cc0 Game/Assets/_Project/Art/Audio`.
 - The PUBG AKM video wasn't used: it is Krafton's copyrighted game audio.
+
+## Pro ideas, batch 2: the stealth core
+
+**Silent takedown** (`Player/StealthActions.cs`, `EnemyAI.Takedown`)
+- **How:** get within 1.7 m behind an unaware guard (not in combat). A red **TAKEDOWN** prompt appears; tap it, or press F on PC.
+- **Result:** he drops with only a soft thud. No scream, no alarm, no blood pool.
+- **Mission rating:** takedowns are counted and shown in the debrief stats line.
+
+**Bodies**
+- **Carrying:** next to a dead guard, **CARRY BODY** drags him a step behind you. The gun goes away and you move at about half speed.
+- **Dropping:** **DROP BODY** puts him down. The prompt tells you whether the spot is "Well hidden here" or "Visible here". Firing, climbing or dying drops the body too.
+- **Guards finding them:** a calm guard who sees a body goes to it and searches the area. Nearby guards come to look as well. This doesn't raise the full alarm or cost the stealth star.
+  - You see "A BODY WAS FOUND - GUARDS ARE SEARCHING".
+  - Bodies in a dark corner (light below 0.25) are only noticed from 4 m or closer.
+  - Bodies behind walls aren't seen at all.
+
+**Light and shadow** (`AI/StealthLight.cs`, `UI/VisibilityMeter.cs`)
+- **Light level:** the agent's light level runs from 0 to 1.
+  - Day: 1 in the sun, 0.6 in shade.
+  - Night: moonlight or darkness, plus every lamp and searchlight in range, with falloff, spot cone and walls in between.
+- **Guards:** a calm guard's sight range drops to 40% in full darkness and he notices you about 3× slower. Lamps and searchlights give you away fast. Alerted guards aren't affected.
+- **Meter:** a small eye and bar under the crosshair shows the level, and says HIDDEN in deep shadow. It is faint by day.
+
+**Night vision goggles** (`UI/NightVision.cs`, NVG button, N key)
+- **The view:** green, grainy and brighter, with a soft vignette. Lamps flare with strong bloom.
+- **Power:** it powers up with a whine and is weak in daylight.
+- **Brightness setting:** it doesn't affect the goggles.
+- It switches off on the result card and in cutscenes.
+
+**Buttons**
+- BINOS moved to the top right (0.84, 0.82). It used to overlap the weapon bar.
+- The new NVG button sits beside it (0.94, 0.82).

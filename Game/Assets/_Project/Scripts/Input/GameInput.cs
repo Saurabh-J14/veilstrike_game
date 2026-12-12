@@ -15,6 +15,18 @@ namespace Veilstrike.Controls
         public static bool AimHeld;
         /// <summary>Binoculars up (toggle). Firing or aiming puts them away.</summary>
         public static bool BinocularsOn;
+        /// <summary>Night vision goggles on (toggle).</summary>
+        public static bool NightVisionOn;
+        static bool stealthPressed;
+        static float stealthTime;
+        /// <summary>TAKEDOWN / CARRY BODY / DROP BODY (prompt button, F key). Expires after 0.2 s like Interact.</summary>
+        public static void PressStealthAction() { stealthPressed = true; stealthTime = Time.unscaledTime; }
+        public static bool ConsumeStealthAction()
+        {
+            bool v = stealthPressed && Time.unscaledTime - stealthTime < 0.2f;
+            stealthPressed = false;
+            return v;
+        }
         public static bool SprintHeld;
         /// <summary>Auto-run: keep sprinting forward without holding the stick (Caps Lock, or slide the stick up onto the lock).</summary>
         public static bool SprintLocked;
@@ -80,7 +92,7 @@ namespace Veilstrike.Controls
         public static void ResetAll()
         {
             Move = Vector2.zero; lookAccum = Vector2.zero; gyroAccum = Vector2.zero;
-            FireHeld = AimHeld = SprintHeld = SprintLocked = FreeLookHeld = BinocularsOn = false;
+            FireHeld = AimHeld = SprintHeld = SprintLocked = FreeLookHeld = BinocularsOn = NightVisionOn = stealthPressed = false;
             crouchPressed = reloadPressed = interactPressed = switchWeaponPressed = toggleViewPressed = jumpPressed = pausePressed = inventoryPressed = holsterPressed = false;
             slotRequested = -1;
             zoomSteps = 0;

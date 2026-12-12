@@ -131,6 +131,9 @@ namespace Veilstrike.Player
 
         float recoilPitch;
 
+        /// <summary>Extra speed factor (carrying a body: about half).</summary>
+        public float SpeedMultiplier { get; set; } = 1f;
+
         /// <summary>Gun kick from a shot: the view jumps up (and a little sideways) and mostly settles back.</summary>
         public void AddRecoil(float upDegrees, float sideDegrees)
         {
@@ -194,6 +197,7 @@ namespace Veilstrike.Player
             float speed = IsCrouching ? crouchSpeed : IsSprinting ? sprintSpeed : walkSpeed;
             speed *= Core.RemoteTuning.Float("player_speed_multiplier", 1f);   // Firebase tuning
             if (Aiming) speed *= aimSpeedMultiplier;
+            speed *= SpeedMultiplier;
 
             var move = (transform.right * input.x + transform.forward * input.y) * speed;
             if (cc.isGrounded && verticalVel < 0) verticalVel = -2f;

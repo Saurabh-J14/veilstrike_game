@@ -44,7 +44,7 @@ namespace Veilstrike.UI
         /// <summary>Hide / show the touch controls and crosshair (cutscenes).</summary>
         public static void SetControlsVisible(bool visible)
         {
-            if (!visible) Controls.GameInput.BinocularsOn = false;   // cutscene / result card: put them away
+            if (!visible) Controls.GameInput.BinocularsOn = Controls.GameInput.NightVisionOn = false;   // cutscene / result card: put them away
             if (!instance) return;
             foreach (Transform child in instance.transform)
             {
@@ -83,6 +83,12 @@ namespace Veilstrike.UI
             WeaponBar.Create(transform, weapons);
             ScopeOverlay.Create(transform, weapons);
             BinocularsView.Create();
+            NightVision.Create();
+            if (playerHealth)
+            {
+                VisibilityMeter.Create(transform, playerHealth.transform);
+                if (!playerHealth.GetComponent<Player.StealthActions>()) playerHealth.gameObject.AddComponent<Player.StealthActions>();
+            }
             // the loadout bar (bottom centre) now carries health and ammo: retire the old top corner panels
             if (healthBar && healthBar.transform.parent != transform) healthBar.transform.parent.gameObject.SetActive(false);
             if (ammoText && ammoText.transform.parent != transform) ammoText.transform.parent.gameObject.SetActive(false);
@@ -336,7 +342,7 @@ namespace Veilstrike.UI
             string Clock(float s) => $"{(int)s / 60}:{(int)s % 60:00}";
             string Tick(bool ok) => ok ? "<color=#6FE08A>YES</color>" : "<color=#E06A5A>NO</color>";
             var line = $"TIME {Clock(st.timeSeconds)} <color=#9AA6B0>/ par {Clock(st.parSeconds)}</color>     " +
-                       $"ACCURACY {Mathf.RoundToInt(st.Accuracy * 100)}%     HEADSHOTS {st.headshots}     KILLS {st.kills}     " +
+                       $"ACCURACY {Mathf.RoundToInt(st.Accuracy * 100)}%     HEADSHOTS {st.headshots}     KILLS {st.kills}     TAKEDOWNS {st.takedowns}     " +
                        $"UNDETECTED {Tick(!st.alarm)}";
             var t = UIKit.Label(card, line, 22, new Vector2(0.5f, 0.5f), new Vector2(0, 172), new Vector2(1100, 34),
                                 UIKit.Text, TextAlignmentOptions.Center, FontStyles.Bold);
