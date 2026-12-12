@@ -75,6 +75,68 @@ namespace Veilstrike.AI
             if (!muzzle) muzzle = eyes;
         }
 
+        // ---------------- takedowns and bodies ----------------
+        bool silentDeath, bodySearch;   // bodySearch: searching around a body, not hunting the agent
+        float nextBodyScan;
+
+        /// <summary>This body has been seen by a guard (it won't start another search).</summary>
+        public bool BodyFound { get; set; }
+        /// <summary>The agent is dragging this body.</summary>
+        public bool Carried { get; set; }
+
+        /// <summary>Unaware, close, and the agent is behind him.</summary>
+        public bool CanBeTakenDownBy(Transform agentT)
+        {
+            if (State == GuardState.Dead || State == GuardState.Combat || !agentT) return false;
+            var to = agentT.position - transform.position;
+            to.y = 0f;
+            if (to.sqrMagnitude > 1.7f * 1.7f || Mathf.Abs(agentT.position.y - transform.position.y) > 1f) return false;
+            return Vector3.Angle(transform.forward, to) > 110f;
+        }
+
+        /// <summary>Silent melee kill: no scream, no alarm, no blood pool - only a soft thud.</summary>
+        public void Takedown(GameObject by)
+        {
+            if (State == GuardState.Dead) return;
+            silentDeath = true;
+            if (health) health.TakeDamage(1e6f, by, transform.position + Vector3.up * 1.5f);
+        }
+
+        /// <summary>A calm guard notices a body: he goes to it and searches the area (no full alarm).</summary>
+        void LookForBodies()
+        {
+            if (Time.time < nextBodyScan) return;
+            nextBodyScan = Time.time + 0.3f;
+            foreach (var b in All)
+            {
+                if (!b || b == this || b.State != GuardState.Dead || b.BodyFound || b.Carried) continue;
+                var at = b.transform.position + Vector3.up * 0.4f;
+                var to = at - eyes.position;
+                float d = to.magnitude;
+                if (d > viewDistance * 0.6f || (d > 2f && Vector3.Angle(eyes.forward, to) > viewAngle * 0.5f)) continue;
+                if (d > 4f && StealthLight.LevelAt(at, b.transform) < 0.25f) continue;   // dark corner: only found up close
+                if (Physics.Raycast(eyes.position, to / d, out var hit, d - 0.3f, sightBlockers, QueryTriggerInteraction.Ignore)
+                    && !hit.transform.IsChildOf(b.transform) && !hit.transform.IsChildOf(transform)) continue;
+                b.BodyFound = true;
+                BodyDiscovered?.Invoke(b);
+                lastKnownPos = b.transform.position;
+                Awareness = Mathf.Max(Awareness, 0.7f);
+                SetState(GuardState.Search);
+                bodySearch = true;
+                agent.speed = Mathf.Lerp(patrolSpeed, runSpeed, 0.5f);
+                agent.isStopped = false;
+                agent.SetDestination(b.transform.position);
+                if (CombatAudio.Instance)
+                    CombatAudio.PlayAt(CombatAudio.Pick(CombatAudio.Instance.guardAlert), transform.position + Vector3.up * 0.7f, 0.8f, 1f, 40f, 0.15f);
+                // the guards close by come to look as well (a footstep-type noise: investigate, not alarm)
+                NoiseSystem.Emit(b.transform.position, 14f, NoiseKind.Footstep, gameObject);
+                return;
+            }
+        }
+
+        /// <summary>A guard found a body (HUD message, mission stats).</summary>
+        public static event System.Action<EnemyAI> BodyDiscovered;
+
         /// <summary>Every live guard in the loaded scenes (for the hunt marker, binoculars, maps).</summary>
         public static readonly System.Collections.Generic.List<EnemyAI> All = new System.Collections.Generic.List<EnemyAI>();
 
@@ -88,7 +150,7 @@ namespace Veilstrike.AI
             get
             {
                 foreach (var g in All)
-                    if (g && (g.State == GuardState.Combat || g.State == GuardState.Search)) return true;
+                    if (g && (g.State == GuardState.Combat || (g.State == GuardState.Search && !g.bodySearch))) return true;
                 return false;
             }
         }
@@ -158,6 +220,7 @@ namespace Veilstrike.AI
             {
                 Awareness = Mathf.Max(0f, Awareness - awarenessDecayPerSecond * Time.deltaTime);
             }
+            if (State == GuardState.Patrol || State == GuardState.Suspicious || State == GuardState.Investigate) LookForBodies();
 
             switch (State)
             {
@@ -179,6 +242,8 @@ namespace Veilstrike.AI
             float dist = to.magnitude;
             bool alert = State == GuardState.Combat || Time.time < threatUntil;
             float range = alert ? viewDistance * combatSightMultiplier : viewDistance;
+            float light = StealthLight.Level;
+            if (!alert) range = Mathf.Max(3f, range * Mathf.Lerp(0.4f, 1f, light));   // in the dark they need to be close
             if (dist > range) return false;
             if (!alert && Vector3.Angle(eyes.forward, to) > viewAngle * 0.5f && dist > 2f) return false;
             if (Physics.Raycast(eyes.position, to.normalized, out var hit, dist, sightBlockers, QueryTriggerInteraction.Ignore)
@@ -188,6 +253,7 @@ namespace Veilstrike.AI
             if (alert) closeness = 1f;
             var pc = player.GetComponent<Player.PlayerController>();
             if (pc && pc.IsCrouching) closeness *= 0.5f; // crouching is harder to spot
+            if (!alert) closeness *= Mathf.Lerp(0.35f, 1f, light);   // shadows slow them down, lamps speed them up
             if (pc && pc.IsClimbing) closeness *= 1.7f;  // on a ladder against the sky: very easy to spot
             return true;
         }
@@ -227,9 +293,13 @@ namespace Veilstrike.AI
             SetState(GuardState.Dead);
             agent.isStopped = true;
             agent.enabled = false;
-            ShotFX.BloodPool(transform.position + transform.forward * 0.6f);
             var ca = CombatAudio.Instance;
-            if (ca)
+            if (silentDeath)
+            {
+                if (ca) CombatAudio.PlayAt(ca.bodyFall, transform.position, 0.35f, 1f, 10f);   // just a soft thud nearby
+            }
+            else ShotFX.BloodPool(transform.position + transform.forward * 0.6f);
+            if (ca && !silentDeath)
             {
                 CombatAudio.PlayAt(CombatAudio.Pick(ca.death), transform.position + Vector3.up * 0.6f, 1f, 1f, 50f, 0.08f);
                 CombatAudio.PlayAt(ca.bodyFall, transform.position, 0.9f, 1f, 35f);
@@ -245,6 +315,7 @@ namespace Veilstrike.AI
         void SetState(GuardState s)
         {
             State = s;
+            bodySearch = false;
             stateTimer = 0f;
             if (s != GuardState.Combat)
             {

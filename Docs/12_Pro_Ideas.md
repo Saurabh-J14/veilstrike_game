@@ -8,9 +8,9 @@ Effort: **S** = about a day, **M** = 2–4 days, **L** = a week or more.
 
 | # | Idea | Why it matters | Effort |
 |---|------|----------------|--------|
-| 1 | **Silent takedown.** Sneak up behind an unaware guard; a TAKEDOWN button appears; a short animation plays and he drops without a sound. | Core stealth fantasy. Gives a reason to crouch-walk instead of shooting everything. | M |
-| 2 | **Body hiding and discovery.** Drag a body into shadow or a corner. A guard who finds a body raises a search, not a full alarm. | Makes stealth a puzzle and turns mistakes into tension rather than instant failure. | M |
-| 3 | **Light and shadow stealth.** A "visibility" meter on the HUD; guards see you later in shadow, sooner under lamps and searchlights. Shooting out lamps makes dark zones. | Uses the new night lighting as gameplay. Night missions become their own style. | M |
+| 1 | ✅ **Silent takedown.** Sneak up behind an unaware guard; a TAKEDOWN button appears; a short animation plays and he drops without a sound. | Core stealth fantasy. Gives a reason to crouch-walk instead of shooting everything. | M |
+| 2 | ✅ **Body hiding and discovery.** Drag a body into shadow or a corner. A guard who finds a body raises a search, not a full alarm. | Makes stealth a puzzle and turns mistakes into tension rather than instant failure. | M |
+| 3 | ✅ **Light and shadow stealth.** A "visibility" meter on the HUD; guards see you later in shadow, sooner under lamps and searchlights. Shooting out lamps makes dark zones. | Uses the new night lighting as gameplay. Night missions become their own style. | M |
 | 4 | **Cover system (snap to cover).** Near a wall or crate, tap COVER: the agent leans against it; aim pops you out, release ducks back. | Firefights feel tactical on a phone, where free movement plus aiming is hard. | L |
 | 5 | ✅ **Last-known-position ghost.** When guards lose you, a faint outline marks where they think you are; they search there. | Players understand the AI and can outplay it. A trademark feature for a stealth game. | S |
 | 6 | ✅ **Hit feedback polish.** Hit markers, headshot "tick" sound, small camera kick per gun, shell casings, muzzle-flash light. | Shooting feels powerful and readable. Cheap and high impact. | S |
@@ -21,7 +21,7 @@ Effort: **S** = about a day, **M** = 2–4 days, **L** = a week or more.
 |---|------|--------|
 | 7 | ✅ **Binoculars and tagging.** Look from far away and tag guards so they show on the minimap and through walls for 30 s. Fits the scope / long-range play you asked for. | S |
 | 8 | **Recon drone.** Fly a small drone to scout, tag guards and short out a camera. It has a battery, and guards can hear it when close. | M |
-| 9 | **Night vision goggles.** Toggle for the night missions: green view, bright lamps flare. Pairs with light stealth (#3). | S |
+| 9 | ✅ **Night vision goggles.** Toggle for the night missions: green view, bright lamps flare. Pairs with light stealth (#3). | S |
 | 10 | **Distractions.** Throw a stone or bottle to pull a guard away from his post. | S |
 | 11 | **EMP grenade / jammer.** Kills cameras, searchlights and radios in an area for 20 s, so guards can't call for help. | M |
 | 12 | **Lock picking and hacking minigames.** A short skill game (timing ring or wire match) as an alternative to codes and long bypasses. | M |
@@ -66,6 +66,6 @@ Effort: **S** = about a day, **M** = 2–4 days, **L** = a week or more.
 
 ## Recommended order
 1. ✅ **Done (Dec 2026). First, the feel:** #6 hit feedback, #5 last-known position, #17 rating screen, #7 binoculars. These are small and immediately make it feel pro.
-2. **Then the stealth core:** #1 takedown, #2 bodies, #3 light and shadow, #9 night vision.
+2. ✅ **Done (Dec 2026). Then the stealth core:** #1 takedown, #2 bodies, #3 light and shadow, #9 night vision.
 3. **Then depth and replay:** #20 modes, #18 attachments, #19 challenges.
 4. **Alongside it all:** #27 automatic tests, so new features don't break old missions.

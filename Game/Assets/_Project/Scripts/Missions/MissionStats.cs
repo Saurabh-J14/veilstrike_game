@@ -9,7 +9,7 @@ namespace Veilstrike.Missions
     /// </summary>
     public class MissionStats
     {
-        public int shots, hits, headshots, kills;
+        public int shots, hits, headshots, kills, takedowns;
         public float timeSeconds, parSeconds;
         public bool alarm, bonusDone;
         public int score;
