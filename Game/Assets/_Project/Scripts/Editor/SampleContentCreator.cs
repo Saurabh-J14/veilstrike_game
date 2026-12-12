@@ -53,7 +53,15 @@ namespace Veilstrike.EditorTools
                     });
                 }
                 m.objectives.Add(new ObjectiveDefinition { objectiveId = "bonus_stealth", description = "Stay undetected", type = ObjectiveType.StayUndetected, optional = true });
-                m.unlockWeaponIds = i == 2 ? new List<string> { "wpn_smg" } : i == 4 ? new List<string> { "wpn_sniper" } : new List<string>();
+                // weapon unlocks: rifle + silenced pistol from the start, one new gun for each of the first four missions
+                m.unlockWeaponIds = i switch
+                {
+                    1 => new List<string> { "wpn_carbine" },
+                    2 => new List<string> { "wpn_smg" },
+                    3 => new List<string> { "wpn_shotgun" },
+                    4 => new List<string> { "wpn_sniper" },
+                    _ => new List<string>(),
+                };
                 m.coopEnabled = i == 3;
                 m.maxPlayers = m.coopEnabled ? 2 : 1;
                 EditorUtility.SetDirty(m);

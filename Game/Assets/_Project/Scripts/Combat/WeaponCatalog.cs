@@ -24,21 +24,62 @@ namespace Veilstrike.Combat
         public IEnumerable<WeaponDefinition> Sidearms { get { foreach (var w in weapons) if (IsSidearm(w)) yield return w; } }
     }
 
-    /// <summary>The loadout picked in the Arsenal (PlayerPrefs).</summary>
+    /// <summary>
+    /// The loadout picked in the Arsenal, saved in each agent's own profile. Guns are unlocked by mission rewards
+    /// (MissionDefinition.unlockWeaponIds); the rifle and the silenced pistol are owned from the start. A locked or
+    /// unknown gun is never handed out: the starter gun is used instead.
+    /// </summary>
     public static class Loadout
     {
-        const string PrimaryKey = "veilstrike_loadout_primary", SidearmKey = "veilstrike_loadout_sidearm";
+        public const string StarterPrimary = "wpn_rifle", StarterSidearm = "wpn_pistol_sd";
+
+        static Save.PlayerSession Session => Core.Services.TryGet<Save.PlayerSession>(out var s) && s.HasProfile ? s : null;
+
+        /// <summary>Owned by the signed-in agent: starter gun, unlocked before, or a reward of a mission already done
+        /// (so profiles from before weapon locking get what they earned).</summary>
+        public static bool IsOwned(string weaponId)
+        {
+            if (weaponId == StarterPrimary || weaponId == StarterSidearm) return true;
+            var s = Session;
+            if (s == null) return true;   // no agent signed in (editor test): everything allowed
+            var p = s.Profile;
+            if (p.ownedWeapons.Contains(weaponId)) return true;
+            if (Core.Services.TryGet<Missions.MissionManager>(out var mm) && mm.Database)
+                foreach (var id in p.completedMissions)
+                {
+                    var m = mm.Database.Find(id);
+                    if (m && m.unlockWeaponIds.Contains(weaponId)) { p.ownedWeapons.Add(weaponId); return true; }
+                }
+            return false;
+        }
+
+        /// <summary>The mission whose reward unlocks this gun (for the Arsenal's "how to get it" line).</summary>
+        public static Missions.MissionDefinition UnlockedBy(string weaponId)
+        {
+            if (!Core.Services.TryGet<Missions.MissionManager>(out var mm) || !mm.Database) return null;
+            foreach (var m in mm.Database.missions)
+                if (m && m.unlockWeaponIds.Contains(weaponId)) return m;
+            return null;
+        }
 
         public static string PrimaryId
         {
-            get => PlayerPrefs.GetString(PrimaryKey, "wpn_rifle");
-            set { PlayerPrefs.SetString(PrimaryKey, value); PlayerPrefs.Save(); }
+            get { var id = Session?.Profile.loadoutPrimary; return !string.IsNullOrEmpty(id) && IsOwned(id) ? id : StarterPrimary; }
+            set { Set(value, primary: true); }
         }
 
         public static string SidearmId
         {
-            get => PlayerPrefs.GetString(SidearmKey, "wpn_pistol_sd");
-            set { PlayerPrefs.SetString(SidearmKey, value); PlayerPrefs.Save(); }
+            get { var id = Session?.Profile.loadoutSidearm; return !string.IsNullOrEmpty(id) && IsOwned(id) ? id : StarterSidearm; }
+            set { Set(value, primary: false); }
+        }
+
+        static void Set(string id, bool primary)
+        {
+            var s = Session;
+            if (s == null || !IsOwned(id)) return;
+            if (primary) s.Profile.loadoutPrimary = id; else s.Profile.loadoutSidearm = id;
+            s.SaveAll();
         }
 
         /// <summary>Sidearm first (missions start quiet), then the primary. Null if there is no catalog.</summary>

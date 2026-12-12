@@ -38,7 +38,7 @@ namespace Veilstrike.UI
                     var p = GameObject.FindWithTag("Player");
                     if (p) player = p.transform;
                 }
-                return player;
+                return player && player.gameObject.activeInHierarchy ? player : null;   // hidden in a cutscene = not there
             }
         }
 

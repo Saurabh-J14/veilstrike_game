@@ -110,8 +110,10 @@ namespace Veilstrike.Combat
 
         float rearmAt;
         /// <summary>Something you just dropped is not picked straight back up.</summary>
-        public void Rearm(float seconds = 2.5f) => rearmAt = Time.time + seconds;
-        public bool Armed => Time.time >= rearmAt;
+        public void Rearm(float seconds = 2.5f) { rearmAt = Time.time + seconds; WaitForLeave = true; }
+        /// <summary>Dropped by the agent: not offered or auto-collected until the agent has stepped away from it once.</summary>
+        public bool WaitForLeave { get; set; }
+        public bool Armed => Time.time >= rearmAt && !WaitForLeave;
 
         /// <summary>Drop a weapon in the world (swap, or a dead guard's rifle).</summary>
         public static Pickup SpawnWeapon(WeaponDefinition def, int mag, int reserve, Vector3 position, GameObject model = null)

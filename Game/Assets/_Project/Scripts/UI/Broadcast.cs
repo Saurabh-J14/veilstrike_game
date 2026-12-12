@@ -70,7 +70,7 @@ namespace Veilstrike.UI
             Instance = this;
             var root = (RectTransform)transform;
 
-            box = UIKit.Rect("RadioBox", root, new Vector2(0, 1), new Vector2(290, -420), new Vector2(500, 170));
+            box = UIKit.Rect("RadioBox", root, new Vector2(0, 1), new Vector2(590, -400), new Vector2(500, 170));   // right of the minimap
             UIKit.Panel(box, new Color(0.03f, 0.05f, 0.06f, 0.82f), false);
             boxGroup = box.gameObject.AddComponent<CanvasGroup>();
             boxGroup.alpha = 0;

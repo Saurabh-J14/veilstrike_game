@@ -79,6 +79,11 @@ namespace Veilstrike.Missions
                 heli.Begin(() => { done = false; Report(); });
                 return;
             }
+            if (type == ObjectiveType.Extract && Missions != null && !Missions.CanExtract(objectiveId))
+            {
+                UI.HUD.ShowMessage("Complete your objectives before extraction.", 3f);
+                return;
+            }
             if (type == ObjectiveType.ReachLocation || type == ObjectiveType.CollectIntel || type == ObjectiveType.Extract)
             {
                 Report();

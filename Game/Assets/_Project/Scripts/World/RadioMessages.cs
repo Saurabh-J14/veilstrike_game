@@ -23,7 +23,7 @@ namespace Veilstrike.World
 
         IEnumerator Start()
         {
-            while (!Broadcast.Ready) yield return null;
+            while (!Broadcast.Instance || !Broadcast.Ready) yield return null;
             foreach (var l in lines)
             {
                 yield return new WaitForSeconds(l.delay);

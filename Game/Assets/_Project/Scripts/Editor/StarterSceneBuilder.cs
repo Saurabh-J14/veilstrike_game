@@ -787,9 +787,25 @@ namespace Veilstrike.EditorTools
         }
 
         // =====================================================================  HELPERS
+        /// <summary>Starts outside a mission's flat area can be below the hills: put the player on the ground.</summary>
+        static void SnapPlayerToGround()
+        {
+            var player = GameObject.FindWithTag("Player");
+            var terrain = Terrain.activeTerrain ? Terrain.activeTerrain : Object.FindAnyObjectByType<Terrain>();
+            if (!player || !terrain) return;
+            var p = player.transform.position;
+            float ground = terrain.SampleHeight(p) + terrain.transform.position.y;
+            if (p.y < ground + 0.05f)
+            {
+                player.transform.position = new Vector3(p.x, ground + 0.1f, p.z);
+                Debug.Log($"[Builder] {player.scene.name}: player start lifted {ground + 0.1f - p.y:0.0} m onto the ground");
+            }
+        }
+
         static string Save(Scene scene, string name)
         {
             Atmosphere.Apply(scene);   // sky, light, fog and colour grading for the mission scenes
+            SnapPlayerToGround();
             string path = $"{ScenesDir}/{name}.unity";
             EditorSceneManager.SaveScene(scene, path);
             return path;

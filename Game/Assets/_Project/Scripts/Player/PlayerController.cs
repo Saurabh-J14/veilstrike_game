@@ -56,14 +56,18 @@ namespace Veilstrike.Player
         [Header("Ladders")]
         [SerializeField] float climbSpeed = 1.8f;      // metres per second up / down a ladder
         World.Ladder nearLadder, climbing;
-        float nearLadderUntil, climbT, rungTimer;
+        float nearLadderUntil, climbT, rungTimer, regrabBlockedUntil;
+        bool climbFromTop;   // started at the top: pushing toward the gap means "go down" until the stick is let go
+        Combat.PlayerWeapons weaponsRef;
+        /// <summary>Aiming with a gun in hand (holding AIM with the gun holstered does nothing).</summary>
+        bool Aiming => GameInput.AimHeld && (!weaponsRef || !weaponsRef.Holstered);
         /// <summary>On a ladder right now. Out in the open, so guards spot you faster.</summary>
         public bool IsClimbing => climbing != null;
 
         /// <summary>Called every physics step while the agent stands in a ladder's zone.</summary>
         public void NearLadder(World.Ladder l) { nearLadder = l; nearLadderUntil = Time.time + 0.2f; }
 
-        void Awake() => cc = GetComponent<CharacterController>();
+        void Awake() { cc = GetComponent<CharacterController>(); weaponsRef = GetComponent<Combat.PlayerWeapons>(); }
 
         void Update()
         {
@@ -73,7 +77,7 @@ namespace Veilstrike.Player
 
         bool TryStartClimb(Vector2 input)
         {
-            if (!nearLadder || Time.time > nearLadderUntil || input.y < 0.3f || GameInput.AimHeld) return false;
+            if (!nearLadder || Time.time > nearLadderUntil || Time.time < regrabBlockedUntil || input.y < 0.3f || Aiming) return false;
             var l = nearLadder;
             float y = transform.position.y;
             bool atBottom = y < l.Top.y - 0.8f && Vector3.Dot(transform.forward, l.Facing) > 0.35f;
@@ -81,6 +85,7 @@ namespace Veilstrike.Player
             if (!atBottom && !atTop) return false;
             climbing = l;
             climbT = atTop ? 1f : l.Progress(transform.position);
+            climbFromTop = atTop;
             IsCrouching = false;
             IsSprinting = false;
             GameInput.SprintLocked = false;
@@ -97,6 +102,8 @@ namespace Veilstrike.Player
             // face the ladder
             var face = Quaternion.LookRotation(l.Facing);
             transform.rotation = Quaternion.RotateTowards(transform.rotation, face, 360f * Time.deltaTime);
+            if (climbFromTop && Mathf.Abs(input.y) < 0.1f) climbFromTop = false;   // stick released: normal controls again
+            if (climbFromTop) input.y = -input.y;                                   // still pushing toward the gap: climb down
             climbT = Mathf.Clamp01(climbT + input.y * climbSpeed / length * Time.deltaTime);
             transform.position = Vector3.MoveTowards(transform.position, l.PointAt(climbT), 4f * Time.deltaTime);
             cc.height = Mathf.Lerp(cc.height, standHeight, Time.deltaTime * 10f);
@@ -106,7 +113,7 @@ namespace Veilstrike.Player
                 rungTimer -= Time.deltaTime;
                 if (rungTimer <= 0f) { rungTimer = 0.32f; PlayFootstep(); }
             }
-            if (climbT >= 1f && input.y > 0.1f) LeaveLadder(l.exit.position);                 // step onto the platform
+            if (climbT >= 1f && input.y > 0.1f && !climbFromTop) LeaveLadder(l.exit.position);                 // step onto the platform
             else if (climbT <= 0f && input.y < -0.1f) LeaveLadder(l.Bottom - l.Facing * 0.5f);   // back on the ground
             else if (GameInput.ConsumeJump()) LeaveLadder(transform.position - l.Facing * 0.6f); // let go
         }
@@ -117,18 +124,19 @@ namespace Veilstrike.Player
             transform.position = at;
             cc.enabled = true;
             verticalVel = -2f;
-            nearLadderUntil = Time.time + 0.6f;   // don't grab it again straight away
+            regrabBlockedUntil = Time.time + 0.8f;   // don't grab it again straight away
+            climbFromTop = false;
             nearLadder = null;
         }
 
         void Look()
         {
             var settings = GameSettings.V;
-            float sens = lookSpeed * settings.lookSensitivity * (GameInput.AimHeld ? settings.aimSensitivity : 1f) * GameInput.ZoomLookScale;
+            float sens = lookSpeed * settings.lookSensitivity * (Aiming ? settings.aimSensitivity : 1f) * GameInput.ZoomLookScale;
             bool invert = settings.invertY;
             var d = GameInput.ConsumeLook() * sens;
             d += GameInput.ConsumeGyro();   // phone tilt (Settings > Controls > Gyroscope), already in degrees
-            if (GameInput.FreeLookHeld && !GameInput.AimHeld)
+            if (GameInput.FreeLookHeld && !Aiming)
             {
                 // free look: the camera orbits round the agent (all the way round in third person); the body keeps its heading
                 freeYaw = Mathf.Repeat(freeYaw + d.x + 180f, 360f) - 180f;
@@ -164,12 +172,12 @@ namespace Veilstrike.Player
             if (climbing) { Climb(input); return; }
             if (TryStartClimb(input)) return;
             // sprint lock: keep running forward (steer with the stick); aiming, crouching or pulling back cancels it
-            if (GameInput.SprintLocked && (IsCrouching || GameInput.AimHeld || input.y < -0.4f)) GameInput.SprintLocked = false;
+            if (GameInput.SprintLocked && (IsCrouching || Aiming || input.y < -0.4f)) GameInput.SprintLocked = false;
             if (GameInput.SprintLocked) input = new Vector2(input.x * 0.6f, 1f);
-            IsSprinting = (GameInput.SprintHeld || GameInput.SprintLocked) && !IsCrouching && !GameInput.AimHeld && input.y > 0.3f;
+            IsSprinting = (GameInput.SprintHeld || GameInput.SprintLocked) && !IsCrouching && !Aiming && input.y > 0.3f;
             float speed = IsCrouching ? crouchSpeed : IsSprinting ? sprintSpeed : walkSpeed;
             speed *= Core.RemoteTuning.Float("player_speed_multiplier", 1f);   // Firebase tuning
-            if (GameInput.AimHeld) speed *= aimSpeedMultiplier;
+            if (Aiming) speed *= aimSpeedMultiplier;
 
             var move = (transform.right * input.x + transform.forward * input.y) * speed;
             if (cc.isGrounded && verticalVel < 0) verticalVel = -2f;

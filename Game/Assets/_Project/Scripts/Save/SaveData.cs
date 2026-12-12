@@ -24,7 +24,10 @@ namespace Veilstrike.Save
 
         public List<string> ownedOutfits = new List<string> { "outfit_default" };
         public string equippedOutfit = "outfit_default";
-        public List<string> ownedWeapons = new List<string> { "wpn_pistol_sd" };
+        public List<string> ownedWeapons = new List<string> { "wpn_pistol_sd", "wpn_rifle" };
+        // this agent's Arsenal loadout (empty = the starter guns)
+        public string loadoutPrimary = "";
+        public string loadoutSidearm = "";
 
         public SettingsData settings = new SettingsData();
     }

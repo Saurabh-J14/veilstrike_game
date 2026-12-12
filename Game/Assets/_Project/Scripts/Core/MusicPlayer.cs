@@ -53,6 +53,7 @@ namespace Veilstrike.Core
             victory = Resources.Load<AudioClip>("Music/Music_Victory");
             failure = Resources.Load<AudioClip>("Music/Music_Failure");
             SceneManager.sceneLoaded += OnScene;
+            OnScene(SceneManager.GetActiveScene(), LoadSceneMode.Single);   // the scene that was already open
         }
 
         void OnDestroy()
@@ -114,7 +115,7 @@ namespace Veilstrike.Core
             if (!clip) return;
             var s = GameSettings.V;
             sting.clip = clip;
-            sting.volume = 0.85f * s.masterVolume * s.musicVolume;
+            sting.volume = 0.85f * s.masterVolume * s.musicVolume * RemoteTuning.Float("music_volume_multiplier", 1f);
             sting.Play();
         }
 
@@ -159,9 +160,10 @@ namespace Veilstrike.Core
             float tCombat = (combatOn ? CombatLevel : 0f) * musicScale;
             float dt = Time.unscaledDeltaTime;
             menuGain = Mathf.MoveTowards(menuGain, tMenu, dt / 2.0f);
-            stealthGain = Mathf.MoveTowards(stealthGain, tStealth, dt / (combatOn ? 1.5f : 3f));
-            combatGain = Mathf.MoveTowards(combatGain, tCombat, dt / (combatOn ? 0.8f : 4f));
-            extractGain = Mathf.MoveTowards(extractGain, tExtract, dt / 2.5f);
+            float endFade = missionEnded ? 0.6f : 0f;   // mission over: clear the way for the sting fast
+            stealthGain = Mathf.MoveTowards(stealthGain, tStealth, dt / (endFade > 0 ? endFade : combatOn ? 1.5f : 3f));
+            combatGain = Mathf.MoveTowards(combatGain, tCombat, dt / (endFade > 0 ? endFade : combatOn ? 0.8f : 4f));
+            extractGain = Mathf.MoveTowards(extractGain, tExtract, dt / (endFade > 0 ? endFade : 2.5f));
 
             var s = GameSettings.V;
             float vol = s.masterVolume * s.musicVolume * (Time.timeScale == 0f ? 0.4f : 1f);

@@ -95,6 +95,7 @@ namespace Veilstrike.AI
             if (p) { player = p.transform; playerHealth = p.GetComponent<Health>(); }
             agent.speed = patrolSpeed;
             ApplyTuning();
+            if (route && route.Points.Count > 0 && agent.isOnNavMesh) agent.SetDestination(route.Points[0].position);
         }
 
         /// <summary>Guard difficulty from Firebase Remote Config (multipliers; 1 = as built).</summary>
@@ -144,7 +145,7 @@ namespace Veilstrike.AI
         bool CanSeePlayer(out float closeness)
         {
             closeness = 0f;
-            if (!player || (playerHealth && playerHealth.IsDead)) return false;
+            if (!player || !player.gameObject.activeInHierarchy || (playerHealth && playerHealth.IsDead)) return false;
             var target = player.position + Vector3.up * 1.2f;
             var to = target - eyes.position;
             float dist = to.magnitude;
@@ -168,7 +169,7 @@ namespace Veilstrike.AI
             if (State == GuardState.Dead || source == gameObject) return;
             if (Vector3.Distance(pos, transform.position) > radius * hearingMultiplier) return;
 
-            if (kind == NoiseKind.Alarm) { lastKnownPos = pos; EnterCombat(); return; }
+            if (kind == NoiseKind.Alarm) { lastKnownPos = pos; EnterCombat(report: false); return; }
             if (State == GuardState.Combat) return;
             lastKnownPos = pos;
             if (kind == NoiseKind.Gunshot || kind == NoiseKind.Explosion) { threatUntil = Time.time + 3f; EnterCombat(); }
@@ -179,6 +180,7 @@ namespace Veilstrike.AI
 
         void OnDamaged(float amount, GameObject source)
         {
+            if (health && health.Current <= 0f) return;   // the killing shot: a silent kill raises no alarm
             var ca = CombatAudio.Instance;
             if (ca && !health.IsDead && Time.time >= nextPain)
             {
@@ -223,13 +225,13 @@ namespace Veilstrike.AI
             }
         }
 
-        void EnterCombat()
+        void EnterCombat(bool report = true)
         {
             if (State == GuardState.Combat || State == GuardState.Dead) return;
             Awareness = 1f;
             SetState(GuardState.Combat);
             agent.speed = runSpeed;
-            if (Services.TryGet<MissionManager>(out var m)) m.ReportAlarm();
+            if (report && Services.TryGet<MissionManager>(out var m)) m.ReportAlarm();
             if (CombatAudio.Instance)   // shout: "Hey!"
                 CombatAudio.PlayAt(CombatAudio.Pick(CombatAudio.Instance.guardAlert), transform.position + Vector3.up * 0.7f, 1f, 1f, 70f, 0.1f);
             // shout to nearby guards

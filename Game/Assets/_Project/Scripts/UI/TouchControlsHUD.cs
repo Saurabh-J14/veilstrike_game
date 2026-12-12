@@ -23,10 +23,20 @@ namespace Veilstrike.UI
         void OnDisable() => GameSettings.Changed -= Rebuild;
         void Start() => Rebuild();
 
+        /// <summary>Hidden by the HUD (result card, extraction cutscene): nothing else may bring the controls back.</summary>
+        public bool HiddenByHud { get; private set; }
+
+        public void SetHiddenByHud(bool hidden)
+        {
+            HiddenByHud = hidden;
+            if (root) root.gameObject.SetActive(!hidden);
+        }
+
         public void Rebuild()
         {
             if (root) Destroy(root.gameObject);
             root = UIKit.Stretch(UIKit.Rect("TouchControls", transform));
+            if (HiddenByHud) root.gameObject.SetActive(false);
             root.SetAsFirstSibling(); // behind HUD text / panels
             bool touch = Application.isMobilePlatform || (Application.isEditor && showInEditor);
 
@@ -53,7 +63,7 @@ namespace Veilstrike.UI
 
         void Update()
         {
-            if (GameInput.ConsumePause())
+            if (GameInput.ConsumePause() && !HiddenByHud)
             {
                 if (AccessTerminalUI.IsOpen) AccessTerminalUI.Close();          // Esc / back leaves a panel first
                 else if (InventoryScreen.IsOpen) InventoryScreen.Instance.Close();   // ...or closes the bag
@@ -63,7 +73,7 @@ namespace Veilstrike.UI
 
         public void SetVisible(bool visible)
         {
-            if (root) root.gameObject.SetActive(visible);
+            if (root) root.gameObject.SetActive(visible && !HiddenByHud);
         }
     }
 }

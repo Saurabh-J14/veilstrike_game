@@ -169,7 +169,9 @@ namespace Veilstrike.UI
             var bar = UIKit.Rect("Actions", root, new Vector2(0.5f, 1), new Vector2(0, -190), new Vector2(900, 90));
             UIKit.HList(bar, 24);
             UIKit.Layout(UIKit.Button(bar, "RESET", ResetAll, UIKit.Style.Ghost, "Icon_Reload", 28), 84, 260);
-            UIKit.Layout(UIKit.Button(bar, "CANCEL", Close, UIKit.Style.Secondary, null, 28), 84, 260);
+            var cancel = UIKit.Button(bar, "CANCEL", Close, UIKit.Style.Secondary, null, 28);
+            cancel.gameObject.AddComponent<Controls.BackAction>();   // Android Back
+            UIKit.Layout(cancel, 84, 260);
             UIKit.Layout(UIKit.Button(bar, "SAVE", SaveAndClose, UIKit.Style.Primary, null, 28), 84, 260);
 
             // selected control panel

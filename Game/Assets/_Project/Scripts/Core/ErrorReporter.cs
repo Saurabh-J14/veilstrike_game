@@ -56,12 +56,19 @@ namespace Veilstrike.Core
             Application.logMessageReceivedThreaded -= OnLog;
             Application.logMessageReceivedThreaded += OnLog;
             lock (gate) { session.Clear(); pending.Clear(); crumbs.Clear(); }
+            sending = false;
         }
+
+        // read once on the main thread: Unity's device getters may not be called from other threads
+        static string appVersion = "", unityVersion = "", deviceModel = "", osName = "";
+        static int memoryMb;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Start()
         {
             savePath = Path.Combine(Application.persistentDataPath, "error_reports.json");
+            appVersion = Application.version; unityVersion = Application.unityVersion;
+            deviceModel = SystemInfo.deviceModel; osName = SystemInfo.operatingSystem; memoryMb = SystemInfo.systemMemorySize;
             install = PlayerPrefs.GetString(InstallKey, "");
             if (string.IsNullOrEmpty(install)) { install = Guid.NewGuid().ToString("N").Substring(0, 12); PlayerPrefs.SetString(InstallKey, install); }
             var gs = Resources.Load<TextAsset>("google-services");
@@ -115,8 +122,8 @@ namespace Veilstrike.Core
                 var r = new Report
                 {
                     signature = sig, kind = type.ToString(), message = Trim(message, 600), stack = Trim(stack, 4000),
-                    scene = sceneName, mission = missionId, appVersion = Application.version, unity = Application.unityVersion,
-                    device = SystemInfo.deviceModel, os = SystemInfo.operatingSystem, memoryMb = SystemInfo.systemMemorySize,
+                    scene = sceneName, mission = missionId, appVersion = appVersion, unity = unityVersion,
+                    device = deviceModel, os = osName, memoryMb = memoryMb,
                     install = install, count = 1, firstSeen = now, lastSeen = now, breadcrumbs = crumbs.ToArray(),
                 };
                 session[sig] = r;

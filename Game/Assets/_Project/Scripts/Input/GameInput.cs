@@ -37,7 +37,9 @@ namespace Veilstrike.Controls
 
         public static void PressCrouch()   => crouchPressed = true;
         public static void PressReload()   => reloadPressed = true;
-        public static void PressInteract() => interactPressed = true;
+        static float interactAt;
+        /// <summary>Use / interact. A press nobody takes within 0.2 s is forgotten (no surprise swap later).</summary>
+        public static void PressInteract() { interactPressed = true; interactAt = Time.unscaledTime; }
         public static void PressSwitchWeapon() => switchWeaponPressed = true;
         public static void PressToggleView() => toggleViewPressed = true;
         public static void PressJump() => jumpPressed = true;
@@ -58,7 +60,12 @@ namespace Veilstrike.Controls
 
         public static bool ConsumeCrouch()   { var v = crouchPressed;   crouchPressed = false;   return v; }
         public static bool ConsumeReload()   { var v = reloadPressed;   reloadPressed = false;   return v; }
-        public static bool ConsumeInteract() { var v = interactPressed; interactPressed = false; return v; }
+        public static bool ConsumeInteract()
+        {
+            var v = interactPressed && Time.unscaledTime - interactAt < 0.2f;
+            interactPressed = false;
+            return v;
+        }
         public static bool ConsumeSwitchWeapon() { var v = switchWeaponPressed; switchWeaponPressed = false; return v; }
         public static bool ConsumeToggleView() { var v = toggleViewPressed; toggleViewPressed = false; return v; }
         public static bool ConsumeJump() { var v = jumpPressed; jumpPressed = false; return v; }

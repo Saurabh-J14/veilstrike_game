@@ -47,7 +47,7 @@ namespace Veilstrike.Core
 
         // ------------------------------------------------------------------ start-up
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { values = new Dictionary<string, string>(); Changed = null; Status = "built-in values"; }
+        static void ResetStatics() { values = new Dictionary<string, string>(); Changed = null; Status = "built-in values"; weaponDefaults.Clear(); }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Init()
@@ -56,6 +56,9 @@ namespace Veilstrike.Core
             ApplyWeapons();
             SceneManager.sceneLoaded += (s, m) => ApplyPlayer();
             Application.quitting += RestoreWeapons;   // editor: don't leave tuned numbers in the weapon assets
+#if UNITY_EDITOR
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += RestoreWeapons;   // a recompile during Play too
+#endif
 
             var host = new GameObject("RemoteTuning").AddComponent<Runner>();
             UnityEngine.Object.DontDestroyOnLoad(host.gameObject);
